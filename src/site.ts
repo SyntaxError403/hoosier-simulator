@@ -1,3 +1,4 @@
+import { tennisGround, woodlawn } from './tennisSite'
 import {seatingClear} from './streetSites'
 // Grid origin at the aerial opening. World axes are east, up, south, in metres.
 import {trackLevel} from './trackSite'
@@ -73,6 +74,7 @@ export function level(x: number, z: number) {
   const gate = grade(x, z) + curb(x, z) - 0.125 * smooth((x + 24.8) / 3.4)
   if (!relief || weight <= 0) return gate
   const ground = gate * (1 - weight) + elevation(x, z) * weight
+  if (Math.abs(x-woodlawn.x)<44 && Math.abs(z-woodlawn.z)<44) return tennisGround(x,z,ground)
   if (Math.abs(x-397)<27 && Math.abs(z+1814)<21) {
     const blend=smooth(Math.min((27-Math.abs(x-397))/3,(21-Math.abs(z+1814))/2.5))
     return ground+(4.32-ground)*blend

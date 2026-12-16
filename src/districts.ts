@@ -1,3 +1,4 @@
+import { courtAt } from './tennisSite'
 import { parties } from './eventSites'
 import { sidewalks } from './sidewalk'
 import { turfBlades } from './turf'
@@ -599,6 +600,7 @@ export function streamedWorld(scene: T.Scene) {
     seed: 3301,
     y: (x, z) => level(x, z) - 0.019,
     contains(x, z) {
+      if (courtAt(x,z,.18)) return false
       // Indiana's hand-laid sidewalk reaches x = -38.5. Keep the tips of
       // bent grass blades clear of its outer edge as well as the curb.
       if ((x > -209 && x < 26 && Math.abs(z) < 18) || (x > -38.6 && x < -19 && Math.abs(z) < 79)) return false
@@ -647,6 +649,7 @@ export function streamedWorld(scene: T.Scene) {
       const trees: number[][] = []
       const place = (u: number, v: number) => {
         if (
+          courtAt(u,v,3) ||
           parties.some(p => Math.abs(p.x-u)<4.55 && Math.abs(p.z-v)<4.65) ||
           (u>325 && u<473 && v> -1838 && v< -1790) ||
           d?.approaches?.some(([px,pz,s,c])=>{

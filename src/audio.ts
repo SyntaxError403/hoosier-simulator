@@ -1,4 +1,5 @@
 // Start the Web Audio graph and load local recordings only on user input.
+import type { TennisCue } from './tennisGame'
 import { TrafficAudio, type Vehicle } from './trafficAudio'
 import { cruise } from './scooterDrive'
 import { field, surface } from './site'
@@ -65,6 +66,28 @@ export class PlazaAudio {
     src.connect(gain).connect(stereo).connect(c.destination)
     src.start(start)
     src.stop(start + duration + 0.02)
+  }
+  tennis(cue: TennisCue, x: number, z: number) {
+    if (!this.enabled || !this.ctx || !this.noise) return
+    const ctx = this.ctx, t = ctx.currentTime
+    if (cue === 'won' || cue === 'lost') {
+      const f = cue === 'won' ? 660 : 330
+      this.tone(t, 440, 440, .14, .075)
+      this.tone(t+.095, f, f, .25, .08)
+      return
+    }
+    const hit = cue === 'hit', pan = x * .092, gain = z < 0 ? .56 : 1
+    this.tone(t, hit ? 405 : 209, hit ? 176 : 94, hit ? .105 : .13, .21 * gain, pan)
+    const noise = ctx.createBufferSource(), filter = ctx.createBiquadFilter()
+    const volume = ctx.createGain(), stereo = ctx.createStereoPanner()
+    noise.buffer = this.noise
+    filter.type = 'bandpass'
+    filter.frequency.value = hit ? 1670 : 610
+    stereo.pan.value = pan
+    volume.gain.setValueAtTime(gain * (hit ? .39 : .22), t)
+    volume.gain.exponentialRampToValueAtTime(.0001, t+.075)
+    noise.connect(filter).connect(volume).connect(stereo).connect(ctx.destination)
+    noise.start(t, Math.random() * 4, .08)
   }
   private initialize() {
     const ctx = (this.ctx = new AudioContext())

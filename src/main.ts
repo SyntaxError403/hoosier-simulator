@@ -1,3 +1,6 @@
+import { courtAt, tennisView, woodlawn } from './tennisSite'
+import { woodlawnCourts } from './woodlawn'
+import { createTennis } from './tennis'
 import { scooterFleet } from './scooterFleet'
 import { pickupSites } from './scooterSites'
 import { luddyApproach } from './luddySite'
@@ -241,10 +244,11 @@ function jump(u: number, v: number, yaw = 0, tilt = 4) {
 const portal = get<HTMLButtonElement>('portal')
 const tourEntry=get<HTMLButtonElement>('tourEntry')
 let tour:ReturnType<typeof tours>|undefined
+let tennis: ReturnType<typeof createTennis> | undefined
 let scooters: ReturnType<typeof scooterFleet> | undefined
 function outdoors() {
   return !inHall && !upstairs && officeY === undefined && ballantineY === undefined &&
-    !inMarathon(x,z) && !sprint.game && !kicks?.active && !tour?.active && stairHeight(x,z) < 0
+    !inMarathon(x,z) && !tennis?.active && !sprint.game && !kicks?.active && !tour?.active && stairHeight(x,z) < 0
 }
 function rideable(u: number, v: number) {
   return !inMarathon(u,v) && !onApproach(u,v) && stairHeight(u,v) < 0 && tailgateClear(u,v) && walkable(u,v)
@@ -279,7 +283,8 @@ function locationLabel(t: number) {
   const lot = atTailgate(x, z)
   document.body.classList.toggle('in-red-lot', lot)
   const shops = x > -97 && x < -58 && Math.abs(z) < 10 && Math.cos(heading) < -0.25
-  const n = inMarathon(x,z) ? 'IU Dance Marathon' :
+  const court = courtAt(x,z)
+  const n = court || courtAt(x,z,2.7) ? 'Woodlawn Tennis Courts' : inMarathon(x,z) ? 'IU Dance Marathon' :
     parties.some(p=>Math.hypot(p.x-x,p.z-z)<6) ? 'House party' :
     ballantineY!==undefined ? 'Ballantine Hall' :
     officeY !== undefined
@@ -306,6 +311,7 @@ function locationLabel(t: number) {
   const inside = n === 'Football field'
   portal.disabled = atTrack() && !ridersReady
   portal.hidden =
+    !court &&
     !atTrack() &&
     officeY === undefined &&
     !atOffice() &&
@@ -315,7 +321,7 @@ function locationLabel(t: number) {
     !inside &&
     Math.hypot(x - 76.45, z + 1457) > 25
   if (!portal.hidden)
-    portal.textContent = atTrack()
+    portal.textContent = court ? 'Play tennis · E' : atTrack()
       ? ridersReady
         ? 'Race Little 500 · E'
         : ridersReady === false
@@ -341,7 +347,7 @@ function locationLabel(t: number) {
   kickEntry.hidden = !inside && !entrance
   if (!kickEntry.hidden) kickEntry.textContent = inside ? 'Kick field goals · F' : 'Red Lot tailgate · T'
   if (n === name) {
-    if (n==='Ballantine Hall' || officeY !== undefined || n === 'IU Innovates') {
+    if (n==='Woodlawn Tennis Courts' || n==='Ballantine Hall' || officeY !== undefined || n === 'IU Innovates') {
       const sub = get('subtitle')
       const description = subtitle(n)
       if (sub.textContent !== description) sub.textContent = description
@@ -358,6 +364,10 @@ function locationLabel(t: number) {
 }
 
 function subtitle(place: string) {
+  if (place === 'Woodlawn Tennis Courts') {
+    const court = courtAt(x,z)
+    return court ? 'Court '+court.id+' · Singles' : 'Woodlawn Avenue · Outdoor tennis'
+  }
   if(place==='IU Dance Marathon')return 'Tennis Center · For the Kids'
   if(place==='House party')return 'Fraternity row · Beer pong'
   if(place==='Ballantine Hall')return ballantineY!==undefined ? ballantineLabel(x,z,ballantineY) : z<0?'North entrance · Globe':'West entrance · Stairs'
@@ -429,6 +439,8 @@ const times: number[] = [],
 const sprint = sprintUI(keys)
 let preRace: { x: number; z: number } | undefined
 function footHeight(x: number, z: number) {
+  const court = courtAt(x,z)
+  if (court) return court.y+.01
   if(inMarathon(x,z))return 4.38
   const ramp = luddyApproach(x, z)
   if (typeof ramp === 'number') return ramp
@@ -475,6 +487,7 @@ function pose() {
   camera.rotation.set(pitch, -heading, 0, 'YXZ')
 }
 function shot(id: number) {
+  tennis?.close()
   scooters?.park(x, z, heading)
   tour?.cancel()
   lastView = cameras[id - 1] ? id : 2
@@ -576,6 +589,7 @@ function diagnostics() {
 }
 function reset() {
   scooters?.drive.stop()
+  tennis?.pause()
   sprint.pause()
   keys.clear()
   padX = padY = 0
@@ -587,13 +601,13 @@ function hide() {
 }
 let groupFrame:ReturnType<typeof groups>|undefined
 function groupSpot():Spot{
- const busy=!!(kicks?.active||sprint.game||tour?.active)
+ const busy=!!(tennis?.active||kicks?.active||sprint.game||tour?.active)
  return {
    x:+x.toFixed(2),z:+z.toFixed(2),y:+(camera.position.y-(scooters?.active ? 1.8 : 1.65)).toFixed(1),
    riding:scooters?.active || undefined,
    yaw:+(heading%(2*Math.PI)).toFixed(2),
    space:busy?'busy':inHall?'hall':officeY!==undefined?'office':upstairs?'pub':'campus',
-   place:tour?.active?'Tour · '+tour.name:busy?(sprint.game?'Little 500 race':'Field goals'):officeY!==undefined?subtitle(name):name
+   place:tennis?.active?'Woodlawn · Tennis':tour?.active?'Tour · '+tour.name:busy?(sprint.game?'Little 500 race':'Field goals'):officeY!==undefined?subtitle(name):name
  }
 }
 function meetPlayer(p:Member){
@@ -619,13 +633,14 @@ function meetPlayer(p:Member){
  }
 }
 function destination(id:string | undefined) {
+  if(id==='TENNIS')return tennisView
   if(id==='IUDM'||id==='BL602') return marathonView
   if(id==='SCOOTER') return pickupSites[0].view
   if(id==='PONG') return tableView(parties[0])
   return homes.sites.find(h=>h.codes.includes(id||''))?.view
 }
 function events() {
-  groupFrame=groups(groupSpot,meetPlayer,reset,()=>!sprint.game&&!kicks?.active&&!stopped)
+  groupFrame=groups(groupSpot,meetPlayer,reset,()=>!tennis?.active&&!sprint.game&&!kicks?.active&&!stopped)
   watchPower(() => {
     resize()
     meter()
@@ -659,6 +674,17 @@ function events() {
   portal.onclick = () => {
     if (scooters?.active) return
     reset()
+    const court = courtAt(x,z)
+    if (court) {
+      hide()
+      tennis ??= createTennis(scene, camera, sound, () => {
+        reset()
+        lastLocation = 0
+        pose()
+      })
+      tennis.start(court)
+      return
+    }
     if (atTrack()) {
       if (!ridersReady) return
       preRace = { x, z }
@@ -705,6 +731,7 @@ function events() {
       if(e.code==='ArrowLeft'||e.code==='ArrowRight')keys.add(e.code)
       return
     }
+    if (tennis?.active) return tennis.keydown(e)
     if (kicks?.active) return kicks.keydown(e)
     if (sprint.game) return sprint.keydown(e)
     if (e.code === 'KeyR') {
@@ -744,7 +771,7 @@ function events() {
   })
   document.addEventListener('keyup', (e) => keys.delete(e.code))
   canvas.onpointerdown = (e) => {
-    if (sprint.game || kicks?.active) return
+    if (tennis?.active || sprint.game || kicks?.active) return
     drag = e.pointerId
     mx = e.clientX
     my = e.clientY
@@ -897,6 +924,7 @@ const inspection = (east: number, south: number, angle: number, tilt: number) =>
   tour?.cancel()
   const indoor = inHall && courtWalkable(east, south)
   if (!indoor && !walkable(east, south)) return false
+  tennis?.close()
   scooters?.park(x, z, heading)
   ballantineY=onApproach(east,south)?ballantineStep(east,south)??undefined:undefined
   switchOffice()
@@ -997,6 +1025,7 @@ function frame(t: number) {
   if(ride){
     x=ride.x;z=ride.z;heading=ride.heading;pitch=ride.pitch
   }else if (kicks?.active) kicks.update(dt, camera)
+  else if (tennis?.active) tennis.update(dt,reduced.checked)
   else if (rider) {
     x = rider.x
     z = rider.z
@@ -1199,6 +1228,7 @@ async function init() {
       if (camera) riders(sprint.paused ? 0 : dt, camera, sprint.game)
     }
   })
+  register(woodlawn.x,woodlawn.z,(root)=>woodlawnCourts(root,()=>!!tennis?.active))
   register(397,-1814,danceMarathon)
   const guests = gatherings(scene)
   const pong=beerPong(jump)
@@ -1368,6 +1398,7 @@ async function init() {
         housing:homes.pins,
         ballantine:()=>ballantineY,
         kicks: () => kicks?.snapshot(),
+        tennis: () => tennis?.snapshot() ?? null,
         shot,
         walk,
         pose,

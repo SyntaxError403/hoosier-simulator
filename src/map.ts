@@ -1,3 +1,4 @@
+import { courts, tennisView, woodlawn } from './tennisSite'
 import { pickupSites } from './scooterSites'
 import {northView} from './ballantineSite'
 import {auditoriumView} from './world'
@@ -84,6 +85,7 @@ const landmarks: Pin[] = [
   { name: 'Metz Bicentennial Carillon', label: 'Carillon', alias: 'Bell tower BL200C', view: carillonView },
   { name: 'Memorial Stadium', view: [76, -1440, 0, 9], alias: 'Football' },
   { name: 'Red Lot tailgate', view: tailgateView, alias: 'Cornhole Game day East 17th' },
+  { name: 'Woodlawn Tennis Courts', label:'Tennis', view:tennisView, alias:'HPER outdoor singles Woodlawn Avenue' },
   { name: 'IU Dance Marathon', label:'IUDM', view:marathonView, alias:'Tennis Center IUDM Riley For the Kids BL602' },
   ...parties.map(p=>({name:'House party · '+p.street,label:'Beer pong',view:tableView(p),alias:'Frats fraternity house party beer pong'})),
   { name: 'Football field', view: [76, -1540, 0, 2], alias: 'Midfield Memorial Stadium field goals kick', side: -1 },
@@ -513,6 +515,21 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
     ctx.fill(woods)
     ctx.fillStyle = '#cdddbe'
     ctx.fill(fields)
+    if (scale > .45) for (const p of courts) {
+      ctx.save()
+      ctx.translate(p.x,p.z)
+      ctx.rotate(woodlawn.angle)
+      ctx.fillStyle='#8cb6be'
+      ctx.fillRect(-5.49,-11.89,10.98,23.78)
+      ctx.strokeStyle='#f6f6eb'
+      ctx.lineWidth=.65/scale
+      ctx.strokeRect(-4.12,-6.4,8.24,12.8)
+      ctx.beginPath()
+      ctx.moveTo(-5.49,0)
+      ctx.lineTo(5.49,0)
+      ctx.stroke()
+      ctx.restore()
+    }
     ctx.fillStyle = '#a2cbd2'
     ctx.fill(water)
     ctx.lineJoin = 'round'

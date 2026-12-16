@@ -16,6 +16,7 @@ Start at Sample Gates in Bloomington, Indiana. Take a cart tour, head down Kirkw
 | Try a bike race | L, then E |
 | Shoot baskets | 9, then B |
 | Kick field goals | 8, then F |
+| Play tennis | Woodlawn Tennis Courts, then E. Space serves or swings, A and D hit left and right. |
 | Find the tailgate | T |
 | Throw at a beer pong table | Hold C or press and hold the on-screen button. Release in the gold zone. |
 | Enable game audio | Select Sound off. A two-note chime confirms sound is on. |
@@ -26,6 +27,8 @@ The live site connects you automatically. Your display name, avatar location and
 ### Around campus
 
 Pick up a scooter at [Sample Gates](https://iu-sim.vercel.app/?place=SCOOTER) or search the map for “scooters” to see all 20 pickup points in order of distance. On touchscreens, push the left stick up and drag to steer. Release the stick to coast to a stop. Park before going inside or starting another activity. Other players can see you riding. Availability and your last parking spot are local to this session. Search for “My parked scooter” to return to it. Parking by the original pickup returns the scooter to the pair.
+
+Play singles at [Woodlawn Tennis Courts](https://iu-sim.vercel.app/?place=TENNIS). Walk onto any of the ten courts and press E or tap Play tennis. First to five points wins. You serve each rally and your player tracks the ball. When the ball bounces and the controls turn green, swing with Space for an automatic shot or pick a corner with A or D. Touch players can tap the corresponding buttons. P pauses, Esc or E returns to walking.
 
 Visit [Luddy Hall](https://iu-sim.vercel.app/?place=BL404), join [Dance Marathon](https://iu-sim.vercel.app/?place=IUDM) at the Tennis Center or try [beer pong](https://iu-sim.vercel.app/?place=PONG). Search the map for “beer pong” to find all four tables. Each game gives you ten throws to clear six cups.
 

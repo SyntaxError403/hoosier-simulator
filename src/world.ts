@@ -1,3 +1,4 @@
+import { tennisBlocked } from './tennisSite'
 import { luddyApproach } from './luddySite'
 import {onApproach,ballantineStep} from './ballantineSite'
 import {lawnClearance} from './museumSite'
@@ -183,6 +184,7 @@ export async function loadWorld(withParking = true) {
   const [west, north, east, south] = data.bounds
   data.parking = await lots
   setLand(new Int16Array(heights), (x, z) => {
+    if (tennisBlocked(x,z)) return false
     if (luddyApproach(x, z) === null) return false
     const event = socialSpace(x,z)
     if (event !== undefined) return event

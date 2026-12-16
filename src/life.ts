@@ -252,7 +252,7 @@ export function silhouette(
   for (const side of ['_L', '_R'])
     for (const id of ['thigh', 'calf', 'foot', 'toe', 'upperarm', 'forearm', 'hand']) names.push(id + side)
   const bones = names.map((id) => rig.getObjectByName(id))
-  const point = new V()
+  const point = new V(), base = new V()
   const project = (p: T.Vector3) => {
     const u = p.x - (p.y * sunPosition[0]) / sunPosition[1],
       v = p.z - (p.y * sunPosition[2]) / sunPosition[1]
@@ -264,8 +264,8 @@ export function silhouette(
     if (!shadow.visible) return
     shadow.position.set(0, 0.023, 0)
     shadow.quaternion.copy(actor.quaternion).invert()
-    const x = actor.position.x,
-      z = actor.position.z
+    // Court actors live inside an oriented group. Compare bone and root positions in world space.
+    const {x,z} = actor.getWorldPosition(base)
     shadow.rotateZ(Math.atan((level(x + 0.55, z) - level(x - 0.55, z)) / 1.1))
     shadow.rotateX(-Math.atan((level(x, z + 0.55) - level(x, z - 0.55)) / 1.1))
     timer += dt
@@ -299,7 +299,7 @@ export function silhouette(
       line(world(0, 1.22, -length * 0.24), world(0, 1.22, length * 0.18), 1.83)
     } else {
       actor.updateMatrixWorld(true)
-      const pts = bones.map((b) => project(point.setFromMatrixPosition(b!.matrixWorld).sub(actor.position)))
+      const pts = bones.map((b) => project(point.setFromMatrixPosition(b!.matrixWorld).sub(base)))
       line(pts[0], pts[2], 0.34)
       line(pts[2], pts[3], 0.28)
       line(pts[3], pts[1], 0.18)
