@@ -1,6 +1,9 @@
+import { luddyApproach } from './luddySite'
 import {onApproach,ballantineStep} from './ballantineSite'
 import {lawnClearance} from './museumSite'
 import {parking} from './kirkwoodSite'
+import { readParking, type Parking } from './parkingData'
+import { socialSpace } from './eventSites'
 import { arboretumBounds, towerX, towerZ } from './arboretumSite'
 import { readSurfaces, paved, type Surfaces } from './surfaces'
 import { unionBlocks } from './unionSite'
@@ -13,6 +16,7 @@ export type Poly = number[][]
 export type Road = { p: Poly; name: string; type: string }
 type Building = Road & { h?: number; holes?: Poly[]; floors?: number; source?: string; code?: string }
 export type MapData = {
+  parking?: Parking
   surfaces: Map<number, Surfaces>
   roads: Road[]
   buildings: Building[]
@@ -108,7 +112,9 @@ function index(p: Poly, pad: number, put: (d: District) => void) {
   for (let i = Math.max(-13, x0); i <= Math.min(28, x1); i++)
     for (let j = Math.max(-26, z0); j <= Math.min(7, z1); j++) put(region(i, j))
 }
-export async function loadWorld() {
+export async function loadWorld(withParking = true) {
+  const lots = withParking ? fetch('/parking.bin').then(r => r.arrayBuffer()).then(readParking)
+    .catch(error => { console.warn('Campus parking unavailable', error); return undefined }) : undefined
   const [data, heights, vector, walks]: [MapData, ArrayBuffer, ArrayBuffer, ArrayBuffer] = await Promise.all([
     fetch('/campus.json').then((r) => r.json()),
     fetch('/height.bin').then((r) => r.arrayBuffer()),
@@ -154,6 +160,7 @@ export async function loadWorld() {
     )
       continue
     if (
+      b.code !== 'BL602' &&
       b.code !== 'BL153' &&
       b.code !== 'BL001C' &&
       b.code !== 'BL200C' &&
@@ -174,7 +181,12 @@ export async function loadWorld() {
   const solid = (x: number, z: number, p: Poly) =>
     inside(x, z, p) && !interior.get(p)?.some((hole) => inside(x, z, hole))
   const [west, north, east, south] = data.bounds
+  data.parking = await lots
   setLand(new Int16Array(heights), (x, z) => {
+    if (luddyApproach(x, z) === null) return false
+    const event = socialSpace(x,z)
+    if (event !== undefined) return event
+    if (data.parking && !data.parking.clear(x, z)) return false
     if (onApproach(x,z)) return typeof ballantineStep(x,z)==='number'
     if (x>560&&x<572&&z< -241&&z> -253&&!lawnClearance(x,z))return false
     if (x > 205.44 && x < 208.17 && z >= -195 && z <= -170) return true

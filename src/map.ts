@@ -9,6 +9,7 @@ import { unionBlocks } from './unionSite'
 import { tailgateView } from './tailgate'
 import { trackView } from './trackSite'
 import { assembly } from './site'
+import { marathonView, parties, tableView } from './eventSites'
 
 export type CampusData = {
   surfaces?: Map<number, Surfaces>
@@ -81,6 +82,8 @@ const landmarks: Pin[] = [
   { name: 'Metz Bicentennial Carillon', label: 'Carillon', alias: 'Bell tower BL200C', view: carillonView },
   { name: 'Memorial Stadium', view: [76, -1440, 0, 9], alias: 'Football' },
   { name: 'Red Lot tailgate', view: tailgateView, alias: 'Cornhole Game day East 17th' },
+  { name: 'IU Dance Marathon', label:'IUDM', view:marathonView, alias:'Tennis Center IUDM Riley For the Kids BL602' },
+  ...parties.map(p=>({name:'House party · '+p.street,label:'Beer pong',view:tableView(p),alias:'Frats fraternity house party beer pong'})),
   { name: 'Football field', view: [76, -1540, 0, 2], alias: 'Midfield Memorial Stadium field goals kick', side: -1 },
   {
     name: 'Assembly Hall · Basketball court',

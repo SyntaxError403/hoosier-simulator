@@ -1,0 +1,67 @@
+// Each record is a stall centre (decimetres), heading (1/10000 radian) and a
+// stable appearance seed. Keep the same cars in the same spots for all players.
+export const carModels = ['silver-sedan-car', 'white-suv', 'blue-crossover-suv', 'red-sedan-car'] as const
+export const carLengths = [4.57, 4.69, 4.25, 4.53]
+export type Stall = {
+  x: number
+  z: number
+  yaw: number
+  seed: number
+  model: number
+  fx: number
+  fz: number
+  length: number
+}
+export const parkingKey = (x: number, z: number) => Math.floor(x / 32) + 256 * Math.floor(z / 32)
+
+export function readParking(raw: ArrayBuffer) {
+  const words = new Int16Array(raw)
+  if (words[0] !== 1) throw Error('Unknown parking data version')
+  const stalls: Stall[] = []
+  const lots = new Map<number, Stall[]>()
+  const blockers = new Map<number, Stall[]>()
+  function add(grid: Map<number, Stall[]>, key: number, car: Stall) {
+    const list = grid.get(key)
+    if (list) list.push(car)
+    else grid.set(key, [car])
+  }
+  let i = 2
+  for (let n = 0; n < words[1]; n++) {
+    const x = words[i++] / 10,
+      z = words[i++] / 10
+    const yaw = words[i++] / 10000,
+      seed = words[i++],
+      model = seed % 4
+    const length = carLengths[model] + (((seed >> 2) % 9) - 4) * 0.027
+    const car = { x, z, yaw, seed, model, fx: Math.sin(yaw), fz: Math.cos(yaw), length }
+    stalls.push(car)
+    add(lots, parkingKey(x, z), car)
+    for (let a = Math.floor((x - 3) / 8); a <= Math.floor((x + 3) / 8); a++)
+      for (let b = Math.floor((z - 3) / 8); b <= Math.floor((z + 3) / 8); b++)
+        add(blockers, a + 1024 * b, car)
+  }
+  // Lower-detail meshes reuse the GLB vertex buffers and paint textures.
+  const indices = carModels.map(() =>
+    [0, 1].map(() => {
+      const count = words[i++]
+      const ids = new Uint16Array(raw, i * 2, count)
+      i += count
+      return ids
+    }),
+  )
+  if (words.length !== i) throw Error('Unexpected parking data length')
+  function clear(x: number, z: number) {
+    const near = blockers.get(Math.floor(x / 8) + 1024 * Math.floor(z / 8))
+    if (near)
+      for (const c of near) {
+        const dx = x - c.x,
+          dz = z - c.z
+        if (Math.abs(dx * c.fx + dz * c.fz) < c.length * 0.5 + 0.13 && Math.abs(dx * c.fz - dz * c.fx) < 1.12)
+          return false
+      }
+    return true
+  }
+  return { stalls, lots, indices, clear }
+}
+
+export type Parking = ReturnType<typeof readParking>

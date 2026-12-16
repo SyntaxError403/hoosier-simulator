@@ -1,13 +1,68 @@
 // Local synthesis. No microphone, external samples or audio until user interaction.
 import { field, surface } from './site'
+import { parties, inMarathon } from './eventSites'
 export class PlazaAudio {
   private ctx?: AudioContext
   private noise?: AudioBuffer
   private traffic?: GainNode
   private direction?: StereoPannerNode
   private breeze?: GainNode
+  private crowd?: GainNode
+  private nextChirp = 0
   private stride = 0
   private enabled = false
+  private music?: GainNode
+  private retryAt = 0
+  private eventMusic(c: AudioContext, x: number, z: number) {
+    const hall = inMarathon(x, z)
+    let volume = hall ? 0.48 : 0
+    if (!hall)
+      for (const p of parties) {
+        const d = Math.hypot(x - p.x, z - p.z)
+        volume = Math.max(volume, 0.38 * Math.max(0, Math.min(1, (22 - d) / 18)) ** 2)
+      }
+    if (volume > 0 && !this.music && c.currentTime >= this.retryAt) {
+      const gain = (this.music = c.createGain())
+      gain.gain.value = 0
+      gain.connect(c.destination)
+      // Original montage instrumental, fetched only within earshot.
+      fetch('/life/campus-beat.mp3')
+        .then((r) => {
+          if (!r.ok) throw new Error('Event music request failed')
+          return r.arrayBuffer()
+        })
+        .then((b) => c.decodeAudioData(b))
+        .then((buffer) => {
+          const source = c.createBufferSource()
+          source.buffer = buffer
+          source.loop = true
+          source.connect(gain)
+          source.start()
+        })
+        .catch(() => {
+          gain.disconnect()
+          this.music = undefined
+          this.retryAt = c.currentTime + 30
+          console.warn('Event music unavailable')
+        })
+    }
+    this.music?.gain.setTargetAtTime(volume, c.currentTime, 0.12)
+  }
+  private tone(start: number, from: number, to: number, duration: number, volume: number, pan = 0) {
+    const c = this.ctx!,
+      src = c.createOscillator(),
+      gain = c.createGain(),
+      stereo = c.createStereoPanner()
+    stereo.pan.value = pan
+    src.frequency.setValueAtTime(from, start)
+    src.frequency.exponentialRampToValueAtTime(to, start + duration * 0.65)
+    gain.gain.setValueAtTime(0, start)
+    gain.gain.linearRampToValueAtTime(volume, start + 0.012)
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration)
+    src.connect(gain).connect(stereo).connect(c.destination)
+    src.start(start)
+    src.stop(start + duration + 0.02)
+  }
   private initialize() {
     const ctx = (this.ctx = new AudioContext())
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 6, ctx.sampleRate)
@@ -26,29 +81,55 @@ export class PlazaAudio {
       src.start(0, Math.random() * 4)
       return gain
     }
-    this.traffic = layer(235)
+    this.traffic = layer(405)
     this.direction = ctx.createStereoPanner()
     this.traffic.connect(this.direction).connect(ctx.destination)
     this.breeze = layer(1770)
     this.breeze.connect(ctx.destination)
+    this.crowd = layer(950)
+    const stadium = ctx.createBiquadFilter()
+    stadium.type = 'highpass'
+    stadium.frequency.value = 315
+    this.crowd.connect(stadium).connect(ctx.destination)
   }
   async toggle() {
     if (!this.ctx) this.initialize()
     this.enabled = !this.enabled
-    if (this.enabled) await this.ctx!.resume()
-    else await this.ctx!.suspend()
+    if (this.enabled) {
+      await this.ctx!.resume()
+      const now = this.ctx!.currentTime
+      this.tone(now, 523, 523, 0.31, 0.12)
+      this.tone(now + 0.12, 784, 784, 0.48, 0.094)
+      this.nextChirp = now + 1.35
+    } else await this.ctx!.suspend()
     return this.enabled
   }
   move(x: number, z: number, angle: number, distance: number, court = false) {
     if (!this.enabled || !this.ctx) return
     const c = this.ctx,
       t = c.currentTime
-    const venue = court || Math.hypot(x - field[0], z - field[1]) < 157
+    this.eventMusic(c, x, z)
+    const stands = Math.min(Math.hypot(x - field[0], z - field[1]), Math.hypot(x - 1040, z + 1580))
+    const venue = court || stands < 157
+    const cheering = court ? 0.62 : Math.min(1, Math.max(0, (172 - stands) / 80))
+    this.crowd!.gain.setTargetAtTime(
+      cheering * (0.16 + 0.048 * Math.sin(0.87 * t) + 0.041 * Math.sin(2.09 * t)),
+      t,
+      0.23,
+    )
+    if (!venue && !inMarathon(x, z) && t > this.nextChirp) {
+      const pitch = 1710 + Math.random() * 620,
+        side = Math.random() * 1.6 - 0.8
+      this.tone(t, pitch, pitch * 1.44, 0.14, 0.021, side)
+      this.tone(t + 0.15, pitch * 1.29, pitch * 0.88, 0.198, 0.019, side)
+      if (Math.random() < 0.6) this.tone(t + 0.41, pitch * 1.23, pitch * 1.61, 0.103, 0.013, side)
+      this.nextChirp = t + 5 + Math.random() * 10
+    }
     const roadDistance = Math.hypot(x + 28, Math.max(0, Math.abs(z) - 75))
-    this.traffic!.gain.setTargetAtTime(venue ? 0.002 : 0.12 / (1 + roadDistance / 8), t, 0.13)
+    this.traffic!.gain.setTargetAtTime(venue ? 0.002 : 0.42 / (1 + roadDistance / 8), t, 0.13)
     this.direction!.pan.setTargetAtTime(-Math.tanh((x + 28) * 0.17) * Math.cos(angle), t, 0.11)
     this.breeze!.gain.setTargetAtTime(
-      court ? 0.001 : 0.008 + 0.003 * Math.sin(t * 0.82) + 0.001 * Math.cos(t * 2.8),
+      court ? 0.001 : 0.059 + 0.016 * Math.sin(t * 0.82) + 0.007 * Math.cos(t * 2.8),
       t,
       0.2,
     )
@@ -69,7 +150,7 @@ export class PlazaAudio {
       filter.frequency.value = hz * (ground === 'turf' ? 0.52 : 1)
       filter.type = 'lowpass'
       gain.gain.setValueAtTime(0, t + when)
-      gain.gain.linearRampToValueAtTime(volume, t + when + 0.008)
+      gain.gain.linearRampToValueAtTime(volume * 4.5, t + when + 0.008)
       gain.gain.exponentialRampToValueAtTime(0.0001, t + when + decay * 1.6)
       src.connect(filter).connect(gain).connect(c.destination)
       if (venue) {

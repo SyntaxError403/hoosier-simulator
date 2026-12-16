@@ -1,3 +1,4 @@
+import { parties } from './eventSites'
 import { sidewalks } from './sidewalk'
 import { turfBlades } from './turf'
 import { paintSurface } from './surfaces'
@@ -646,6 +647,8 @@ export function streamedWorld(scene: T.Scene) {
       const trees: number[][] = []
       const place = (u: number, v: number) => {
         if (
+          parties.some(p => Math.abs(p.x-u)<4.55 && Math.abs(p.z-v)<4.65) ||
+          (u>325 && u<473 && v> -1838 && v< -1790) ||
           d?.approaches?.some(([px,pz,s,c])=>{
             const dx=u-px,dz=v-pz,forward=dx*s-dz*c
             return forward > -2 && forward < 52 && Math.abs(dx*c+dz*s)<1.85

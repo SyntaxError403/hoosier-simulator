@@ -1,4 +1,7 @@
 import { campusBuses } from './campusBus'
+import { parkedCars } from './parking'
+import { campusGroups, pedestrians } from './campusPeople'
+import type { Parking } from './parkingData'
 import { footTraffic } from './footTraffic'
 import { squirrels } from './squirrels'
 import { banners } from './streetBanners'
@@ -368,7 +371,7 @@ function dress(model:T.Object3D,asset:Asset,index:number){
     m.material = [mat, style.eyes]
   })
 }
-export function life(scene: T.Scene, soleHeight: (x: number, z: number) => number) {
+export function life(scene: T.Scene, soleHeight: (x: number, z: number) => number, lots?: Parking, shadows = () => {}) {
   const grouped = new T.Group()
   grouped.name = 'Little 500 practice · Indiana Avenue'
   scene.add(grouped)
@@ -400,6 +403,9 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
   const view = new V()
   const pavement = (x: number, z: number) =>
     soleHeight(x, z) + 0.026 * smooth((1.16 - Math.abs(x)) / 0.15) * smooth((1.39 - Math.abs(z)) / 0.15)
+  const create = pedestrians(grouped, studentRig, pavement, shadowGeo, shadowMat)
+  const classes = campusGroups(create)
+  const parkingTick = lots && parkedCars(scene, lots, loadAsset, shadowGeo, shadowMat, shadows, create)
   const traffic: { p: T.Vector3; dir: T.Vector3; length: number; car: boolean }[] = []
   const buses=campusBuses(scene,traffic)
   const frustum = new T.Frustum(),
@@ -1186,8 +1192,9 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
   return (dt: number, cam: T.PerspectiveCamera, quality = 0, interior = false) => {
     tier = quality
     indoors = interior
-    const active = nearby(cam.position.x, cam.position.z, indoors ? 0 : [11, 8, 4][tier])
-    if (active) {
+    const paths = nearby(cam.position.x, cam.position.z, indoors ? 0 : [15, 11, 5][tier])
+    if (paths) {
+      const active = classes.assign(paths, cam.position.x, cam.position.z, tier).slice(0, [11, 8, 4][tier])
       for (const member of pool) if (!active.some((p) => p.p === member.points)) member.park()
       for (const { p } of active) {
         if (pool.some((m) => m.points === p && !resting.has(m.walker))) continue
@@ -1228,6 +1235,8 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
       if (choice >= 0) waiting.splice(choice, 1)[0].start()
     }
     for (const w of people) if (!resting.has(w)) stepPedestrian(w, people, cam.position, dt, walkable)
+    classes.tick(dt,cam.position,frustum,people)
+    parkingTick?.(cam, frustum, tier, indoors, dt)
     buses(dt,cam,indoors)
     for (const update of ticks) update(dt, cam)
   }

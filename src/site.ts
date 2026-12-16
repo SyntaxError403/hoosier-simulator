@@ -73,6 +73,10 @@ export function level(x: number, z: number) {
   const gate = grade(x, z) + curb(x, z) - 0.125 * smooth((x + 24.8) / 3.4)
   if (!relief || weight <= 0) return gate
   const ground = gate * (1 - weight) + elevation(x, z) * weight
+  if (Math.abs(x-397)<27 && Math.abs(z+1814)<21) {
+    const blend=smooth(Math.min((27-Math.abs(x-397))/3,(21-Math.abs(z+1814))/2.5))
+    return ground+(4.32-ground)*blend
+  }
   // Keep the interpolated DEM below the lower Ballantine corridor.
   if(x>435&&x<463&&z> -18.5&&z<34){
     const ceiling=z<6?6.92:z<14?8.7:z<22?10.49:12.26

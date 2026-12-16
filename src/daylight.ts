@@ -14,6 +14,7 @@ import {
 } from 'three/tsl'
 import { sunPosition } from './site'
 import { solarDirection } from './solar'
+import { birds } from './birds'
 
 export const sunDirection = uniform(new T.Vector3(...sunPosition).normalize())
 const warmth = uniform(0)
@@ -129,9 +130,17 @@ export function daylight(map: T.Texture, scene: T.Scene, sun: T.DirectionalLight
     return t.hour
   }
   const mat = new T.MeshBasicNodeMaterial({ side: T.DoubleSide, depthWrite: false, fog: false })
-  const sky = texture(map, vec2(uv().x, uv().y.mul(2).sub(1).max(0.001))).rgb
   const d = positionLocal.normalize()
   const dist = d.sub(sunDirection).length()
+  // Advect the photographed clouds across the dome. Crossfade two wind
+  // phases before UV distortion builds up. Pin the sun and horizon.
+  const flow = uniform(new T.Vector3(0, 0, 0))
+  const coordsSky = vec2(uv().x, uv().y.mul(2).sub(1).max(0.001))
+  const altitude = smoothstep(0.01, 0.64, d.y)
+  const wind = vec2(altitude.mul(.029).add(.008), d.x.mul(-.046).add(d.z.mul(.024)))
+    .mul(smoothstep(0, .22, d.y)).mul(smoothstep(.075, .34, dist))
+  const sky = mix(texture(map, coordsSky.add(wind.mul(flow.x))).rgb,
+    texture(map, coordsSky.add(wind.mul(flow.y))).rgb, flow.z)
   const glint = smoothstep(0.0054, 0.007, dist).oneMinus().mul(16)
   const u = d.dot(tangent),
     v = d.dot(binormal)
@@ -153,7 +162,14 @@ export function daylight(map: T.Texture, scene: T.Scene, sun: T.DirectionalLight
   dome.scale.setScalar(367)
   dome.frustumCulled = false
   dome.renderOrder = 999
-  return Object.assign(dome, { align })
+  const flight = birds(scene)
+  let phase = 0
+  function advance(dt: number, camera: T.PerspectiveCamera) {
+    phase = (phase + dt / 72) % 1
+    flow.value.set((phase + .5) % 1 - .5, phase - .5, .5 - .5 * Math.cos(phase * Math.PI * 2))
+    flight(dt, camera)
+  }
+  return Object.assign(dome, { align, advance })
 }
 
 // Grade in scene-linear RGB during Three's existing output transform. Neutral

@@ -2,7 +2,7 @@ import * as T from 'three/webgpu'
 import { cell, districts, type Road } from './world'
 import { walkable } from './site'
 
-type Walk = { p: number[][]; x: number; z: number; distance: number }
+export type Walk = { p: number[][]; x: number; z: number; distance: number }
 const segments = new WeakMap<Road, Walk[]>()
 function footways(road: Road) {
   const cached = segments.get(road)

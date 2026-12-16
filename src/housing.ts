@@ -1,3 +1,4 @@
+import { luddySites } from './luddy'
 import { ballantineSites } from './ballantine'
 import { residenceSites } from './residences'
 import { fraternitySites } from './fraternities'
@@ -14,6 +15,7 @@ const searchTerms = {
   Landmark: 'alumni',
 }
 const aliases: Record<string, string> = {
+  BL404: 'Luddy School of Informatics Computing Engineering Woodlawn',
   BL111: 'Ballentine Hall BH Elisha west entrance stairs flights',
   BL177: 'Jacobs School of Music MAC Peau Rouge Indiana Calder',
   BL181: 'Jacobs School of Music Simon Recital Hall',
@@ -30,7 +32,7 @@ export function housing(data: MapData) {
     ...residenceSites(buildings),
     ...fraternitySites(buildings),
     ...sororitySites(buildings),
-    ...[...ballantineSites(buildings), ...jacobsSites(buildings), ...alumniSites(buildings)].map((site) => ({
+    ...[...ballantineSites(buildings), ...jacobsSites(buildings), ...alumniSites(buildings), ...luddySites(buildings)].map((site) => ({
       ...site,
       kind: 'Landmark' as const,
     })),

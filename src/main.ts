@@ -1,4 +1,9 @@
+import { luddyApproach } from './luddySite'
+import { beerPong } from './pong'
 import { inject } from '@vercel/analytics'
+import { danceMarathon } from './danceMarathon'
+import { gatherings } from './dancers'
+import { parties, inMarathon, marathonView, tableView } from './eventSites'
 import {ballantineStep,ballantineLabel,westView,northView,globeView,stairView,onApproach,entrance,top,storey,floorAt,centre} from './ballantineSite'
 import {housing} from './housing'
 import { museum } from './museum'
@@ -247,7 +252,9 @@ function locationLabel(t: number) {
   const lot = atTailgate(x, z)
   document.body.classList.toggle('in-red-lot', lot)
   const shops = x > -97 && x < -58 && Math.abs(z) < 10 && Math.cos(heading) < -0.25
-  const n = ballantineY!==undefined ? 'Ballantine Hall' :
+  const n = inMarathon(x,z) ? 'IU Dance Marathon' :
+    parties.some(p=>Math.hypot(p.x-x,p.z-z)<6) ? 'House party' :
+    ballantineY!==undefined ? 'Ballantine Hall' :
     officeY !== undefined
       ? 'IU Innovates'
       : shops
@@ -324,6 +331,8 @@ function locationLabel(t: number) {
 }
 
 function subtitle(place: string) {
+  if(place==='IU Dance Marathon')return 'Tennis Center · For the Kids'
+  if(place==='House party')return 'Fraternity row · Beer pong'
   if(place==='Ballantine Hall')return ballantineY!==undefined ? ballantineLabel(x,z,ballantineY) : z<0?'North entrance · Globe':'West entrance · Stairs'
   const home=homes.nearby(x,z)
   if(home?.name===place && home.kind==='Landmark')return 'Bloomington, Indiana'
@@ -393,6 +402,13 @@ const times: number[] = [],
 const sprint = sprintUI(keys)
 let preRace: { x: number; z: number } | undefined
 function footHeight(x: number, z: number) {
+  if(inMarathon(x,z))return 4.38
+  const ramp = luddyApproach(x, z)
+  if (typeof ramp === 'number') return ramp
+  if(Math.abs(z+690.48)<2.08 && x>277.59 && x<283.52){
+    const step=clamp(Math.round((283.14-x)/.298),0,18)
+    return Math.max(20.39-.178*step,level(x,z))
+  }
   const y = level(x, z)
   const climb = stairHeight(x, z)
   if (climb >= 0) return pubY + climb
@@ -568,6 +584,11 @@ function meetPlayer(p:Member){
    jump(p.x-3*Math.sin(p.yaw),p.z+3*Math.cos(p.yaw),bearing,-3)
  }
 }
+function destination(id:string | undefined) {
+  if(id==='IUDM'||id==='BL602') return marathonView
+  if(id==='PONG') return tableView(parties[0])
+  return homes.sites.find(h=>h.codes.includes(id||''))?.view
+}
 function events() {
   groupFrame=groups(groupSpot,meetPlayer,reset,()=>!sprint.game&&!kicks?.active&&!stopped)
   watchPower(() => {
@@ -631,7 +652,11 @@ function events() {
     openMap({ position: () => [x, z, heading], jump, data, housingPins:homes.pins })
   }
   get('audio').onclick = async () => {
-    get('audio').textContent = (await sound.toggle()) ? 'Sound on' : 'Sound off'
+    const on = await sound.toggle()
+    const button = get('audio')
+    button.textContent = on ? 'Sound on' : 'Sound off'
+    button.setAttribute('aria-pressed', String(on))
+    button.title = on ? 'Mute game audio' : 'Turn on game audio'
   }
   window.addEventListener('resize', resize)
   window.addEventListener('blur', reset)
@@ -728,10 +753,10 @@ function events() {
   }
   get('close').onclick = () => settings.close()
   document.querySelectorAll<HTMLButtonElement>('[data-place]').forEach((b) => {
-    const site = homes.sites.find(h => h.codes.includes(b.dataset.place!))
+    const site = destination(b.dataset.place)
     if (!site) { b.hidden=true; return }
     b.onclick=()=>{
-      const [u,v,yaw,tilt]=site.view
+      const [u,v,yaw,tilt]=site
       jump(u,v,yaw,tilt)
       settings.close()
     }
@@ -822,7 +847,7 @@ function walk(f: number, r: number, dt: number) {
   const d = Math.hypot(x - ox, z - oz)
   const gaitDistance = d / (fast ? 4.5 : 4)
   steps += gaitDistance
-  sound.move(x, z, heading, gaitDistance, inHall)
+  return gaitDistance
 }
 const inspection = (east: number, south: number, angle: number, tilt: number) => {
   tour?.cancel()
@@ -922,6 +947,7 @@ function frame(t: number) {
   }
   last = t
   const rider = sprint.update(dt, camera)
+  let walked = 0
   const ride=tour?.update(dt,camera,Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))
   if(ride){
     x=ride.x;z=ride.z;heading=ride.heading;pitch=ride.pitch
@@ -938,13 +964,14 @@ function frame(t: number) {
     }
     const down = (k: string) => Number(keys.has(k))
     heading += (down('ArrowRight') - down('ArrowLeft')) * dt * 1.6
-    walk(
+    walked = walk(
       down('KeyW') - down('KeyS') + down('ArrowUp') - down('ArrowDown') - padY,
       down('KeyD') - down('KeyA') + padX,
       dt,
     )
     pose()
   }
+  sound.move(x, z, heading, walked, inHall)
   camera.updateMatrixWorld()
   locationLabel(t)
   groupFrame?.(dt,(inHall&&hall)||scene,budget.tier===2)
@@ -952,6 +979,8 @@ function frame(t: number) {
   hallDoor?.tick(dt, reduced.checked)
   hoops?.update(dt, inHall, reduced.checked, get('audio').textContent === 'Sound on')
   if (inHall) {
+    const beer=get('beerPong')
+    if(beer)beer.hidden=true
     if (stream.stats().resident) {
       stream.clear()
       shadowDirty = true
@@ -967,10 +996,11 @@ function frame(t: number) {
   updateStadium()
   if (spectators && Math.hypot(x - 76, z + 1593) < 376) spectators(reduced.checked ? 0 : dt, camera)
   atmosphere.position.copy(camera.position)
+  atmosphere.advance(reduced.checked ? 0 : dt, camera)
   if (stream(camera, focus(camera, t), budget.tier, officeY !== undefined)) shadowDirty = true
   renderer.toneMappingExposure = Number(exposure.value) * (inBowl ? 0.86 : 1.035)
   updateLighting()
-  tick?.(reduced.checked ? 0 : dt, camera, budget.tier, officeY !== undefined)
+  tick?.(reduced.checked ? 0 : dt, camera, budget.tier, officeY !== undefined || inMarathon(x,z))
   renderer.render(scene, camera)
 }
 async function init() {
@@ -1113,7 +1143,15 @@ async function init() {
       if (camera) riders(sprint.paused ? 0 : dt, camera, sprint.game)
     }
   })
+  register(397,-1814,danceMarathon)
+  const guests = gatherings(scene)
+  const pong=beerPong(jump)
+  let pongTime=performance.now()
+  for(const p of parties)register(p.x,p.z,root=>pong.build(p,root))
   updatePlaces = (dt) => {
+    guests(dt,camera,budget.tier)
+    pong.tick(clamp((performance.now()-pongTime)*.001,0,.08),camera)
+    pongTime=performance.now()
     let builtHouse=false
     for (const item of destinations) {
       const { root } = item
@@ -1163,9 +1201,9 @@ async function init() {
     built = true
   }
   const first = params.get('view') === '0' ? 10 : Number(params.get('view')) || 2
-  const startSite=homes.sites.find(h=>h.codes.includes(params.get('place') || ''))
+  const startSite=destination(params.get('place')||undefined)
   if(startSite){
-    const [u,v,yaw,tilt]=startSite.view
+    const [u,v,yaw,tilt]=startSite
     jump(u,v,yaw,tilt)
   } else shot(first === 9 ? 2 : first)
   if (loadingOffice) await loadingOffice
@@ -1245,7 +1283,7 @@ async function init() {
   }
   renderer.render(scene, camera)
   loading(94,'Bringing the streets to life…')
-  tick = life(scene, footHeight)
+  tick = life(scene, footHeight, data.parking, () => { shadowDirty = true })
   tour=tours(scene,()=>{reset();hide();lastLocation=0},jump)
   if (!startSite && first === 9) {
     shot(9)
