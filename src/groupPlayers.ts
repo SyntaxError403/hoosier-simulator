@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu'
 import { studentRig, contactTexture, silhouette } from './life'
 import { gait } from './gait'
+import { activity } from './studentActivities'
 import type { Member, Spot } from './groupNetwork'
 
 function avatar(index: number) {
@@ -23,6 +24,26 @@ function avatar(index: number) {
   patch.position.y = 0.025
   actor.add(tag, patch)
   let pose: ReturnType<typeof gait> | undefined, shadow: ReturnType<typeof silhouette> | undefined
+  // Bind a second pose only for slots that actually see a rider. Keep
+  // walking animation and riding IK on separate skeletons.
+  let riderShadow: ReturnType<typeof silhouette> | undefined
+  let walking: T.Object3D | undefined, cycle: ReturnType<typeof activity> | undefined
+  const rider = new T.Group()
+  rider.name = 'Group rider'
+  rider.visible = false
+  let requested = false,
+    wheelDistance = 0
+  function prepareRider() {
+    requested = true
+    void studentRig(index + 1)
+      .then(({ model }) => {
+        rider.add(model)
+        cycle = activity(rider, model, 'scooter', 0)
+        actor.add(rider)
+        riderShadow = silhouette(actor, model, false, false, 1.2, true)
+      })
+      .catch(() => console.warn('Could not load scooter rider'))
+  }
   void studentRig(index + 1)
     .then(({ model, clip }) => {
       // Bind the skeleton at the origin even if the network position arrived first.
@@ -30,6 +51,7 @@ function avatar(index: number) {
         rotation = actor.rotation.y
       actor.position.set(0, 0, 0)
       actor.rotation.y = 0
+      walking = model
       actor.add(model)
       pose = gait(model, clip, index + 1, () => actor.position.y)
       pose(0, 0, 0, 0)
@@ -78,14 +100,23 @@ function avatar(index: number) {
       const k = first ? 1 : 1 - Math.exp(-dt * 10)
       const delta = Math.PI - p.yaw - actor.rotation.y
       const angle = Math.atan2(Math.sin(delta), Math.cos(delta)) * k
-      const travel = first ? 0 : Math.min(dt * 1.95, k * actor.position.distanceTo(goal))
+      const moved = first ? 0 : k * actor.position.distanceTo(goal)
+      const travel = Math.min(dt * 1.95, moved)
       actor.position.lerp(goal, k)
       actor.rotation.y += angle
       const scale = T.MathUtils.clamp(d * 0.22, 1, 6)
       tag.scale.set(scale, 0.203 * scale, 1)
       tag.position.y = 1.96 + 0.17 * scale
-      pose?.(dt, travel, travel / Math.max(0.001, dt), first ? 0 : angle)
-      shadow?.(dt, p.space === 'campus' ? d * d : 1e5)
+      if (p.riding && !requested) prepareRider()
+      rider.visible = !!(p.riding && cycle)
+      if (walking) walking.visible = !rider.visible
+      if (rider.visible) {
+        wheelDistance += moved
+        cycle?.(dt, wheelDistance, Math.min(1, moved / Math.max(0.001, dt * 6)))
+      } else pose?.(dt, travel, travel / Math.max(0.001, dt), first ? 0 : angle)
+      patch.scale.set(rider.visible ? 0.55 : 1, rider.visible ? 1.25 : 1, 1)
+      shadow?.(dt, !rider.visible && p.space === 'campus' ? d * d : 1e5)
+      riderShadow?.(dt, rider.visible ? d * d : 1e5)
     },
   }
 }
@@ -93,7 +124,13 @@ function avatar(index: number) {
 // Keep a small pool. No rig, texture or animation allocation on position packets.
 export function visitors() {
   const pool: ReturnType<typeof avatar>[] = []
-  return (dt: number, scene: T.Scene, here: Spot, peers: Map<string, Member> | undefined, compact: boolean) => {
+  return (
+    dt: number,
+    scene: T.Scene,
+    here: Spot,
+    peers: Map<string, Member> | undefined,
+    compact: boolean,
+  ) => {
     const nearby = Array.from(peers?.values() ?? [])
       .filter((p) => p.space === here.space && p.space !== 'busy')
       .map((p) => ({ p, d: Math.hypot(p.x - here.x, p.y - here.y, p.z - here.z) }))

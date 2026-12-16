@@ -1,3 +1,4 @@
+import { pickupSites } from './scooterSites'
 import {northView} from './ballantineSite'
 import {auditoriumView} from './world'
 import {museumView} from './museumSite'
@@ -25,6 +26,7 @@ type MapOptions = {
   jump: (x: number, z: number, heading?: number, pitch?: number) => void
   data?: CampusData
   housingPins?: Pin[]
+  parkedView?: number[]
 }
 type Pin = { name: string; view: number[]; label?: string; alias?: string; side?: number }
 type Rect = { x: number; y: number; w: number; h: number }
@@ -208,8 +210,14 @@ function prepare(data: CampusData) {
 
 let atlas: ReturnType<typeof prepare> | undefined
 
-export async function openMap({ position, jump, data, housingPins=[] }: MapOptions) {
-  const destinations=[...landmarks,...housingPins]
+export async function openMap({ position, jump, data, housingPins=[], parkedView }: MapOptions) {
+  const places=[...landmarks,...housingPins]
+  const you = position()
+  const pickups: Pin[] = pickupSites.map(({name,view})=>({
+    name:'Scooters · '+name, label:name, alias:'scooter '+name, view
+  })).sort((a,b)=>distance(a.view,you)-distance(b.view,you))
+  if (parkedView) pickups.unshift({name:'My parked scooter',label:'My scooter',alias:'scooters',view:parkedView})
+  let destinations: Pin[]=places
   if (document.getElementById('atlas')) return
   const dialog = document.createElement('dialog')
   dialog.id = 'atlas'
@@ -217,7 +225,7 @@ export async function openMap({ position, jump, data, housingPins=[] }: MapOptio
   dialog.innerHTML = `
     <aside>
       <h2>Bloomington</h2>
-      <input type="search" aria-label="Search campus and streets" placeholder="Find a building, house or street">
+      <input type="search" aria-label="Search campus and streets" placeholder="Find a place, street or scooter">
       <div class="places" aria-label="Jump to a location"></div>
       <div class="key"><span>Detailed areas</span><span>Map context</span><span>You</span></div>
       <p>Choose a place or tap the map to walk there. Drag to pan and scroll or pinch to zoom.</p>
@@ -247,7 +255,6 @@ export async function openMap({ position, jump, data, housingPins=[] }: MapOptio
     jump(x, z, heading, pitch)
   }
   dialog.querySelector<HTMLButtonElement>('.dismiss')!.onclick = close
-  const you = position()
   let width = 0,
     height = 0,
     cx = 0,
@@ -311,6 +318,10 @@ export async function openMap({ position, jump, data, housingPins=[] }: MapOptio
 
   function display() {
     const query = search.value.trim().toLowerCase()
+    const scooterSearch = query.includes('scoot') || query.includes('parked') || query === 'sco' || query === 'scoo'
+    destinations = scooterSearch ? pickups : places
+    active=undefined
+    request()
     const choices = atlas && query ? [...destinations, ...atlas.halls, ...atlas.roads] : destinations
     const seen = new Set<string>()
     list.replaceChildren()

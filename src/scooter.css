@@ -1,0 +1,87 @@
+#rideScooter {
+  position: fixed;
+  bottom: 31px;
+  right: 28px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: #12392ff2;
+  color: #fffdf6;
+  font-weight: 550;
+  min-height: 43px;
+  box-shadow: 0 3px 12px #12272030;
+  touch-action: manipulation;
+}
+#rideScooter svg {
+  color: #81edc7;
+}
+#rideScooter kbd {
+  font: 600 12px system-ui;
+  padding: 2px 5px;
+  border: 1px solid #fff7;
+  border-radius: 4px;
+}
+#rideScooter:hover,
+#rideScooter:focus-visible {
+  background: #165743;
+}
+#rideHint {
+  position: fixed;
+  bottom: 24vh;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #101c1bec;
+  font-size: 13px;
+  padding: 9px 14px;
+  border-radius: 7px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+body:not(.scooting):has(:is(#tourEntry, #portal):not([hidden])) #rideScooter {
+  bottom: 84px;
+}
+body:not(.scooting):has(#kickEntry:not([hidden])) #rideScooter {
+  bottom: 134px;
+}
+#rideScooter[hidden],
+.kicking #rideScooter,
+.racing #rideScooter,
+.on-tour #rideScooter,
+.scooting :is(#hint, #portal, #tourEntry, #kickEntry, #beerPong) {
+  display: none;
+}
+@media (max-width: 760px), (pointer: coarse) {
+  #rideScooter {
+    right: 14px;
+    bottom: 50px;
+    padding: 10px 13px;
+    font-size: 13px;
+  }
+  #rideHint {
+    bottom: 25vh;
+  }
+  body:not(.scooting):has(:is(#tourEntry, #portal):not([hidden])) #rideScooter {
+    bottom: 114px;
+  }
+  body:not(.scooting):has(#kickEntry:not([hidden])) #rideScooter {
+    bottom: 162px;
+  }
+  body:has(#rideScooter:not([hidden])) #hint {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  #rideScooter kbd {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  #rideHint {
+    bottom: 34vh;
+  }
+}
+@media (max-height: 460px) {
+  #rideHint {
+    bottom: 28vh;
+  }
+}

@@ -10,6 +10,8 @@ Start at Sample Gates in Bloomington, Indiana. Take a cart tour, head down Kirkw
 | --- | --- |
 | Walk and look | WASD and drag, or the touch controls |
 | Search the map | M |
+| Ride or park a scooter | R or tap the scooter button |
+| Drive and brake | W to accelerate, A/D or drag to steer, Space to brake, S to slow down and reverse |
 | Take the cart at Sample Gates | E |
 | Try a bike race | L, then E |
 | Shoot baskets | 9, then B |
@@ -23,9 +25,11 @@ The live site connects you automatically. Your display name, avatar location and
 
 ### Around campus
 
+Pick up a scooter at [Sample Gates](https://iu-sim.vercel.app/?place=SCOOTER) or search the map for “scooters” to see all 20 pickup points in order of distance. On touchscreens, push the left stick up and drag to steer. Release the stick to coast to a stop. Park before going inside or starting another activity. Other players can see you riding. Availability and your last parking spot are local to this session. Search for “My parked scooter” to return to it. Parking by the original pickup returns the scooter to the pair.
+
 Visit [Luddy Hall](https://iu-sim.vercel.app/?place=BL404), join [Dance Marathon](https://iu-sim.vercel.app/?place=IUDM) at the Tennis Center or try [beer pong](https://iu-sim.vercel.app/?place=PONG). Search the map for “beer pong” to find all four tables. Each game gives you ten throws to clear six cups.
 
-Sound starts off on each page load. Listen for footsteps, birds, wind, traffic near Sample Gates and crowd noise at the sports venues. Music loads when you approach a party or enter Dance Marathon with sound on.
+Sound starts off on each page load. Listen for footsteps, birds, wind and crowd noise at the sports venues. Cars and buses pan across the stereo field as they pass. Their engines rev as they pull away. Music loads when you approach a party or enter Dance Marathon with sound on.
 
 ### Visiting Ballantine Hall
 

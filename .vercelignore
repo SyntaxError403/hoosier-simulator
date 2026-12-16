@@ -19,6 +19,8 @@ assets/*.npy
 assets/bake
 assets/transport
 .git
+.gitnexus
+.claude
 .github
 assets/*.png
 assets/materials.json

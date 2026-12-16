@@ -134,7 +134,7 @@ export function beerPong(jump: (...args: number[]) => void) {
     flight = -1,
     hit = -1,
     message = ''
-  const ready = () => !button.hidden && !document.querySelector('dialog[open]') && !!current
+  const ready = () => !document.body.classList.contains('scooting') && !button.hidden && !document.querySelector('dialog[open]') && !!current
   function clear() {
     held = 0
     bar.style.transform = 'scaleX(0)'

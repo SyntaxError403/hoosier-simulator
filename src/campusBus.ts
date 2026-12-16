@@ -3,7 +3,7 @@ import { driveCurve, shuttlePaths } from './vehicleRoutes'
 import { busModel, vehicleMotion } from './vehicles'
 import { level, clamp } from './site'
 
-type Vehicle = { p: T.Vector3; dir: T.Vector3; length: number; car: boolean }
+import type {Vehicle} from './trafficAudio'
 export function campusBuses(scene: T.Scene, traffic: Vehicle[]) {
   let template: T.Group | undefined
   const loops = shuttlePaths.map((path) => {
@@ -28,7 +28,8 @@ export function campusBuses(scene: T.Scene, traffic: Vehicle[]) {
       dir = new T.Vector3(),
       next = new T.Vector3(),
       tail = new T.Vector3()
-    traffic.push({ p, dir, length: 12.2, car: true })
+    const bus = { p, dir, length: 12.2, car: true, speed: 0 }
+    traffic.push(bus)
     let mesh: T.Group | undefined, spin: ReturnType<typeof vehicleMotion> | undefined
     let distance = start % length,
       speed = 7,
@@ -93,7 +94,9 @@ export function campusBuses(scene: T.Scene, traffic: Vehicle[]) {
       }
       const limit = Math.min(9, Math.sqrt(Math.max(0, 5.6 * (stopAt + 0.06))), Math.sqrt(Math.max(0, 6 * gap)))
       speed += clamp((hold ? 0 : limit) - speed, -dt * 4, dt * 2.25)
-      distance = (distance + Math.max(0, Math.min(gap, speed * dt))) % length
+      const advance = Math.max(0, Math.min(gap, speed * dt))
+      bus.speed = dt > 0 ? advance / dt : 0
+      distance = (distance + advance) % length
       const visible =
         range < 156 ** 2 && !indoor && !(Math.abs(x * dir.z - z * dir.x) < 1.32 && Math.abs(ahead) < 6.09)
       if (mesh) mesh.visible = visible

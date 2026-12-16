@@ -1,3 +1,5 @@
+import { scooterFleet } from './scooterFleet'
+import { pickupSites } from './scooterSites'
 import { luddyApproach } from './luddySite'
 import { beerPong } from './pong'
 import { inject } from '@vercel/analytics'
@@ -239,6 +241,31 @@ function jump(u: number, v: number, yaw = 0, tilt = 4) {
 const portal = get<HTMLButtonElement>('portal')
 const tourEntry=get<HTMLButtonElement>('tourEntry')
 let tour:ReturnType<typeof tours>|undefined
+let scooters: ReturnType<typeof scooterFleet> | undefined
+function outdoors() {
+  return !inHall && !upstairs && officeY === undefined && ballantineY === undefined &&
+    !inMarathon(x,z) && !sprint.game && !kicks?.active && !tour?.active && stairHeight(x,z) < 0
+}
+function rideable(u: number, v: number) {
+  return !inMarathon(u,v) && !onApproach(u,v) && stairHeight(u,v) < 0 && tailgateClear(u,v) && walkable(u,v)
+}
+function toggleScooter() {
+  if (!scooters || !outdoors() || document.querySelector('dialog[open]')) return
+  if (scooters.active) scooters.park(x, z, heading)
+  else {
+    if (!scooters.take(x, z)) return
+    // The pickup view looks toward the scooters beside the planting bed.
+    // Point down the brick walk when starting from that map view.
+    const [gateX, gateZ, bearing] = pickupSites[0].view
+    if (Math.hypot(x - gateX, z - gateZ) < 0.2 && Math.abs(heading - bearing * Math.PI / 180) < 0.03)
+      heading = Math.PI / 2
+    pitch = clamp(pitch, -0.075, 0.035)
+  }
+  reset()
+  hide()
+  pose()
+  lastLocation=0
+}
 let ridersReady: boolean | undefined
 const atTrack = () => Math.hypot(x - trackX, z - trackZ) < 105
 const exposure = get<HTMLInputElement>('exposure')
@@ -443,10 +470,12 @@ function footHeight(x: number, z: number) {
 function pose() {
   const height =
     ballantineY!==undefined?ballantineY:officeY !== undefined ? threshold() + officeY : inHall ? 0 : upstairs ? pubY + deckHeight : footHeight(x, z)
-  camera.position.set(x, height + 1.65 + (reduced.checked ? 0 : 0.012 * Math.sin(steps * 8.1)), z)
+  const lift = scooters?.active ? .15 : reduced.checked ? 0 : .012 * Math.sin(steps * 8.1)
+  camera.position.set(x, height + 1.65 + lift, z)
   camera.rotation.set(pitch, -heading, 0, 'YXZ')
 }
 function shot(id: number) {
+  scooters?.park(x, z, heading)
   tour?.cancel()
   lastView = cameras[id - 1] ? id : 2
   if (sprint.game) sprint.close()
@@ -535,7 +564,10 @@ function diagnostics() {
     upstairs,
     loadingHall,
     officeY,
-    speed: keys.has('ShiftLeft') || keys.has('ShiftRight') ? 10 : 6.48,
+    scooting: !!scooters?.active,
+    speed: scooters?.active
+      ? scooters.drive.speed
+      : keys.has('ShiftLeft') || keys.has('ShiftRight') ? 10 : 6.48,
     heading,
     pitch,
     draws: renderer.info.render.drawCalls,
@@ -543,6 +575,7 @@ function diagnostics() {
   }
 }
 function reset() {
+  scooters?.drive.stop()
   sprint.pause()
   keys.clear()
   padX = padY = 0
@@ -556,7 +589,8 @@ let groupFrame:ReturnType<typeof groups>|undefined
 function groupSpot():Spot{
  const busy=!!(kicks?.active||sprint.game||tour?.active)
  return {
-   x:+x.toFixed(2),z:+z.toFixed(2),y:+(camera.position.y-1.65).toFixed(1),
+   x:+x.toFixed(2),z:+z.toFixed(2),y:+(camera.position.y-(scooters?.active ? 1.8 : 1.65)).toFixed(1),
+   riding:scooters?.active || undefined,
    yaw:+(heading%(2*Math.PI)).toFixed(2),
    space:busy?'busy':inHall?'hall':officeY!==undefined?'office':upstairs?'pub':'campus',
    place:tour?.active?'Tour · '+tour.name:busy?(sprint.game?'Little 500 race':'Field goals'):officeY!==undefined?subtitle(name):name
@@ -586,6 +620,7 @@ function meetPlayer(p:Member){
 }
 function destination(id:string | undefined) {
   if(id==='IUDM'||id==='BL602') return marathonView
+  if(id==='SCOOTER') return pickupSites[0].view
   if(id==='PONG') return tableView(parties[0])
   return homes.sites.find(h=>h.codes.includes(id||''))?.view
 }
@@ -608,7 +643,9 @@ function events() {
         retireBuffers(true)
       }, 5000)
   })
+  get('rideScooter').onclick = toggleScooter
   kickEntry.onclick = () => {
+    if (scooters?.active) return
     if (!inBowl && !kickEntry.hidden) {
       reset()
       shot(67)
@@ -620,6 +657,7 @@ function events() {
     kicks.start()
   }
   portal.onclick = () => {
+    if (scooters?.active) return
     reset()
     if (atTrack()) {
       if (!ridersReady) return
@@ -649,7 +687,7 @@ function events() {
   get('map').onclick = () => {
     reset()
     hide()
-    openMap({ position: () => [x, z, heading], jump, data, housingPins:homes.pins })
+    openMap({ position: () => [x, z, heading], jump, data, housingPins:homes.pins, parkedView:scooters?.parkedView })
   }
   get('audio').onclick = async () => {
     const on = await sound.toggle()
@@ -669,6 +707,12 @@ function events() {
     }
     if (kicks?.active) return kicks.keydown(e)
     if (sprint.game) return sprint.keydown(e)
+    if (e.code === 'KeyR') {
+      if (!e.repeat) toggleScooter()
+      return
+    }
+    if (scooters?.active && (e.code === 'KeyE' || e.code === 'KeyF')) return
+    if (scooters?.active && e.code === 'Space') e.preventDefault()
     if (e.code === 'KeyF' && !e.repeat && inBowl) {
       kickEntry.click()
       return
@@ -853,6 +897,7 @@ const inspection = (east: number, south: number, angle: number, tilt: number) =>
   tour?.cancel()
   const indoor = inHall && courtWalkable(east, south)
   if (!indoor && !walkable(east, south)) return false
+  scooters?.park(x, z, heading)
   ballantineY=onApproach(east,south)?ballantineStep(east,south)??undefined:undefined
   switchOffice()
   upstairs = false
@@ -963,15 +1008,23 @@ function frame(t: number) {
       lastLocation = 0
     }
     const down = (k: string) => Number(keys.has(k))
-    heading += (down('ArrowRight') - down('ArrowLeft')) * dt * 1.6
-    walked = walk(
-      down('KeyW') - down('KeyS') + down('ArrowUp') - down('ArrowDown') - padY,
-      down('KeyD') - down('KeyA') + padX,
-      dt,
-    )
+    const throttle = down('KeyW') - down('KeyS') + down('ArrowUp') - down('ArrowDown') - padY
+    const turn = down('KeyD') - down('KeyA') + padX
+    const arrows = down('ArrowRight') - down('ArrowLeft')
+    if (scooters?.active) {
+      const drive = scooters.drive
+      heading += drive.step(dt, throttle, turn + arrows, keys.has('Space'))
+      const moved = drive.travel(x, z, heading, dt, rideable, footHeight)
+      x = moved.x
+      z = moved.z
+    } else {
+      heading += arrows * dt * 1.6
+      walked = walk(throttle,turn,dt)
+    }
     pose()
   }
-  sound.move(x, z, heading, walked, inHall)
+  scooters?.update(camera, outdoors(), reduced.checked)
+  sound.move(x, z, walked, inHall, scooters?.drive.speed)
   camera.updateMatrixWorld()
   locationLabel(t)
   groupFrame?.(dt,(inHall&&hall)||scene,budget.tier===2)
@@ -979,6 +1032,7 @@ function frame(t: number) {
   hallDoor?.tick(dt, reduced.checked)
   hoops?.update(dt, inHall, reduced.checked, get('audio').textContent === 'Sound on')
   if (inHall) {
+    sound.vehicles(undefined, x, z, heading)
     const beer=get('beerPong')
     if(beer)beer.hidden=true
     if (stream.stats().resident) {
@@ -1000,7 +1054,9 @@ function frame(t: number) {
   if (stream(camera, focus(camera, t), budget.tier, officeY !== undefined)) shadowDirty = true
   renderer.toneMappingExposure = Number(exposure.value) * (inBowl ? 0.86 : 1.035)
   updateLighting()
-  tick?.(reduced.checked ? 0 : dt, camera, budget.tier, officeY !== undefined || inMarathon(x,z))
+  const interior = officeY !== undefined || inMarathon(x,z)
+  const traffic = tick?.(reduced.checked ? 0 : dt, camera, budget.tier, interior)
+  sound.vehicles(interior || upstairs || ballantineY !== undefined ? undefined : traffic, x, z, heading)
   renderer.render(scene, camera)
 }
 async function init() {
@@ -1283,6 +1339,7 @@ async function init() {
   }
   renderer.render(scene, camera)
   loading(94,'Bringing the streets to life…')
+  scooters = scooterFleet(scene, footHeight, rideable)
   tick = life(scene, footHeight, data.parking, () => { shadowDirty = true })
   tour=tours(scene,()=>{reset();hide();lastLocation=0},jump)
   if (!startSite && first === 9) {

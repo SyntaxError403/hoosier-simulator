@@ -18,6 +18,10 @@ Rigged characters from Tevy (CC0) | https://tevy.dev/models/
 Hiker, Casual Walker, Cyclist. Repacked and adapted for the simulation.
 Vehicles from Mint (CC0) | https://mint.gg/free-3d-models/
 Silver Sedan Car, Blue Crossover SUV, White SUV, Red Sedan Car.
+Traffic recordings from Freesound (CC0), edited, mixed and looped for the simulation.
+Hyundai Elantra Sport Idle Exhaust Loop Medium by loganzsound | https://freesound.org/people/loganzsound/sounds/874840/
+engine_idle.wav by mhad | https://freesound.org/people/mhad/sounds/390788/
+CarPassingBy.wav by RoxanneFelsner | https://freesound.org/people/RoxanneFelsner/sounds/837114/
 The CC0 dedication is available at https://creativecommons.org/publicdomain/zero/1.0/
 Three.js under the MIT license, reproduced in three-LICENSE.txt.
 

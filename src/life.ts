@@ -1,3 +1,4 @@
+import type {Vehicle} from './trafficAudio'
 import { campusBuses } from './campusBus'
 import { parkedCars } from './parking'
 import { campusGroups, pedestrians } from './campusPeople'
@@ -406,7 +407,7 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
   const create = pedestrians(grouped, studentRig, pavement, shadowGeo, shadowMat)
   const classes = campusGroups(create)
   const parkingTick = lots && parkedCars(scene, lots, loadAsset, shadowGeo, shadowMat, shadows, create)
-  const traffic: { p: T.Vector3; dir: T.Vector3; length: number; car: boolean }[] = []
+  const traffic: Vehicle[] = []
   const buses=campusBuses(scene,traffic)
   const frustum = new T.Frustum(),
     matrix = new T.Matrix4()
@@ -575,7 +576,8 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
             })
             return
           }
-          traffic.push({ p, dir, length, car })
+          const roadUser = { p, dir, length, car, speed: 0 }
+          traffic.push(roadUser)
           ticks.push((dt, cam) => {
             path.getPointAt(distance / len, p)
             path.getTangentAt(distance / len, dir)
@@ -622,6 +624,7 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
                   : 1
             pace += clamp(goal - pace, -dt * 1.8, dt * 0.83)
             halt = Math.max(0, halt - dt)
+            roadUser.speed = dt > 0 ? speed * pace : 0
             distance += dt * speed * pace
             if (distance >= len) {
               distance -= len
@@ -1239,5 +1242,6 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
     parkingTick?.(cam, frustum, tier, indoors, dt)
     buses(dt,cam,indoors)
     for (const update of ticks) update(dt, cam)
+    return traffic
   }
 }

@@ -10,7 +10,7 @@ const black = 0x20242a,
   cream = 0xfff5df,
   crimson = 0x9d1227
 const scooters: T.Group[] = []
-function scooter(index: number) {
+export function scooter(index: number) {
   const i = index % 2
   if (scooters[i]) return scooters[i].clone()
   const group = new T.Group()

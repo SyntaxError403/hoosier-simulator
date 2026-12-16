@@ -7,6 +7,7 @@ export type Spot = {
   yaw: number
   space: 'campus' | 'office' | 'hall' | 'pub' | 'busy'
   place: string
+  riding?: boolean
 }
 export type Member = Spot & { id: string; name: string; seen: number; seq: number; spoke: number }
 type Packet = Spot & {
@@ -95,6 +96,7 @@ function validate(p: Packet): Packet | undefined {
     return
   return {
     ...p,
+    riding: p.space === 'campus' && p.riding === true,
     name: clean(p.name, 20),
     place: clean(p.place, 48),
     text: p.type === 'chat' ? clean(p.text!, 280) : undefined,
