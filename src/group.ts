@@ -378,5 +378,9 @@ export function groups(
     if (world.channel?.peers.size || shown) render(dt, scene, camera, spot(), world.channel?.peers, compact)
     shown = !!world.channel?.peers.size
   }
-  return { update, profile: () => ({ name, online: !solo && world.status === 'online' }) }
+  return {
+    update,
+    profile: () => ({ name, online: !solo && world.status === 'online' }),
+    worldPlayers: () => world.status === 'online' ? world.channel?.peers.values() : undefined,
+  }
 }

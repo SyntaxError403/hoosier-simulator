@@ -288,3 +288,128 @@ body:is(.posing,.at-biz) #mapBearing { display: none }
   #atlas .places {min-height:54px}
   #mapBearing {width:max-content; top:110px}
 }
+
+/* Player markers sit above the map without intercepting drags between pins. */
+#atlas .playerPins {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+#atlas .playerPins button {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  pointer-events: auto;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #3456ae;
+  color: white;
+  box-shadow: 0 1px 5px #10193d66;
+  backdrop-filter: none;
+  font: 700 12px/1 system-ui;
+}
+#atlas .playerPins button:empty::before {
+  content: '';
+  display: block;
+  margin: auto;
+  width: 16px;
+  height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='white'%3E%3Ccircle cx='8' cy='4' r='3.5'/%3E%3Cpath d='M1 15a7 6 0 0 1 14 0Z'/%3E%3C/svg%3E");
+}
+#atlas .playerPins button::after {
+  content: '';
+  position: absolute;
+  bottom: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-top: 9px solid #3456ae;
+  border-bottom: 0;
+}
+#atlas .playerPins .below::after {
+  top: -11px;
+  bottom: auto;
+  transform: translateX(-50%) rotate(180deg);
+}
+#atlas .playerPins button:is(:hover,:focus-visible) {
+  outline: 3px solid #1e3670;
+  z-index: 1;
+}
+#atlas .playerCount, #atlas #playerList {
+  position: absolute;
+  top: 10px;
+  left: 48px;
+  color: white;
+  background: #15231ff5;
+  box-shadow: 0 2px 7px #13221930;
+  border-radius: 10px;
+  font-size: 13px;
+}
+#atlas .playerCount {
+  padding: 7px 12px;
+  min-height: 36px;
+  backdrop-filter: none;
+}
+#atlas .playerCount::before {
+  content: '';
+  display: inline-block;
+  vertical-align: -1px;
+  margin-right: 7px;
+  width: 9px;
+  height: 9px;
+  background: #3456ae;
+  border: 2px solid white;
+  border-radius: 50%;
+}
+#atlas #playerList {
+  z-index: 1;
+  top: 53px;
+  left: 10px;
+  width: min(265px, calc(100% - 74px));
+  max-height: calc(100% - 65px);
+  overflow: auto;
+  padding: 8px 9px;
+  overscroll-behavior: contain;
+}
+#atlas .playerHeading, #atlas .playerRows > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#atlas .playerHeading strong, #atlas #playerList > small {
+  padding-left: 7px;
+}
+#atlas #playerList button {
+  font-size: 13px;
+  padding: 6px 8px;
+  backdrop-filter: none;
+}
+#atlas #playerList .playerHeading button {
+  font-size: 21px;
+  line-height: 1;
+}
+#atlas .playerRows > div {
+  border-top: 1px solid #fff2;
+  margin-top: 5px;
+  padding-top: 4px;
+}
+#atlas #playerList .playerRows button:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+  border: none;
+  background: transparent;
+  flex: 1;
+}
+#atlas #playerList button:first-child:is(:hover,:focus-visible) {
+  color: #ffdda6;
+}
+#atlas .playerRows small {
+  display: block;
+  color: inherit;
+  opacity: 0.8;
+  font-size: 11px;
+}

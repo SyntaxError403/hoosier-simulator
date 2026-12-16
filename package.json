@@ -35,7 +35,8 @@
     "test:scooter": "node tests/scooter-view.mjs auto && node tests/scooter-view.mjs gl",
     "test:ambient": "node tests/ambient.mjs auto && node tests/ambient.mjs gl",
     "test:tennis": "node tests/tennis-view.mjs auto --match && node tests/tennis-view.mjs gl",
-    "test:phone": "node tests/phone.mjs"
+    "test:phone": "node tests/phone.mjs",
+    "test:share": "node tests/share.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",

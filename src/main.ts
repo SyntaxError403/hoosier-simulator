@@ -25,6 +25,7 @@ import { museum } from './museum'
 import {museumView} from './museumSite'
 import { atPickup,tours } from './tour'
 import { groups } from './group'
+import { setupSharing } from './share'
 import type { Spot,Member } from './groupNetwork'
 import { arboretum, carillon } from './arboretum'
 import { arboretumView, carillonView, gateX, gateZ, towerX, towerZ } from './arboretumSite'
@@ -723,9 +724,17 @@ function groupSpot():Spot{
    place:busRide.active?'Campus bus':tennis?.active?'Woodlawn · Tennis':tour?.active?'Tour · '+tour.name:busy?(sprint.game?'Little 500 race':'Field goals'):officeY!==undefined?subtitle(name):name
  }
 }
+function roomView(id: RoomID) {
+  return id === 'nicks' ? nicksView : id === 'union' ? cameras[20] : destination('BL439')!
+}
+function playerPosition(p: Member) {
+  // These rooms use local coordinates. Show their campus entrance on the map.
+  return p.space === 'nicks' || p.space === 'union' || p.space === 'dorm'
+    ? roomView(p.space) : [p.x, p.z]
+}
 function meetPlayer(p:Member){
  if(p.space==='nicks'||p.space==='union'||p.space==='dorm'){
-   const view=p.space==='nicks'?nicksView:p.space==='union'?cameras[20]:destination('BL439')!
+   const view=roomView(p.space)
    jump(view[0],view[1],view[2],view[3])
    openRoom(p.space)
    return
@@ -764,6 +773,7 @@ function destination(id:string | undefined) {
   return homes.sites.find(h=>h.codes.includes(id||''))?.view
 }
 function events() {
+  setupSharing(reset)
   groupFrame=groups(groupSpot,meetPlayer,reset,()=>!photo.active&&!nicks?.seated&&!tennis?.active&&!sprint.game&&!kicks?.active&&!stopped)
   watchPower(() => {
     resize()
@@ -841,7 +851,10 @@ function events() {
   get('map').onclick = () => {
     reset()
     hide()
-    openMap({ position: () => [x, z, heading], jump, data, housingPins:homes.pins, parkedView:scooters?.parkedView })
+    openMap({
+      position: () => [x, z, heading], jump, data, housingPins: homes.pins, parkedView: scooters?.parkedView,
+      players: { read: () => groupFrame?.worldPlayers(), position: playerPosition, meet: meetPlayer },
+    })
   }
   get('audio').onclick = async () => {
     const on = await sound.toggle()

@@ -112,6 +112,32 @@ try {
     () => Math.abs(walkStudy.scene.getObjectByName('Group visitor')?.position.z + 1367) < 0.2,
   )
   console.log('Visitors followed a change of neighborhood')
+  await a.click('#map')
+  const marker = a.locator('.playerPins button')
+  await marker.waitFor()
+  assert.match(await marker.getAttribute('aria-label'), /Little Five/)
+  assert.equal(await a.locator('.playerCount').innerText(), 'Players · 1')
+  await marker.click()
+  await a.locator('.playerRows button').first().click()
+  // Wait for the locate redraw before measuring a subsequent movement.
+  await a.waitForFunction(() => {
+    const canvas = document.querySelector('#atlas canvas').getBoundingClientRect()
+    const pin = document.querySelector('.playerPins button').getBoundingClientRect()
+    return Math.abs(pin.x + pin.width / 2 - canvas.x - canvas.width / 2) < 1
+  })
+  const before = await marker.boundingBox()
+  assert(await b.evaluate(() => walkStudy.inspection(76.45, -1370, 0, 0)))
+  await a.waitForFunction(y => {
+    const pin = document.querySelector('.playerPins button')
+    return pin && Math.abs(pin.getBoundingClientRect().y - y) > 3
+  }, before.y)
+  await marker.click()
+  await a.screenshot({ path: dir + '/players.jpg' })
+  await a.locator('.playerRows button').last().click()
+  assert.equal(await a.isVisible('#atlas'), false)
+  const met = await a.evaluate(() => walkStudy.diagnostics().position)
+  assert(Math.abs(met[2] + 1367) < 0.2, JSON.stringify(met))
+  console.log('Map pin, live movement, locate and meet passed')
   await a.click('#groupButton')
   await a.click('#groupTab')
   await a.click('#leaveGroup')

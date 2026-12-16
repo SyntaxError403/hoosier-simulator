@@ -1,4 +1,5 @@
 import { approach, guide, mapAction, searchKey } from './mapGuide'
+import { mapPlayers, type WorldPlayers } from './mapPlayers'
 import { barViews } from './pubSite'
 import {busPins} from './busStops'
 import { tradePins } from './tradesSite'
@@ -28,6 +29,7 @@ export type CampusData = {
   fields: number[][][]
 }
 type MapOptions = {
+  players: WorldPlayers
   position: () => number[]
   jump: (x: number, z: number, heading?: number, pitch?: number) => void
   data?: CampusData
@@ -223,7 +225,7 @@ function prepare(data: CampusData) {
 
 let atlas: ReturnType<typeof prepare> | undefined
 
-export async function openMap({ position, jump, data, housingPins=[], parkedView }: MapOptions) {
+export async function openMap({ position, jump, data, housingPins=[], parkedView, players }: MapOptions) {
   const places=[...landmarks,...housingPins,...busPins]
   const you = position()
   const pickups: Pin[] = pickupSites.map(({name,view})=>({
@@ -249,6 +251,13 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
     </aside>
     <div class="sheet">
       <canvas aria-label="Map of IU Bloomington and Kirkwood Avenue" tabindex="0"></canvas>
+      <div class="playerPins"></div>
+      <button class="playerCount" hidden aria-expanded="false" aria-controls="playerList"></button>
+      <div id="playerList" hidden>
+        <div class="playerHeading"><strong>Player locations</strong><button aria-label="Close player list">×</button></div>
+        <small>Last reported positions</small>
+        <div class="playerRows"></div>
+      </div>
       <div class="tools">
         <button data-action="plus" aria-label="Zoom in">+</button>
         <button data-action="minus" aria-label="Zoom out">−</button>
@@ -332,10 +341,17 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
     reset()
   }
   const watcher = new ResizeObserver(resize)
+  const people = mapPlayers(dialog, players, screen, (x, z) => {
+    cx = x
+    cz = z
+    scale = Math.max(2.8, scale)
+    request()
+  })
   dialog.addEventListener(
     'close',
     () => {
       watcher.disconnect()
+      people.dispose()
       cancelAnimationFrame(redraw)
       canvas.width = canvas.height = 0
       dialog.remove()
@@ -532,6 +548,7 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
     hits.length = 0
     cx = clamp(cx, l, r)
     cz = clamp(cz, t, b)
+    people.update(width, height)
     const paper = '#f4f1e8',
       ink = '#23342e',
       red = '#9d2742',

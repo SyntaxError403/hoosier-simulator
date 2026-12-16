@@ -10,6 +10,8 @@ Start at Sample Gates in Bloomington, Indiana. Take a cart tour, head down Kirkw
 | --- | --- |
 | Walk and look | WASD and drag, or the touch controls |
 | Search the map | M. Choose Jump or Walk with compass before picking a destination. |
+| Find other players | Open the map and select a blue pin or Players. Pick a name to zoom in or Meet to join them. Distant positions can lag behind. |
+| Share the game | Use the share icon beside Settings. X includes a draft. For Facebook, copy the caption first and paste it into the post. |
 | Board a campus bus or get off | Q at a marked stop or while riding |
 | Take a photo or change outfits | V while outside, then choose an outfit, pose and save a photo |
 | Play Sink the Biz | Enter Nick’s with E, sit with B and hold Space to pour. Release to stop. |
