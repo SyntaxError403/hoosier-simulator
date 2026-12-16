@@ -4,6 +4,6 @@ export type HousingSite = {
   kind: 'Residence hall' | 'Fraternity' | 'Sorority' | 'Landmark'
   codes: string[]
   view: number[]
-  draw: (group: Group) => void
+  draw: (group: Group) => void | ((dt: number) => void)
 }
 export type LandmarkSite = Omit<HousingSite, 'kind'>

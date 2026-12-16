@@ -14,7 +14,7 @@
     "test:sports": "node tests/hall.mjs auto && node tests/gameday.mjs auto && node tests/hall.mjs gl && node tests/gameday.mjs gl",
     "test:sky": "node tests/daylight.mjs auto && node tests/daylight.mjs gl",
     "test:vision": "node tests/vision.mjs auto && node tests/vision.mjs gl",
-    "test": "npm run check && node tests/coverage.mjs && node tests/light.mjs && node tests/crowd.mjs && node tests/gait.mjs && node tests/activities.mjs && node tests/stream.mjs && node tests/resources.mjs && node tests/districts.mjs && node tests/hoops.mjs && node tests/gis.mjs && node tests/sprint.mjs && node tests/kicks.mjs",
+    "test": "npm run check && node tests/coverage.mjs && node tests/light.mjs && node tests/crowd.mjs && node tests/gait.mjs && node tests/activities.mjs && node tests/stream.mjs && node tests/resources.mjs && node tests/districts.mjs && node tests/hoops.mjs && node tests/gis.mjs && node tests/sprint.mjs && node tests/kicks.mjs && node tests/ballantine-path.mjs",
     "test:life": "node tests/street-view.mjs auto && node tests/street-view.mjs gl",
     "test:resources": "node tests/resource-view.mjs",
     "test:places": "node tests/stairs.mjs auto && node tests/places.mjs auto && node tests/landmarks.mjs auto && node tests/race-view.mjs auto && node tests/stairs.mjs gl && node tests/places.mjs gl && node tests/landmarks.mjs gl && node tests/race-view.mjs gl",
@@ -23,7 +23,8 @@
     "pretest": "node -e \"require('node:fs').mkdirSync('reports',{recursive:true})\"",
     "test:online": "node tests/group.mjs",
     "test:tour": "node tests/tour.mjs",
-    "test:alumni": "node tests/alumni.mjs"
+    "test:alumni": "node tests/alumni.mjs",
+    "test:ballantine": "node tests/ballantine.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^5.3.2",

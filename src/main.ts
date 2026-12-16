@@ -1,3 +1,4 @@
+import {ballantineStep,ballantineLabel,westView,northView,globeView,stairView,onApproach,entrance,top,storey,floorAt,centre} from './ballantineSite'
 import {housing} from './housing'
 import { museum } from './museum'
 import {museumView} from './museumSite'
@@ -103,6 +104,7 @@ cameras.push(
   tailgateView,
   museumView,
   auditoriumView,
+  westView, northView, globeView, stairView,
 )
 
 const get = <U extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as U
@@ -135,6 +137,7 @@ let lemonsTick: ((dt: number, camera: T.PerspectiveCamera, upper: boolean) => vo
 let hoops: ReturnType<typeof createHoops> | undefined
 type Office = ReturnType<typeof import('./innovates').buildInnovates>
 let office: Office | undefined, loadingOffice: Promise<void> | undefined
+let ballantineY:number|undefined
 let officeY: number | undefined
 const shell = new T.Group()
 function atOffice() {
@@ -237,7 +240,7 @@ function locationLabel(t: number) {
   const lot = atTailgate(x, z)
   document.body.classList.toggle('in-red-lot', lot)
   const shops = x > -97 && x < -58 && Math.abs(z) < 10 && Math.cos(heading) < -0.25
-  const n =
+  const n = ballantineY!==undefined ? 'Ballantine Hall' :
     officeY !== undefined
       ? 'IU Innovates'
       : shops
@@ -297,7 +300,7 @@ function locationLabel(t: number) {
   kickEntry.hidden = !inside && !entrance
   if (!kickEntry.hidden) kickEntry.textContent = inside ? 'Kick field goals · F' : 'Red Lot tailgate · T'
   if (n === name) {
-    if (officeY !== undefined || n === 'IU Innovates') {
+    if (n==='Ballantine Hall' || officeY !== undefined || n === 'IU Innovates') {
       const sub = get('subtitle')
       const description = subtitle(n)
       if (sub.textContent !== description) sub.textContent = description
@@ -314,6 +317,7 @@ function locationLabel(t: number) {
 }
 
 function subtitle(place: string) {
+  if(place==='Ballantine Hall')return ballantineY!==undefined ? ballantineLabel(x,z,ballantineY) : z<0?'North entrance · Globe':'West entrance · Stairs'
   const home=homes.nearby(x,z)
   if(home?.name===place && home.kind==='Landmark')return 'Bloomington, Indiana'
   if(home?.name===place)return home.kind+' · Bloomington'
@@ -415,7 +419,7 @@ function footHeight(x: number, z: number) {
 }
 function pose() {
   const height =
-    officeY !== undefined ? threshold() + officeY : inHall ? 0 : upstairs ? pubY + deckHeight : footHeight(x, z)
+    ballantineY!==undefined?ballantineY:officeY !== undefined ? threshold() + officeY : inHall ? 0 : upstairs ? pubY + deckHeight : footHeight(x, z)
   camera.position.set(x, height + 1.65 + (reduced.checked ? 0 : 0.012 * Math.sin(steps * 8.1)), z)
   camera.rotation.set(pitch, -heading, 0, 'YXZ')
 }
@@ -429,6 +433,7 @@ function shot(id: number) {
   upstairs = id === 12 || id === 16 || (id >= 25 && id <= 32)
   inHall = id === 9
   const p = cameras[id - 1] || cameras[1]
+  ballantineY=id===72||id===73?ballantineStep(p[0],p[1])??undefined:undefined
   switchOffice(p[4])
   if (inHall && ready) void loadHall()
   x = p[0]
@@ -542,6 +547,15 @@ function meetPlayer(p:Member){
    shot(p.x<pubX-24.8?28:12)
  }else if(p.space==='hall')shot(9)
  else if(p.space==='campus'){
+   if(p.place==='Ballantine Hall' && typeof ballantineStep(p.x,p.z,p.y)==='number'){
+     if(p.z<33.9)shot(72)
+     else{
+       shot(73)
+       ballantineY=floorAt(Math.min(top,Math.max(0,Math.round((p.y-entrance)/storey))))
+       pose()
+     }
+     return
+   }
    // Only legal ground landings, with room to see the player ahead.
    const bearing=p.yaw*180/Math.PI
    jump(p.x-3*Math.sin(p.yaw),p.z+3*Math.cos(p.yaw),bearing,-3)
@@ -756,7 +770,7 @@ function events() {
 }
 function walk(f: number, r: number, dt: number) {
   const fast = keys.has('ShiftLeft') || keys.has('ShiftRight')
-  const s = (dt * (fast ? 10 : 6.48)) / Math.max(1, Math.hypot(f, r))
+  const s = (dt * (ballantineY!==undefined?(fast?5.1:3.2):fast ? 10 : 6.48)) / Math.max(1, Math.hypot(f, r))
   const dx = (Math.sin(heading) * f + Math.cos(heading) * r) * s,
     dz = (-Math.cos(heading) * f + Math.sin(heading) * r) * s
   const ox = x,
@@ -771,6 +785,17 @@ function walk(f: number, r: number, dt: number) {
       return true
     }
     if (inHall) return courtWalkable(u, v)
+    if (ballantineY!==undefined || onApproach(u,v)) {
+      const next=ballantineStep(u,v,ballantineY)
+      if(typeof next==='number'){
+        if(ballantineY===undefined && !((u<418.4 && Math.abs(v-centre)<2)||(v< -30.04)))return false
+        ballantineY=next
+        return true
+      }
+      if(next===null || !(u<418.25 || v< -30.2) || !walkable(u,v))return false
+      ballantineY=undefined
+      return true
+    }
     const prev = stairHeight(x, z),
       next = stairHeight(u, v)
     if (next >= 0) {
@@ -796,6 +821,7 @@ const inspection = (east: number, south: number, angle: number, tilt: number) =>
   tour?.cancel()
   const indoor = inHall && courtWalkable(east, south)
   if (!indoor && !walkable(east, south)) return false
+  ballantineY=onApproach(east,south)?ballantineStep(east,south)??undefined:undefined
   switchOffice()
   upstairs = false
   inHall = indoor
@@ -1238,6 +1264,7 @@ async function init() {
         sprint,
         tour,
         housing:homes.pins,
+        ballantine:()=>ballantineY,
         kicks: () => kicks?.snapshot(),
         shot,
         walk,

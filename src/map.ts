@@ -1,3 +1,4 @@
+import {northView} from './ballantineSite'
 import {auditoriumView} from './world'
 import {museumView} from './museumSite'
 import { arboretumView, carillonView } from './arboretumSite'
@@ -62,6 +63,7 @@ const landmarks: Pin[] = [
   {name:'Eskenazi Museum of Art',label:'Art Museum',view:museumView,alias:'Indiana Arc red sculpture Perry light totem BL153',side:-1},
   { name: 'Showalter Fountain', view: [642, -216.34, 90, 6], alias: 'Fine Arts Plaza' },
   { name: 'IU Auditorium', view: auditoriumView, alias: 'Fine Arts Plaza auditorium BL171', side:-1 },
+  {name:'Ballantine · North entrance',label:'Globe',view:northView,alias:'geophysical globe spinning Ballentine'},
   { name: 'Wells Library', view: [840, -424.5, 8, 18], alias: 'Herman B Wells' },
   {
     name: 'Hodge Hall · Kelley School of Business',

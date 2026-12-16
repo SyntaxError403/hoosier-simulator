@@ -35,3 +35,8 @@ Sidewalk Inventory https://data.bloomington.in.gov/Public-Works/Sidewalk-Invento
 Historical roof estimates use USGS 3DEP LiDAR, IN_Statewide_Opt2_B4_2017.
 Derived public-space geometry is provided in surfaces.bin alongside campus.json.
 Entries, signs, rear elevations, crowd numbers and simulated events are illustrative.
+
+Ballantine globe relief based on NASA Earth Observatory, Blue Marble Next Generation,
+July 2004 with Topography and Bathymetry, NASA Goddard Space Flight Center.
+https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/
+Map lettering, terrain colors and graticule adapted for the simulation.

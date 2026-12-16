@@ -1,3 +1,4 @@
+import {onApproach,ballantineStep} from './ballantineSite'
 import {lawnClearance} from './museumSite'
 import {parking} from './kirkwoodSite'
 import { arboretumBounds, towerX, towerZ } from './arboretumSite'
@@ -174,6 +175,7 @@ export async function loadWorld() {
     inside(x, z, p) && !interior.get(p)?.some((hole) => inside(x, z, hole))
   const [west, north, east, south] = data.bounds
   setLand(new Int16Array(heights), (x, z) => {
+    if (onApproach(x,z)) return typeof ballantineStep(x,z)==='number'
     if (x>560&&x<572&&z< -241&&z> -253&&!lawnClearance(x,z))return false
     if (x > 205.44 && x < 208.17 && z >= -195 && z <= -170) return true
     if (((x - 658.95) / 7.95) ** 2 + ((z + 216.34) / 9.96) ** 2 < 1) return false
@@ -251,6 +253,7 @@ export function districtName(x: number, z: number) {
   if (x > 184 && x < 404 && z > -205 && z < -51) return 'Indiana Memorial Union'
   if(x>541&&x<622&&z> -330&&z< -213)return 'Eskenazi Museum of Art'
   if (x >= 672 && x < 708 && z > -242 && z < -193) return 'IU Auditorium'
+  if (x>431&&x<468&&z>=-47&&z< -18.5)return 'Ballantine Hall'
   if (x > 608 && x < 707 && z > -254 && z < -181) return 'Showalter Fountain'
   if (x > 755 && x < 926 && z > -548 && z < -408) return 'Herman B Wells Library'
   if (Math.hypot(x - 136, z + 34) < 15) return 'Sundial Circle'

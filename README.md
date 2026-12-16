@@ -19,6 +19,10 @@ Start at Sample Gates in Bloomington, Indiana. Take a cart tour, head down Kirkw
 
 The live site connects you automatically. Your display name, avatar location and world messages are public. Names are unverified. Choose **World → Play solo** to disconnect. **Group** creates a separate chat for people with the invitation link. Keep the link private. Scores and races are individual.
 
+### Visiting Ballantine Hall
+
+[Walk up the west steps](https://iu-sim.vercel.app/?view=70), [start in the stairwell](https://iu-sim.vercel.app/?view=73) or [see the spinning globe](https://iu-sim.vercel.app/?view=72). From the lobby, take the left flight, cross the landing, and return on the right. The third floor has an open classroom. The interior layout is an interpretation.
+
 ## Run locally
 
 Use Node.js 24 and npm.
@@ -36,7 +40,7 @@ npm run build
 npm run preview -- --host 127.0.0.1 --port 4190
 ```
 
-For browser checks, install Chromium with `npx playwright install chromium`. With preview running, use `npm run test:alumni`, `npm run test:tour` or `npm run test:online`. The last check requires Realtime configuration at build time. The browser tests need hardware acceleration or a compatible WebGL 2 backend.
+For browser checks, install Chromium with `npx playwright install chromium`. With preview running, use `npm run test:ballantine`, `npm run test:alumni`, `npm run test:tour` or `npm run test:online`. The last check requires Realtime configuration at build time. The browser tests need hardware acceleration or a compatible WebGL 2 backend.
 
 ## About the reconstruction
 

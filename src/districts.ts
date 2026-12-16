@@ -650,6 +650,8 @@ export function streamedWorld(scene: T.Scene) {
             const dx=u-px,dz=v-pz,forward=dx*s-dz*c
             return forward > -2 && forward < 52 && Math.abs(dx*c+dz*s)<1.85
           }) ||
+          (u>396 && u<435 && v>35 && v<49) ||
+          (u>439 && u<460 && v> -43 && v< -18) ||
           (u > 842 && u < 867 && v > -17 && v < 5) || // Calder sculpture and its east lawn
           (u>544&&u<591&&v> -268&&v< -207) ||
           (u > 49 && u < 127 && v > -1379 && v < -1338) ||
