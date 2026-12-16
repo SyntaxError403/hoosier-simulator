@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 import * as T from 'three/webgpu'
 import { m, material, box, add, type Mat } from './builder'
 import { assembly, level } from './site'
@@ -47,9 +48,7 @@ export function southLobby(outside: T.Group, outline: number[][]) {
     for (let j = 0; j < 6; j++) b(charcoal, side * 25.25, 1.74 + j * 2.28, 5.88, 8.8, 0.126, 0.17, -side * 0.25)
   }
   const ink = document.createElement('canvas')
-  ink.width = 2048
-  ink.height = 320
-  const ctx = ink.getContext('2d')!
+  const ctx = atlasContext(ink, 2048, 320)
   const gradient = ctx.createLinearGradient(0, 0, 0, 320)
   gradient.addColorStop(0, '#790614')
   gradient.addColorStop(0.34, '#d10d29')

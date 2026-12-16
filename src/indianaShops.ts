@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 // East storefronts on South Indiana Avenue. Dimensions follow the campus
 // footprints and 2026 Kirkwood orthophoto. The Gables occupies just the
 // north end of BL001C, between the alley and the Lewis office wing.
@@ -134,8 +135,7 @@ function masonry() {
 // their own planes with real returns.
 function artwork() {
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 2048
-  const c = canvas.getContext('2d')!
+  const c = atlasContext(canvas, 2048, 2048)
   const mat = material(0xffffff, '', 0.58)
   mat.map = new T.CanvasTexture(canvas)
   mat.map.colorSpace = T.SRGBColorSpace

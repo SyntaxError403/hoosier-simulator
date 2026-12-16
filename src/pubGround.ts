@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 import * as T from 'three/webgpu'
 import { materialColor } from 'three/tsl'
 import { m, box, rail, add, material, type Mat, type Point } from './builder'
@@ -30,8 +31,7 @@ type Painter = (ctx: CanvasRenderingContext2D, w: number, h: number) => void
 // Everything is drawn locally. The photo references supply layout and colours.
 function signs() {
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 2048
-  const c = canvas.getContext('2d')!
+  const c = atlasContext(canvas, 2048, 2048)
   const rng = randomSource(430)
   function tile(x: number, y: number, w: number, h: number, bg: string, draw: Painter): Tile {
     c.save()

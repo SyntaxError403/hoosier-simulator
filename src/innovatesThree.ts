@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 // Von Lee, top floor. All dimensions local to the upper stair landing.
 // The event wall, carpet borders, window arches and holiday decorations
 // are geometry. The artwork is redrawn here, never sampled from photos.
@@ -44,9 +45,7 @@ function paintMap(canvas: HTMLCanvasElement, cutout = false, gain = 0.13) {
 }
 function canvas(w: number, h: number) {
   const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
-  return c.getContext('2d')!
+  return atlasContext(c, w, h)
 }
 
 // One atlas for room plaques, wall graphics, the tilted IU monogram and

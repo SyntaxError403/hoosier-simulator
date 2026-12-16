@@ -58,7 +58,7 @@ export function sprintUI(keys: Set<string>) {
       button.setPointerCapture(e.pointerId)
       touch.set(e.pointerId, button.dataset.drive!)
     }
-    button.onlostpointercapture = (e) => touch.delete(e.pointerId)
+    button.onpointerup = button.onpointercancel = button.onlostpointercapture = (e) => touch.delete(e.pointerId)
     button.oncontextmenu = (e) => e.preventDefault()
   }
   function start() {
@@ -109,6 +109,7 @@ export function sprintUI(keys: Set<string>) {
   }
   function pause() {
     if (!game || paused || game.finished) return
+    touch.clear()
     paused = true
     show(game)
   }

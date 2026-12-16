@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 // Kirkwood at Dunn. Frontage details from the supplied May 2019 Kilroy's
 // and April 2026 N Dunn panoramas. No street-view pixels used as textures.
 import * as T from 'three/webgpu'
@@ -28,8 +29,7 @@ tint.envMapIntensity = 1.46
 // The round signs, artwork in the windows and fabric valances share one
 // texture page. Coordinates for both discs and flat signs use the same UVs.
 const sheet = document.createElement('canvas')
-sheet.width = sheet.height = 2048
-const ctx = sheet.getContext('2d')!
+const ctx = atlasContext(sheet, 2048, 2048)
 const art = material(0xffffff, '', 0.52)
 const atlas = new T.CanvasTexture(sheet)
 atlas.colorSpace = T.SRGBColorSpace

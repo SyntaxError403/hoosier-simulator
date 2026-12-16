@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { phone, safeStart } from './resources'
 import { turfBlades } from './turf'
 import { crowd } from './crowd'
 import { field, randomSource } from './site'
@@ -13,8 +14,8 @@ const cream = '#f6f5e9',
   crimson = '#891226'
 function markings() {
   const c = document.createElement('canvas')
-  c.width = 2048
-  c.height = 4096
+  c.width = phone || safeStart ? 1024 : 2048
+  c.height = c.width * 2
   const g = c.getContext('2d')!
   g.translate(c.width / 2, c.height / 2)
   g.scale(c.width / 74, c.width / 74)
@@ -175,6 +176,7 @@ export function football(scene: T.Object3D) {
   const paint = patch.getContext('2d')!
   paint.drawImage(fieldMap.image, 0, 0, 1024, 2048)
   const pixels = paint.getImageData(0, 0, 1024, 2048).data
+  patch.width = patch.height = 0
   const at = (x: number, z: number) =>
     4 * (Math.floor(512 + ((x - X) * 1024) / 74) + 1024 * Math.floor(1024 + ((z - Z) * 1024) / 74))
   const grass = turfBlades(scene, {

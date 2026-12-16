@@ -35,3 +35,27 @@ assert.equal(pixelRatio(3840, 2160, 2, 0, true), 1)
 assert.ok(pixelRatio(3840, 2160, 2, 2, true) < 0.35)
 assert.ok(pixelRatio(7680, 1024, 2, 0, true) <= 4096 / 7680)
 console.log('Adaptive rendering passed budget, fallback, recovery and native resolution checks.')
+
+const mobile = new ResourceBudget(false, true)
+assert.equal(mobile.tier, 1)
+for (const [w, h] of [
+  [402, 714],
+  [714, 402],
+  [440, 956],
+  [956, 440],
+]) {
+  for (const [tier, native, cap] of [
+    [1, false, 980000],
+    [1, true, 1500000],
+    [2, true, 500000],
+    [2, false, 500000],
+  ]) {
+    const scale = pixelRatio(w, h, 3, tier, native, true)
+    assert.ok(w * h * scale * scale <= cap + 1)
+  }
+}
+mobile.sample({ fps: 30, graphicsMB: 425 })
+assert.equal(mobile.tier, 2)
+for (let i = 0; i < 60; i++) mobile.sample({ fps: 60, graphicsMB: 260 })
+assert.equal(mobile.tier, 1)
+console.log('Phone budget passed rotation, memory backoff and recovery checks.')

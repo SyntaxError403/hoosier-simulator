@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 import * as T from 'three/webgpu'
 import { m, add, box, rail, material, type Mat, type Point } from './builder'
 import { level, inside, randomSource } from './site'
@@ -131,9 +132,7 @@ function circle() {
 
 function atlas() {
   const canvas = document.createElement('canvas')
-  canvas.width = 2048
-  canvas.height = 1024
-  const c = canvas.getContext('2d')!
+  const c = atlasContext(canvas, 2048, 1024)
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   c.fillStyle = '#baa57e'

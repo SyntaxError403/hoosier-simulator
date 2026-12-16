@@ -33,7 +33,7 @@ import { kelley } from './kelley'
 import { oneill } from './oneill'
 import './style.css'
 import { textureResidency } from './textureResidency'
-import { profiles, pixelRatio, safeStart } from './resources'
+import { profiles, pixelRatio, safeStart, phone } from './resources'
 import { budget, renderMeter, watchPower } from './resourcePanel'
 import { PlazaAudio } from './audio'
 const sound = new PlazaAudio()
@@ -503,7 +503,8 @@ let x = 0,
   ready = 0,
   last = 0,
   nowFps = 0
-let padX = 0,
+let padPointer = -1,
+  padX = 0,
   padY = 0,
   drag = -1,
   mx = 0,
@@ -595,7 +596,7 @@ function resize() {
   if (stopped || !innerWidth || !innerHeight) return
   // Slow CPU frames can reduce tile work independently of display sharpness.
   // Preserve crisp edges unless low power or actual memory pressure requires smaller buffers.
-  const cpuLimited=budget.tier===2 && !budget.lowPower && budget.reason==='Slow frames'
+  const cpuLimited=!phone && budget.tier===2 && !budget.lowPower && budget.reason==='Slow frames'
   const ratio = pixelRatio(innerWidth, innerHeight, devicePixelRatio, cpuLimited?1:budget.tier, native.checked)
   renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
   camera.aspect = innerWidth / innerHeight
@@ -678,7 +679,7 @@ function reset() {
   sprint.pause()
   keys.clear()
   padX = padY = 0
-  drag = -1
+  padPointer = drag = -1
   get('pad').firstElementChild!.removeAttribute('style')
 }
 function hide() {
@@ -825,7 +826,16 @@ function events() {
     button.setAttribute('aria-pressed', String(on))
     button.title = on ? 'Mute game audio' : 'Turn on game audio'
   }
-  window.addEventListener('resize', resize)
+  let resizeFrame = 0
+  function scheduleResize() {
+    if (resizeFrame) return
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0
+      resize()
+    })
+  }
+  window.addEventListener('resize', scheduleResize)
+  window.addEventListener('orientationchange', reset)
   window.addEventListener('blur', reset)
   document.addEventListener('keydown', (e) => {
     if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
@@ -888,6 +898,7 @@ function events() {
   document.addEventListener('keyup', (e) => keys.delete(e.code))
   canvas.onpointerdown = (e) => {
     if (nicks?.seated || tennis?.active || sprint.game || kicks?.active) return
+    if (drag !== -1) return
     drag = e.pointerId
     mx = e.clientX
     my = e.clientY
@@ -907,8 +918,8 @@ function events() {
     mx = e.clientX
     my = e.clientY
   }
-  canvas.onlostpointercapture = () => {
-    drag = -1
+  canvas.onpointerup = canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
+    if (drag === e.pointerId) drag = -1
   }
   const pad = get('pad')
   const move = (e: PointerEvent) => {
@@ -921,14 +932,18 @@ function events() {
     get('pad').querySelector('i')!.style.transform = 'translate(' + padX * 34 + 'px,' + padY * 34 + 'px)'
   }
   pad.onpointerdown = (e) => {
+    if (padPointer !== -1) return
+    padPointer = e.pointerId
     pad.setPointerCapture(e.pointerId)
     move(e)
     hide()
   }
   pad.onpointermove = (e) => {
-    if (pad.hasPointerCapture(e.pointerId)) move(e)
+    if (padPointer === e.pointerId) move(e)
   }
-  pad.onlostpointercapture = () => {
+  pad.onpointerup = pad.onpointercancel = pad.onlostpointercapture = (e) => {
+    if (e.pointerId !== padPointer) return
+    padPointer = -1
     padX = padY = 0
     pad.firstElementChild!.removeAttribute('style')
   }
@@ -1110,8 +1125,9 @@ function recover(message: string) {
   get('recoveryMessage').textContent = message
   const dialog = get<HTMLDialogElement>('recovery')
   dialog.oncancel = (e) => e.preventDefault()
-  function restart(view: number) {
+  function restart(view: number, home = false) {
     const url = new URL(location.href)
+    if (home) url.searchParams.delete('place')
     url.searchParams.set('view', String(view))
     url.searchParams.set('safe', '1')
     url.searchParams.set('gpu', 'gl')
@@ -1119,7 +1135,7 @@ function recover(message: string) {
     location.replace(url)
   }
   get('retry').onclick = () => restart(lastView)
-  get('home').onclick = () => restart(2)
+  get('home').onclick = () => restart(2, true)
   dialog.showModal()
 }
 let samples = 0,
@@ -1128,7 +1144,7 @@ function draw(t: number) {
   if (stopped) return
   if (document.hidden || document.querySelector('dialog[open]')) {
     last = sampleStart = samples = 0
-  } else if (!last || t - last >= 1000 / profiles[budget.tier].fps - 1) {
+  } else if (!last || t - last >= 1000 / (phone ? 30 : profiles[budget.tier].fps) - 1) {
     try {
       frame(t)
       if (!sampleStart) sampleStart = t
@@ -1204,7 +1220,7 @@ function frame(t: number) {
   camera.updateMatrixWorld()
   locationLabel(t)
   demoTick(x,z,outdoors() && !scooters?.active,jump,reset)
-  groupFrame?.update(dt,room?.scene||(inHall&&hall)||scene,budget.tier===2)
+  groupFrame?.update(dt,room?.scene||(inHall&&hall)||scene,phone||budget.tier===2)
   orderTick?.(dt,camera,upstairs&&!room&&!inHall)
   lemonsTick?.(dt, camera, upstairs && !inHall)
   hallDoor?.tick(dt, reduced.checked)
@@ -1261,7 +1277,7 @@ async function init() {
   const hdr = !safeStart && !gl && matchMedia('(dynamic-range: high)').matches && params.get('hdr') === '1'
   renderer = new T.WebGPURenderer({
     canvas,
-    antialias: !safeStart,
+    antialias: !safeStart && !phone,
     forceWebGL: gl,
     alpha: false,
     ...(hdr ? { outputType: T.HalfFloatType } : {}),
@@ -1294,7 +1310,7 @@ async function init() {
   sun.castShadow = true
   Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 44, bottom: -43, near: 0.5, far: 143 })
   sun.shadow.camera.updateProjectionMatrix()
-  sun.shadow.mapSize.setScalar(safeStart ? 1024 : budget.tier ? 2048 : 3072)
+  sun.shadow.mapSize.setScalar(safeStart || phone ? 1024 : budget.tier ? 2048 : 3072)
   sun.shadow.bias = -0.00019
   sun.shadow.normalBias = 0.021
   sun.shadow.radius = 1.85
@@ -1514,7 +1530,7 @@ async function init() {
     sun.shadow.needsUpdate = true
   }
   updateLighting()
-  if (!safeStart) {
+  if (!safeStart && !phone) {
     const reflection = new T.CubeRenderTarget(256, {
       type: T.HalfFloatType,
       generateMipmaps: true,

@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 // Upstairs Pub. Local coordinates face the patio from the street. The deck is at 3.55 m.
 import { pubInterior } from './pubInterior'
 import * as T from 'three/webgpu'
@@ -9,9 +10,7 @@ const pi = Math.PI
 type Rect = [number, number, number, number]
 function canvas(w: number, h: number) {
   const sheet = document.createElement('canvas')
-  sheet.width = w
-  sheet.height = h
-  return sheet.getContext('2d')!
+  return atlasContext(sheet, w, h)
 }
 function painted(c: CanvasRenderingContext2D, rough = 0.79) {
   const mat = material(0xffffff, '', rough)

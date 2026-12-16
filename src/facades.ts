@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 import {indianaShops} from './indianaShops'
 import { dunnFront } from './dunnFront'
 import { kirkwoodSouth } from './kirkwoodSouth'
@@ -22,8 +23,7 @@ type Paint = (ctx: CanvasRenderingContext2D) => void
 
 // One batched, mipmapped texture for all lettering and the varied window recesses.
 const page = document.createElement('canvas')
-page.width = page.height = 2048
-const ctx = page.getContext('2d')!,
+const ctx = atlasContext(page, 2048, 2048),
   sheet = new T.CanvasTexture(page)
 sheet.colorSpace = T.SRGBColorSpace
 sheet.anisotropy = 8

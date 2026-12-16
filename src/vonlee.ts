@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 // Von Lee, 517 E Kirkwood. West is left when looking at the storefront.
 // The orthophoto and the elevation references are recorded in docs/vonlee.md.
 import * as T from 'three/webgpu'
@@ -63,9 +64,7 @@ export function vonLee(scene: T.Scene) {
   // Shared decal atlas for two-sided blade lettering, street-level placards
   // and store names. No remote image loading or photographs in the game.
   const atlas = document.createElement('canvas')
-  atlas.width = 2048
-  atlas.height = 1280
-  const ctx = atlas.getContext('2d')!
+  const ctx = atlasContext(atlas, 2048, 1280)
   const decal = material(0xffffff, '', 0.48)
   decal.map = new T.CanvasTexture(atlas)
   decal.map.colorSpace = T.SRGBColorSpace
@@ -86,7 +85,7 @@ export function vonLee(scene: T.Scene) {
     const g = new T.PlaneGeometry(w, h).rotateY(a),
       uv = g.attributes.uv
     for (let i = 0; i < uv.count; i++)
-      uv.setXY(i, (u + uv.getX(i) * W) / atlas.width, 1 - (v + (1 - uv.getY(i)) * H) / atlas.height)
+      uv.setXY(i, (u + uv.getX(i) * W) / 2048, 1 - (v + (1 - uv.getY(i)) * H) / 1280)
     add(g, decal, pos(x, y, z), 1, 1, false)
   }
   const label = (s: string, x: number, y: number, size: number, color: string, w: number) => {
@@ -402,8 +401,8 @@ export function vonLee(scene: T.Scene) {
     for (let i = 0; i < uv.count; i++) {
       uv.setXY(
         i,
-        ((side > 0 ? 432 : 12) + uv.getX(i) * 396) / atlas.width,
-        1 - (1260 - uv.getY(i) * 224) / atlas.height,
+        ((side > 0 ? 432 : 12) + uv.getX(i) * 396) / 2048,
+        1 - (1260 - uv.getY(i) * 224) / 1280,
       )
     }
     add(poster, decal, pos(x, 1.661, 0.173), 1, 1, false)

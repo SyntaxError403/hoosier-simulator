@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { phone } from './resources'
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
 import { V, m, rail, add } from './builder'
 import { treeSite } from './world'
@@ -64,12 +65,13 @@ function bloomGeometry() {
     const c = 0.46 + 0.52 * t + 0.055 * Math.cos(8 * angle)
     colors.push(c, c * 0.98, c * 0.92)
   }
+  const steps = phone ? 2 : 3
   for (let k = 0; k < 6; k++) {
     const a = (k * Math.PI) / 3
-    for (let j = 0; j < 3; j++)
+    for (let j = 0; j < steps; j++)
       for (let s = 0; s < 2; s++) {
-        const t = j / 3,
-          u = (j + 1) / 3
+        const t = j / steps,
+          u = (j + 1) / steps
         for (const [f, b] of [
           [t, s - 1],
           [t, s],

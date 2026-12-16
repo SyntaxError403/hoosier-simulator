@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 // Herman B Wells Library. World axes and elevations are in metres.
 // Survey and photographic references, including limitations, in docs/wells.md.
 import * as T from 'three/webgpu'
@@ -231,15 +232,13 @@ function bay(a: number, b: number, c: number, d: number, random: () => number, l
 
 function engraving() {
   const sheet = document.createElement('canvas')
-  sheet.width = 2048
-  sheet.height = 512
-  const c = sheet.getContext('2d')!
+  const c = atlasContext(sheet, 2048, 512)
   c.textAlign = 'center'
   c.textBaseline = 'middle'
   c.font = '157px "Times New Roman", Georgia, serif'
   function inscription(text: string, y: number) {
     const w = c.measureText(text).width + 11 * (text.length - 1)
-    let x = (sheet.width - w) / 2
+    let x = (2048 - w) / 2
     for (const char of text) {
       const l = c.measureText(char).width
       for (const [offset, color] of [

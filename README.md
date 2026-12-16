@@ -81,6 +81,16 @@ npm run preview -- --host 127.0.0.1 --port 4190
 
 For browser checks, install Chromium with `npx playwright install chromium`. With preview running, use `npm run test:ambient`, `npm run test:ballantine`, `npm run test:alumni`, `npm run test:tour`, `npm run test:kirkwood`, or `npm run test:expansion`. The multiplayer checks `npm run test:online` and `npm run test:social` require Realtime configuration at build time. The browser tests need hardware acceleration or a compatible WebGL 2 backend.
 
+## Phone rendering and multiplayer capacity
+
+`npm run dev` and `npm run build` generate smaller WebP material maps in `public/materials/phone`. Touch devices with a short screen edge up to 600 CSS pixels start in Balanced mode and target 30 fps. The renderer lowers resolution and streams fewer tiles under pressure. The meter estimates renderer allocations. It cannot measure the entire browser process. [Low power startup](https://iu-sim.vercel.app/?safe=1&gpu=gl) uses WebGL and reduces texture sizes further.
+
+Run `npm run test:phone` against the preview for a touch walkthrough in mobile Chromium. It exercises two fingers, canceled gestures, rotation, the map, chat controls, field goals, basketball, the Little 500 and pong. Check Safari separately on an iPhone before a large launch.
+
+Vercel serves the built files from its CDN. Supabase Realtime carries the world roster, chat and game events. Fast movement updates go to nearby areas or the current interior. Areas with over 16 viewers split those updates into smaller groups. Players outside your group still appear in the world roster with less frequent position updates. Invites keep their own encrypted chat.
+
+The optional build setting `VITE_REALTIME_MOTION_BUDGET` targets 64 movement events per second across a world by default, counting senders and estimated recipients. Under load, players receive fewer position updates. Chat and table turns bypass this timer. This client-side estimate cannot enforce a server quota. Check [Realtime limits](https://supabase.com/docs/guides/realtime/limits) and monitor connections, joins and event rates across all deployments sharing the project before raising it. `node tests/motion-zones.mjs` simulates routing locally without sending any network traffic.
+
 ## About the reconstruction
 
 This unofficial project combines local map data, elevation samples, original 3D models and real-time lighting. Façades, interiors, scenery and events include visual estimates. Some buildings depict earlier uses. The simulation is for exploration and play. See [credits and data sources](public/credits.txt) for attribution and third-party terms.

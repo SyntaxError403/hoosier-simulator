@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 // Bill Armstrong Stadium in pitch-local metres. The press box faces north.
 import * as T from 'three/webgpu'
 import { materialColor } from 'three/tsl'
@@ -12,8 +13,7 @@ type Rect = [number, number, number, number]
 const years = [1982, 1983, 1988, 1998, 1999, 2003, 2004, 2012]
 function lettering() {
   const sheet = document.createElement('canvas')
-  sheet.width = sheet.height = 2048
-  const c = sheet.getContext('2d')!
+  const c = atlasContext(sheet, 2048, 2048)
   const red = '#970f29',
     white = '#fffcf3',
     charcoal = '#231f26'

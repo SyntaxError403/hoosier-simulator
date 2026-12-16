@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 import * as T from 'three/webgpu'
 import { add, material, type Mat } from './builder'
 import { materialColor } from 'three/tsl'
@@ -8,9 +9,7 @@ export function lettering(rows = 4) {
   const pageHeight = rows * h
   function page() {
     const canvas = document.createElement('canvas')
-    canvas.width = 2048
-    canvas.height = pageHeight
-    const ctx = canvas.getContext('2d')!
+    const ctx = atlasContext(canvas, 2048, pageHeight)
     const tex = new T.CanvasTexture(canvas)
     tex.colorSpace = T.SRGBColorSpace
     tex.anisotropy = 8

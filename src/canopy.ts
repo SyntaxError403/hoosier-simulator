@@ -1,5 +1,7 @@
 import * as T from 'three/webgpu'
 import { diffuseColor, materialColor, mix, vec4, normalView, positionWorld, cameraPosition, transformNormalToView, vec3 } from 'three/tsl'
+import { atlasContext } from './atlas'
+import { phone } from './resources'
 import { randomSource } from './site'
 import { sunDirection, autumn, leafLight } from './daylight'
 
@@ -8,8 +10,7 @@ import { sunDirection, autumn, leafLight } from './daylight'
 function shoots(dense:boolean){
  const rand=randomSource(dense?125:53091)
  const canvas=document.createElement('canvas')
- canvas.width=canvas.height=2048
- const ctx=canvas.getContext('2d')!
+ const ctx=atlasContext(canvas,2048,2048)
  function vein(x:number,y:number,u:number,v:number,width:number,color:string){
    ctx.strokeStyle=color
    ctx.lineWidth=width
@@ -92,18 +93,18 @@ export function vegetation(dense=false){
 export function spray(compact=false){
  const positions:number[]=[],uv:number[]=[],colors:number[]=[],indices:number[]=[]
  const random=randomSource(901)
- const n=compact?5:8
+ const n=phone ? (compact ? 4 : 6) : compact ? 5 : 8
  for(let j=0;j<n;j++){
    const phase=j*2.39996
    const rad=.5+random()*.28
    const start=j/n*.68
    const length=.72+random()*.37
-   const width=length*(compact?.56:.426)
+   const width=length*(compact?.56:.426)*(phone?1.12:1)
    const bend=.12+random()*.28
    const center=new T.Vector3(Math.cos(phase),0,Math.sin(phase))
    const across=new T.Vector3(-center.z,(random()-.5)*1.3,center.x).normalize()
    const k=positions.length/3
-   const segments=compact?2:3
+   const segments=phone ? (compact ? 1 : 2) : compact ? 2 : 3
    for(let i=0;i<=segments;i++){
      const t=i/segments
      for(const sign of [-1,1]){

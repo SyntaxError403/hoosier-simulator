@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 // North frontage of the 500 block. Surveyed change in grade from east
 // to west is just over 2 m. Roof breaks follow the 2017 USGS returns and
 // 2026 county orthophoto. Shop elevations from the supplied street view.
@@ -69,9 +70,7 @@ function ledger() {
 
 function graphics() {
   const canvas = document.createElement('canvas')
-  canvas.width = 2048
-  canvas.height = 2048
-  const ctx = canvas.getContext('2d')!
+  const ctx = atlasContext(canvas, 2048, 2048)
   const fill = (color: string, x: number, y: number, w: number, h: number) => {
     ctx.fillStyle = color
     ctx.fillRect(x, y, w, h)

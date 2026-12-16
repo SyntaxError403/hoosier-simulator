@@ -81,15 +81,28 @@ try {
   await a.bringToFront()
   await a.waitForFunction(() => document.getElementById('roster').textContent.includes('Little Five'))
   await a.click('#closeGroup')
-  await a.waitForFunction(() => walkStudy.scene.getObjectByName('Group visitor')?.children.length >= 3, null, {
-    timeout: 12000,
-  })
+  await a.waitForFunction(
+    () => walkStudy.scene.getObjectByName('Group visitor')?.children.length >= 3,
+    null,
+    {
+      timeout: 12000,
+    },
+  )
   await a.waitForTimeout(850)
   await a.screenshot({ path: dir + '/friends.jpg' })
   await a.click('#groupButton')
   await a.locator('#roster button').first().click()
   await a.waitForTimeout(400)
   assert.ok(Math.abs((await a.evaluate(() => walkStudy.diagnostics())).position[0] + 10) < 0.15)
+  // Move both clients to a different section of campus. Once both are
+  // subscribed, a short walk there must be visible without opening chat.
+  await Promise.all([a, b].map((p) => p.evaluate(() => walkStudy.shot(67))))
+  await b.waitForTimeout(1400)
+  assert(await b.evaluate(() => walkStudy.inspection(76.45, -1367, 0, 0)))
+  await a.waitForFunction(
+    () => Math.abs(walkStudy.scene.getObjectByName('Group visitor')?.position.z + 1367) < 0.2,
+  )
+  console.log('Visitors followed a change of neighborhood')
   await a.click('#groupButton')
   await a.click('#groupTab')
   await a.click('#leaveGroup')
@@ -98,8 +111,13 @@ try {
   assert.equal(await a.locator('#roster button').count(), 2)
   await a.click('#offline')
   await b.bringToFront()
-  await b.waitForFunction(() => !document.querySelector('#roster button'))
   await b.click('#groupButton')
+  await b.waitForFunction(
+    () =>
+      document.querySelector('#groupStatus').textContent.startsWith('Online') &&
+      document.querySelector('#roster').textContent.includes('first here') &&
+      !document.querySelector('#roster button'),
+  )
   await b.click('#groupTab')
   await b.click('#leaveGroup')
   await b.click('#worldTab')

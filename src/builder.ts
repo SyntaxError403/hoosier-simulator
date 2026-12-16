@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { attribute, materialColor, uniform, uv, texture, vec3, smoothstep, fwidth } from 'three/tsl'
 import { indexParts } from './focus'
 import { randomSource } from './site'
-import { safeStart } from './resources'
+import { phone, safeStart } from './resources'
 export const bounce = uniform(1)
 export const V = T.Vector3
 export const rng = randomSource(8462)
@@ -34,7 +34,7 @@ export function material(tint: number, tex = '', roughness = 0.87, metalness = 0
         }),
       )
       const map = loader.load(
-        '/materials/' + tex + '-' + name + '.webp',
+        (phone || safeStart ? '/materials/phone/' : '/materials/') + tex + '-' + name + '.webp',
         (t: T.Texture<HTMLImageElement | HTMLCanvasElement>) => {
           if (safeStart && Math.max(t.image.width, t.image.height) > 512) {
             const small = document.createElement('canvas')

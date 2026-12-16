@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 // Von Lee, level 2. The room sequence follows the walk from the red stair,
 // west through the kitchen to the terrace, then north along the glass wall.
 // Drawings, workshop materials and noticeboards use original graphics.
@@ -34,8 +35,7 @@ const round = (mat: Mat, x: number, z: number, y: number, h: number, r: number, 
 function notices() {
   const rand = randomSource(271)
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 2048
-  const c = canvas.getContext('2d')!
+  const c = atlasContext(canvas, 2048, 2048)
   const rect = (x: number, y: number, w: number, h: number, color: string) => {
     c.fillStyle = color
     c.fillRect(x, y, w, h)

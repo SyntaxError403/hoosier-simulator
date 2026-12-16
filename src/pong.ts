@@ -193,7 +193,7 @@ export function beerPong(jump: (...args: number[]) => void, profile: Profile, re
     begin()
   }
   button.onpointerup = release
-  button.onpointercancel = clear
+  button.onpointercancel = button.onlostpointercapture = clear
   window.addEventListener('blur', clear)
   document.addEventListener('keydown', (e) => {
     if (
@@ -265,7 +265,7 @@ export function beerPong(jump: (...args: number[]) => void, profile: Profile, re
         }
       }
     }
-    text.textContent = (message || 'Hold C or press here') + ' · ' + g.score + '/6 cups' +
+    text.textContent = (message || hold() + ' · Release in gold') + ' · ' + g.score + '/6 cups' +
       (flight < 0 ? ' · ' + g.shots + '/10' : '')
   }
   return {

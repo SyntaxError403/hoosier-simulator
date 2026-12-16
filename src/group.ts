@@ -59,10 +59,6 @@ export function groups(
   preference('name', name)
   let room = world
   const count = (r: Room) => (r.channel?.peers.size || 0) + (r.status === 'online' && r.channel ? 1 : 0)
-  const label = (p: Member) =>
-    p.name === name || [...room.channel!.peers.values()].some((o) => o.id !== p.id && o.name === p.name)
-      ? p.name + ' · ' + p.id.slice(0, 4)
-      : p.name
   const tab = (r: Room, title: string) =>
     title + (r.unread ? ' (' + r.unread + ')' : r.channel ? ' · ' + count(r) : '')
   function refresh() {
@@ -111,12 +107,18 @@ export function groups(
           reconnecting: 'Reconnecting…',
           unavailable: 'Connection unavailable. Solo play is still available.',
         }[room.status]
+    draft.placeholder = pub ? 'Message the world' : 'Message the group'
+    draft.disabled = !connectedHere
+    send.disabled = draft.disabled
+    if (panel.hidden) return
+    const names = new Map([[name, 1]])
+    for (const p of room.channel?.peers.values() ?? []) names.set(p.name, (names.get(p.name) ?? 0) + 1)
     roster.replaceChildren()
     for (const p of room.channel?.peers.values() ?? []) {
       const row = document.createElement('div'),
         title = document.createElement('span'),
         loc = document.createElement('small')
-      title.textContent = label(p)
+      title.textContent = names.get(p.name)! > 1 ? p.name + ' · ' + p.id.slice(0, 4) : p.name
       loc.textContent = p.place
       title.append(loc)
       row.append(title)
@@ -146,9 +148,6 @@ export function groups(
       roster.textContent = pub
         ? 'You’re first here. Invite friends with the Group tab.'
         : 'Copy the invite link to bring friends here.'
-    draft.placeholder = pub ? 'Message the world' : 'Message the group'
-    draft.disabled = !connectedHere
-    send.disabled = draft.disabled
   }
   function append(author: string, text: string) {
     const item = document.createElement('div'),
@@ -182,6 +181,7 @@ export function groups(
   }
   function close() {
     panel.hidden = true
+    roster.replaceChildren()
     trigger.setAttribute('aria-expanded', 'false')
     $('view').focus({ preventScroll: true })
   }
@@ -191,8 +191,8 @@ export function groups(
     panel.hidden = false
     trigger.setAttribute('aria-expanded', 'true')
     select(room)
-    if (!draft.disabled) draft.focus()
-    else $('closeGroup').focus()
+    if (!draft.disabled && !matchMedia('(pointer: coarse)').matches) draft.focus()
+    else $('closeGroup').focus({ preventScroll: true })
   }
   function setHash() {
     const url = new URL(location.href)
@@ -205,11 +205,20 @@ export function groups(
     if (r === room) draft.value = ''
     Object.assign(r, empty())
   }
+  let refreshQueued = false
+  function scheduleRefresh() {
+    if (refreshQueued) return
+    refreshQueued = true
+    requestAnimationFrame(() => {
+      refreshQueued = false
+      refresh()
+    })
+  }
   function join(r: Room, token = '') {
     if (r.channel || solo) return
     r.channel = connect(token, () => name, {
       spot,
-      refresh,
+      refresh: scheduleRefresh,
       status(s) {
         r.status = s
         refresh()
@@ -362,7 +371,7 @@ export function groups(
     select(solo ? world : party)
     open()
   }
-  const broadcast = () => { void world.channel?.rename() }
+  const broadcast = () => { void world.channel?.turn() }
   let shown = false
   function update(dt: number, scene: Scene, compact: boolean) {
     match.sync(world.status === 'online' && !!world.channel, world.channel?.peers.values() ?? [], broadcast)

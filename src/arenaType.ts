@@ -1,3 +1,4 @@
+import { atlasContext } from './atlas'
 // Printed textiles and lit displays occupy separate regions in one atlas.
 import * as T from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
@@ -9,8 +10,7 @@ const cream = '#fff7e6',
 const pi = Math.PI
 export function graphics(group: T.Group) {
   const atlas = document.createElement('canvas')
-  atlas.width = atlas.height = 2048
-  const c = atlas.getContext('2d')!
+  const c = atlasContext(atlas, 2048, 2048)
   const fill = (x: number, y: number, w: number, h: number, color: string) => {
     c.fillStyle = color
     c.fillRect(x, y, w, h)
