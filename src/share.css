@@ -1,8 +1,15 @@
 #share {
   display: grid;
   place-items: center;
-  flex: 0 0 42px;
+  width: 42px;
+  flex: none;
   padding: 0;
+}
+#share svg, .shareActions svg, #copyCaption svg {
+  pointer-events: none;
+}
+#audio {
+  white-space: nowrap;
 }
 body:has(#sharePanel[open]) #share {
   background: #98243c;
@@ -82,7 +89,7 @@ body:has(#sharePanel[open]) #share {
   background: #faf9ef;
   color: #162220;
 }
-@media (max-width: 389px) {
+@media (max-width: 420px) {
   #audio {
     font-size: 0;
   }
