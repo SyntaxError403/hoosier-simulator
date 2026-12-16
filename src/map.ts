@@ -1,4 +1,5 @@
 import { approach, guide, mapAction, searchKey } from './mapGuide'
+import { franklinView } from './franklinSite'
 import { mapPlayers, type WorldPlayers } from './mapPlayers'
 import { barViews } from './pubSite'
 import {busPins} from './busStops'
@@ -40,6 +41,8 @@ type Pin = { name: string; view: number[]; label?: string; alias?: string; side?
 type Rect = { x: number; y: number; w: number; h: number }
 const landmarks: Pin[] = [
   { name: 'Sample Gates', view: [-17.76, 0.24, 90, 7.5], alias: 'Old Crescent Golf cart tour' },
+  { name: 'Franklin Hall', label: 'Media School', view: franklinView,
+    alias: 'The Media School Commons big screens IUSTV Indiana Daily Student IDS newsroom BL007 601 East Kirkwood Avenue' },
   {
     name: 'IU Innovates · Von Lee',
     label: 'Von Lee',

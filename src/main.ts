@@ -4,6 +4,7 @@ import {busPins} from './busStops'
 import { upstairsOrder } from './upstairsOrder'
 import { trades, demoTick } from './trades'
 import { makeCampusRoom } from './campusRooms'
+import { franklinView } from './franklinSite'
 import { makeNicks } from './nicks'
 import { match } from './tableMatch'
 import { journal } from './journal'
@@ -201,17 +202,26 @@ const photo = portrait(scene, canvas, settings, reset, () =>
   outdoors() && !scooters?.active && !atTailgate(x, z) && !courtAt(x, z)
 )
 const nicksView=[-184.51,-6.7,0,9]
-type RoomID = 'nicks'|'union'|'dorm'
-const roomNames = { nicks:'Nick’s English Hut',union:'Indiana Memorial Union',dorm:'McNutt Quadrangle' }
-type Interior = {scene:T.Scene; allowed:(x:number,z:number)=>boolean; update:(dt:number,camera:T.PerspectiveCamera,still:boolean)=>void; leave:()=>void}
+const roomNames = { nicks:'Nick’s English Hut',union:'Indiana Memorial Union',dorm:'McNutt Quadrangle',media:'The Media School' }
+type RoomID = keyof typeof roomNames
+const entryNames = { nicks:'Nick’s', union:'IMU bowling', dorm:'McNutt', media:'Media School' }
+function isRoom(space: Spot['space']): space is RoomID {
+  return Object.hasOwn(roomNames, space)
+}
+type Interior = {
+  scene: T.Scene
+  update: (dt:number,camera:T.PerspectiveCamera,still:boolean)=>void
+  leave: ()=>void
+} & ({allowed:(x:number,z:number)=>boolean} | {step:(x:number,z:number,y:number)=>number|undefined})
 const rooms = new Map<RoomID,Interior>()
 let nicks:ReturnType<typeof makeNicks>|undefined
 let room:Interior|undefined, roomID:RoomID|undefined
-let localX=0,localZ=0,returnYaw=0,returnPitch=0
+let localX=0,localY=0,localZ=0,returnYaw=0,returnPitch=0
 function roomDoor():RoomID|undefined {
   if(!outdoors())return
   if(Math.abs(x-206.84)<4.3 && z>=-200 && z< -158)return 'union'
   if(Math.hypot(x-640,z+1100)<22)return 'dorm'
+  if(Math.abs(x-franklinView[0])<3.9 && z>=-30 && z< -22)return 'media'
   if(Math.abs(x+184.51)<5 && z>=-13 && z< -3.8)return 'nicks'
 }
 function closeRoom(){
@@ -232,8 +242,9 @@ function openRoom(key:RoomID){
   if(!rooms.has(key))return
   roomID=key;room=rooms.get(key)
   returnYaw=heading;returnPitch=pitch
-  localX=localZ=heading=0
-  pitch=-.07;lastLocation=0
+  localX=localY=localZ=heading=0
+  pitch = key === 'media' ? .205 : -.07
+  lastLocation=0
   pose()
 }
 const shell = new T.Group()
@@ -429,9 +440,10 @@ function locationLabel(t: number) {
                   : inside
                     ? 'Return to south entrance'
                     : 'Watch from sideline · E'
-  if(roomID||door){
+  const entranceRoom = roomID || door
+  if(entranceRoom){
     portal.hidden=false
-    portal.textContent=roomID ? 'Go outside · E' : 'Enter '+(door==='nicks'?'Nick’s':door==='union'?'IMU bowling':'McNutt')+' · E'
+    portal.textContent=roomID ? 'Go outside · E' : 'Enter '+entryNames[entranceRoom]+' · E'
   }
   checkIn(n,x,z)
   inBowl = inside
@@ -459,6 +471,7 @@ function subtitle(place: string) {
   if(place===roomNames.nicks)return roomID?'Front room · Sink the Biz':'423 E Kirkwood Avenue'
   if(place===roomNames.union)return roomID?'Bowl on lane 6 · Billiards behind you':'Indiana Memorial Union · 7th Street'
   if(place===roomNames.dorm&&roomID)return 'Dining atrium · Double room behind you'
+  if(place===roomNames.media)return roomID?'Franklin Hall · The Commons':'Franklin Hall · 601 E Kirkwood Avenue'
   if(tradePins.some(p=>p.name===place))return 'Trades District · Bloomington'
   if (place === 'Woodlawn Tennis Courts') {
     const court = courtAt(x,z)
@@ -581,7 +594,7 @@ function pose() {
   const height =
     ballantineY!==undefined?ballantineY:officeY !== undefined ? threshold() + officeY : inHall ? 0 : upstairs ? pubY + deckHeight : footHeight(x, z)
   const lift = scooters?.active ? .15 : reduced.checked ? 0 : .012 * Math.sin(steps * 8.1)
-  if(room)camera.position.set(localX,1.65+lift,localZ)
+  if(room)camera.position.set(localX,localY+1.65+lift,localZ)
   else camera.position.set(x, height + 1.65 + lift, z)
   camera.rotation.set(pitch, -heading, 0, 'YXZ')
 }
@@ -715,7 +728,7 @@ function groupSpot():Spot{
  const busy=!!(busRide.active||tennis?.active||kicks?.active||sprint.game||tour?.active)
  return {
    seat:match.seat,
-   x:+(room?localX:x).toFixed(2),z:+(room?localZ:z).toFixed(2),y:room?0:+(camera.position.y-(scooters?.active ? 1.8 : 1.65)).toFixed(1),
+   x:+(room?localX:x).toFixed(2),z:+(room?localZ:z).toFixed(2),y:room?+localY.toFixed(2):+(camera.position.y-(scooters?.active ? 1.8 : 1.65)).toFixed(1),
    riding:scooters?.active || undefined,
    yaw:+(heading%(2*Math.PI)).toFixed(2),
    look:photo.look,
@@ -725,15 +738,16 @@ function groupSpot():Spot{
  }
 }
 function roomView(id: RoomID) {
+  if(id==='media')return franklinView
   return id === 'nicks' ? nicksView : id === 'union' ? cameras[20] : destination('BL439')!
 }
 function playerPosition(p: Member) {
   // These rooms use local coordinates. Show their campus entrance on the map.
-  return p.space === 'nicks' || p.space === 'union' || p.space === 'dorm'
+  return isRoom(p.space)
     ? roomView(p.space) : [p.x, p.z]
 }
 function meetPlayer(p:Member){
- if(p.space==='nicks'||p.space==='union'||p.space==='dorm'){
+ if(isRoom(p.space)){
    const view=roomView(p.space)
    jump(view[0],view[1],view[2],view[3])
    openRoom(p.space)
@@ -763,6 +777,7 @@ function meetPlayer(p:Member){
 function destination(id:string | undefined) {
   if(id==='BUS')return busPins[0].view
   if(id==='NICKS')return nicksView
+  if(id==='MEDIA'||id==='BL007')return franklinView
   if(id==='FORGE')return tradePins[2].view
   if(id==='KILN')return tradePins[3].view
   if(id==='MILL')return tradePins[0].view
@@ -1049,9 +1064,19 @@ function walk(f: number, r: number, dt: number) {
     dz = (-Math.cos(heading) * f + Math.sin(heading) * r) * s
   if(room){
     const ox=localX,oz=localZ,n=Math.ceil(Math.hypot(dx,dz)/.08)
+    const interior=room
+    const step=(u:number,v:number)=>{
+      if('step' in interior){
+        const y=interior.step(u,v,localY)
+        if(y===undefined)return
+        localY=y
+      }else if(!interior.allowed(u,v))return
+      localX=u
+      localZ=v
+    }
     for(let i=0;i<n;i++){
-      if(room.allowed(localX+dx/n,localZ))localX+=dx/n
-      if(room.allowed(localX,localZ+dz/n))localZ+=dz/n
+      step(localX+dx/n,localZ)
+      step(localX,localZ+dz/n)
     }
     const gait=Math.hypot(localX-ox,localZ-oz)/1.61
     steps+=gait
@@ -1656,6 +1681,10 @@ async function init() {
   scooters = scooterFleet(scene, footHeight, rideable)
   tick = life(scene, footHeight, data.parking, () => { shadowDirty = true })
   tour=tours(scene,()=>{reset();hide();lastLocation=0},jump)
+  if (params.get('place')==='MEDIA') {
+    openRoom('media')
+    locationLabel(performance.now())
+  }
   if (!startSite && first === 9) {
     shot(9)
     await loadHall()

@@ -12,6 +12,7 @@ export const searchKey = (s: string) =>
 
 const activities: Record<string, string> = {
   'Sample Gates': 'Cart tour · E',
+  'Franklin Hall': 'Enter · E   /   Media School video wall',
   'Nick’s English Hut': 'Enter · E   /   Sink the Biz · B',
   'The Upstairs Pub · Dunnkirk Square': 'Go upstairs · E   /   Lemon toss',
   'IU Innovates · Von Lee': 'Enter · E   /   Demo Day',

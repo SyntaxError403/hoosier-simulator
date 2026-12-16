@@ -603,6 +603,8 @@ export function streamedWorld(scene: T.Scene) {
     y: (x, z) => level(x, z) - 0.019,
     contains(x, z) {
       if (courtAt(x,z,.18)) return false
+      // Franklin Hall's hand-laid brick entrance path is outside the GIS mask.
+      if (x > 26.87 && x < 31.13 && z > -31.1 && z < -7.9) return false
       // Indiana's hand-laid sidewalk reaches x = -38.5. Keep the tips of
       // bent grass blades clear of its outer edge as well as the curb.
       if ((x > -209 && x < 26 && Math.abs(z) < 18) || (x > -38.6 && x < -19 && Math.abs(z) < 79)) return false

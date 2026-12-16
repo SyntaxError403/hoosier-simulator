@@ -10,7 +10,7 @@ export type Spot = {
   look?: number
   pose?: 'read' | 'dance'
   seat?: Seat
-  space: 'nicks' | 'union' | 'dorm' | 'campus' | 'office' | 'hall' | 'pub' | 'busy'
+  space: 'nicks' | 'union' | 'dorm' | 'media' | 'campus' | 'office' | 'hall' | 'pub' | 'busy'
   place: string
   riding?: boolean
 }
@@ -95,7 +95,7 @@ function validate(p: Packet, presence = false): Packet | undefined {
     !Number.isSafeInteger(p.at) ||
     (!presence && Math.abs(Date.now() - p.at) > 120000) ||
     !['hello', 'chat', 'move', 'leave'].includes(p.type) ||
-    !['nicks', 'union', 'dorm', 'campus', 'office', 'hall', 'pub', 'busy'].includes(p.space) ||
+    !['nicks', 'union', 'dorm', 'media', 'campus', 'office', 'hall', 'pub', 'busy'].includes(p.space) ||
     ![p.x, p.y, p.z, p.yaw].every(Number.isFinite) ||
     Math.abs(p.y) > 200 ||
     Math.abs(p.yaw) > 7 ||

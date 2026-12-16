@@ -40,6 +40,8 @@ Visit the [Upstairs terrace](https://iu-sim.vercel.app/?view=74) or [scoreboard 
 
 ### Around campus
 
+[Go inside Franklin Hall](https://iu-sim.vercel.app/?place=MEDIA) to watch the Media School video wall. From the center aisle, turn toward the stairs behind the red chairs. Cross the study landing to reach the upper gallery. Press **E** or tap **Go outside** to return to campus. The muted highlights loop uses simulator footage. Reduced motion shows a still instead.
+
 Open **Views & settings** for your bucket list, personal bests, and outdoor lighting. Progress and outfit choices stay in this browser. The six-minute day and night cycle, spring shower and fall colors are optional. The walking compass shows a straight-line bearing and distance. Use the map to find paths around buildings.
 
 [Board a bus](https://iu-sim.vercel.app/?place=BUS) for two sightseeing loops with twelve stops. These are in-game routes. Visit [McNutt](https://iu-sim.vercel.app/?place=BL439) for a look inside a dorm, or try ten frames at the [Union](https://iu-sim.vercel.app/?view=21).
