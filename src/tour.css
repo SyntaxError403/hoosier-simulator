@@ -1,0 +1,145 @@
+#tourEntry {
+  position: fixed;
+  bottom: 31px;
+  right: 28px;
+  background: #85192de8;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: white;
+}
+#tourEntry:hover {
+  background: #651020;
+}
+#tourEntry[hidden],
+#tourBar[hidden],
+.on-tour :is(#hint, #pad, #kickEntry, #portal, #tourEntry, #map, #menu),
+.racing #tourEntry,
+.kicking #tourEntry {
+  display: none;
+}
+#tourPicker {
+  width: min(505px, 94vw);
+  max-height: 88dvh;
+}
+#tourClose {
+  float: right;
+  font-size: 23px;
+  line-height: 1.1;
+  padding: 4px 10px;
+}
+#tourPicker p {
+  color: #e0e5dd;
+  margin: 12px 0 18px;
+  font-size: 14px;
+}
+#tourStops {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: 1fr 1fr;
+}
+#tourStops button {
+  text-align: left;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.36;
+  padding: 11px 13px;
+}
+#tourStops small {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: inherit;
+  opacity: 0.85;
+  margin-top: 4px;
+}
+#tourBar {
+  position: fixed;
+  bottom: 32px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, 94vw);
+  padding: 15px;
+  border-radius: 14px;
+  border: 1px solid #fff4;
+  background: #12201df2;
+  backdrop-filter: blur(14px);
+}
+#tourBar strong {
+  font-weight: 600;
+}
+#tourBar > span {
+  float: right;
+  font-size: 14px;
+}
+#tourProgress {
+  width: 100%;
+  height: 5px;
+  margin: 9px 0 14px;
+  display: block;
+  accent-color: #eb5b70;
+  border: none;
+  background: #fff4;
+  border-radius: 5px;
+}
+#tourProgress::-webkit-progress-bar {
+  background: #ffffff29;
+}
+#tourProgress::-webkit-progress-value {
+  background: #e65167;
+}
+#tourBar div {
+  display: flex;
+  gap: 5px;
+}
+#tourBar button {
+  flex: 1;
+  padding: 7px 5px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#tourBar #tourArrive {
+  background: #952239;
+  color: white;
+}
+@media (pointer: coarse) {
+  #tourEntry {
+    bottom: 62px;
+    right: 14px;
+  }
+}
+@media (max-width: 1040px) {
+  body:has(#tourEntry:not([hidden])) #hint {
+    display: none;
+  }
+}
+@media (min-width: 851px) and (max-width: 1130px) {
+  .on-tour #performance {
+    bottom: 165px;
+  }
+}
+@media (max-width: 480px) {
+  #tourPicker {
+    padding: 17px;
+  }
+  #tourStops button {
+    padding: 9px;
+    font-size: 13px;
+  }
+  #tourBar {
+    padding: 10px;
+    font-size: 13px;
+  }
+  #tourBar button {
+    font-size: 12px;
+    padding: 7px 4px;
+  }
+}
+@media (max-width: 360px) {
+  #tourBar button {
+    font-size: 11px;
+  }
+  #tourBar div {
+    gap: 3px;
+  }
+}

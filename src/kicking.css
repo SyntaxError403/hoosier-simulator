@@ -1,0 +1,294 @@
+body.kicking header,
+body.kicking #portal,
+body.kicking #pad,
+body.kicking #hint,
+#kicks[hidden],
+#kicks [hidden] {
+  display: none !important;
+}
+#kicks {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #fff9ed;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  --dark: #101a1bed;
+  --cream: #fff9ed;
+  --red: #901d33;
+  --mint: #78ebac;
+}
+#kicks button {
+  font: inherit;
+  padding: 9px 15px;
+  touch-action: none;
+  pointer-events: auto;
+  background: var(--dark);
+  min-height: 44px;
+}
+#kicks button:hover,
+#kicks button:focus-visible {
+  color: white;
+  background: #38423d;
+}
+#kick-strip,
+#kick-actions,
+#kick-board,
+#kick-aim,
+#kick-input,
+#kick-spots,
+#kick-meter > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#kick-strip {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 24px;
+  justify-content: space-between;
+}
+#kick-board,
+#kick-meter,
+#kick-note,
+#kick-aim {
+  background: var(--dark);
+  border: 1px solid #fff3;
+  border-radius: 9px;
+  backdrop-filter: blur(8px);
+}
+#kick-board {
+  gap: 16px;
+  padding-right: 16px;
+  overflow: hidden;
+}
+#kick-title {
+  background: var(--red);
+  padding: 12px 17px;
+  font:
+    normal 23px Georgia,
+    serif;
+}
+#kick-title span,
+#kick-weather span {
+  display: block;
+  text-transform: uppercase;
+  font:
+    600 10px/1.55 'Avenir Next',
+    sans-serif;
+  letter-spacing: 0.12em;
+}
+#kick-range {
+  font-size: 20px;
+  padding-block: 12px;
+}
+#kick-spots {
+  margin: 3px 0;
+  gap: 4px;
+}
+#kick-spots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff4;
+}
+#kick-spots .current {
+  background: var(--cream);
+}
+#kick-spots .good {
+  background: var(--mint);
+}
+#kick-spots .miss {
+  background: #f48882;
+}
+#kick-weather {
+  border-left: 1px solid #fff4;
+  padding-left: 16px;
+}
+#kick-mark {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid var(--cream);
+  box-shadow:
+    0 0 5px #000,
+    inset 0 0 4px #1119;
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+#kick-mark:not(.tracking)::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  background: var(--cream);
+  box-shadow: 0 0 4px black;
+  border-radius: 50%;
+}
+#kick-mark.tracking {
+  width: clamp(17px, 3.6vh, 34px);
+  height: clamp(17px, 3.6vh, 34px);
+  border-width: 1px;
+  opacity: 0.73;
+}
+#kick-controls,
+#kick-note {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  text-align: center;
+}
+#kick-note {
+  bottom: 88px;
+  padding: 10px 20px;
+  font-size: 18px;
+}
+#kick-note.made {
+  color: var(--mint);
+}
+#kick-controls {
+  bottom: 30px;
+}
+#kick-aim {
+  gap: 4px;
+  overflow: hidden;
+}
+#kick-aim button {
+  font-size: 21px;
+  border: 0;
+  padding: 3px 12px;
+  min-width: 48px;
+}
+#kicks #kick-button {
+  background: var(--red);
+  min-width: 145px;
+  height: 46px;
+}
+#kicks #kick-button:hover {
+  filter: brightness(1.26);
+}
+#kicks #kick-button.green {
+  background: var(--mint);
+  color: #06291b;
+}
+#kick-meter {
+  padding: 9px 15px 15px;
+  margin-bottom: 7px;
+  font-size: 13px;
+}
+#kick-meter > div {
+  justify-content: space-between;
+}
+#kick-track {
+  height: 8px;
+  background: linear-gradient(to right, #ffffff38 0 var(--green), var(--mint) var(--green));
+  position: relative;
+  border-radius: 4px;
+  margin-top: 6px;
+}
+#kick-track i {
+  width: var(--power);
+  height: 100%;
+  background: #ffcb7c99;
+  border-radius: 4px;
+}
+#kick-track em {
+  left: var(--power);
+  width: 3px;
+  height: 16px;
+  transform: translateX(-50%);
+  position: absolute;
+  background: white;
+  border-radius: 2px;
+  box-shadow: 0 1px 4px #000a;
+}
+@media (max-width: 730px), (pointer: coarse) {
+  #kick-strip {
+    left: 12px;
+    right: 12px;
+    top: 14px;
+  }
+  #kick-board {
+    gap: 10px;
+    padding-right: 10px;
+  }
+  #kick-title {
+    display: none;
+  }
+  #kick-range {
+    background: var(--red);
+    font-size: 18px;
+    padding: 13px 10px;
+  }
+  #kick-weather {
+    padding-left: 10px;
+  }
+  #kick-actions button {
+    padding: 6px 9px;
+  }
+  #kicks {
+    font-size: 12px;
+  }
+}
+@media (max-width: 390px) {
+  #kick-actions {
+    gap: 4px;
+  }
+  #kick-actions button {
+    padding-inline: 6px;
+  }
+  #kick-range {
+    font-size: 16px;
+    padding-inline: 7px;
+  }
+  #kick-board {
+    gap: 7px;
+    padding-right: 7px;
+  }
+  #kick-weather {
+    padding-left: 6px;
+  }
+}
+@media (max-height: 650px) and (min-width: 651px) {
+  #kick-controls {
+    bottom: 23px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  #kick-meter {
+    width: 219px;
+    margin-bottom: 0;
+    padding: 5px 12px 10px;
+  }
+  body.kicking #performance {
+    top: 86px;
+    left: 14px;
+    bottom: auto;
+  }
+  body.kicking #resources {
+    top: calc(100% + 6px);
+    bottom: auto;
+    max-height: calc(100dvh - 128px);
+  }
+}
+@media (max-height: 590px) and (max-width: 650px) {
+  #kick-controls {
+    bottom: 21px;
+  }
+  #kick-meter {
+    padding: 3px 12px 9px;
+  }
+  #kick-meter > div {
+    margin-top: 1px;
+  }
+  #kick-note {
+    bottom: 77px;
+    font-size: 15px;
+  }
+}

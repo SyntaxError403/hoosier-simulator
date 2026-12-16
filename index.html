@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#121a16" />
+    <link rel="preload" as="image" href="/bloomington.webp" fetchpriority="high" />
+    <link rel="stylesheet" href="/src/cover.css" />
+    <meta name="description" content="Walk through Bloomington, take a golf cart tour, and race, shoot hoops or kick a field goal. Invite friends to explore together." />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Hoosier Simulator" />
+    <meta property="og:description" content="Explore Bloomington with friends, from Kirkwood to the stadiums." />
+    <meta property="og:url" content="https://iu-sim.vercel.app/" />
+    <meta property="og:image" content="https://iu-sim.vercel.app/hoosier-simulator.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Hoosier Simulator. Cyclists, limestone gates, Kirkwood and a game-day crowd in Bloomington." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Hoosier Simulator" />
+    <meta name="twitter:description" content="A free-roaming game set in Bloomington, Indiana." />
+    <meta name="twitter:image" content="https://iu-sim.vercel.app/hoosier-simulator.jpg" />
+    <link rel="icon" href="data:," />
+    <link rel="preload" href="/height.bin" as="fetch" crossorigin />
+    <link rel="preload" href="/surfaces.bin" as="fetch" crossorigin />
+    <link rel="preload" href="/campus.json" as="fetch" crossorigin />
+    <link rel="preload" href="/lighting.dat" as="fetch" crossorigin />
+    <link rel="preload" href="/materials/sky.hdr" as="fetch" crossorigin />
+    <link rel="preload" href="/materials/day.webp" as="image" crossorigin />
+    <title>Hoosier Simulator · Bloomington, Indiana</title>
+  </head>
+  <body>
+    <canvas
+      id="view"
+      tabindex="0"
+      aria-label="Walk through Sample Gates. Use WASD or the arrow keys to walk and drag to look around."
+    ></canvas>
+    <div id="boot">
+      <div>
+        <h1>Hoosier Simulator</h1>
+        <progress aria-label="Loading Bloomington" id="loadProgress" max="100" value="2"></progress>
+        <p role="status"><span id="loading">Opening Bloomington…</span><span id="percent">2%</span></p>
+      </div>
+    </div>
+    <header>
+      <div><b id="place">Sample Gates</b><span id="subtitle">Bloomington, Indiana</span></div>
+      <nav>
+        <button id="map" title="Campus map (M)">Map</button><button id="groupButton" aria-label="World chat" aria-expanded="false" aria-controls="groupPanel" title="World chat (Enter)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.6"/><path d="M2 20v-1a7 6 0 0 1 14 0v1m0-15a3.5 3.5 0 0 1 0 7m2 2q4 1 4 6"/></svg><span id="groupLabel">World</span><span id="groupBadge" hidden></span></button><button id="audio">Sound off</button
+        ><button id="menu">Views &amp; settings</button>
+      </nav>
+    </header>
+    <aside id="groupPanel" hidden aria-labelledby="groupHeading">
+      <button id="closeGroup" aria-label="Close group chat">×</button>
+      <h2 id="groupHeading">World chat</h2>
+      <form id="profile"><input id="nickname" required maxlength="20" placeholder="Your name" aria-label="Your display name" autocomplete="off" /><button id="rename">Rename</button></form>
+      <div id="chatTabs">
+        <button id="worldTab" aria-pressed="true">World</button>
+        <button id="groupTab" aria-pressed="false">Group</button>
+      </div>
+      <div id="groupJoin" hidden>
+        <p id="groupHelp"></p>
+        <button id="joinButton">Create group</button>
+        <button id="startOwn" hidden>Start a new group</button>
+      </div>
+      <div id="groupRoom">
+        <div id="groupStatus" role="status"></div>
+        <div id="groupActions" hidden><button id="copyInvite">Copy invite</button><button id="leaveGroup">Leave group</button></div>
+        <input id="inviteLink" hidden readonly aria-label="Group link"/>
+        <div id="roster"></div>
+        <div id="groupLog" role="log" aria-label="Chat messages"></div>
+        <form id="groupComposer">
+          <input id="draft" aria-label="Message" placeholder="Message the world" maxlength="280" required autocomplete="off" />
+          <button id="sendChat">Send</button>
+        </form>
+        <div id="groupNotice" role="status"></div>
+      </div>
+      <small id="privacy">World chat and your in-game location are public. Names are unverified.</small>
+      <button id="offline">Play solo</button>
+    </aside>
+    <aside id="performance" aria-label="Performance">
+      <button id="meter" aria-controls="resources" aria-expanded="false" title="Resource monitor · Estimated graphics memory">
+        <span id="rate">Starting</span><span id="used"></span><span id="mode">Auto</span>
+      </button>
+      <div id="resources" hidden>
+        <div class="meter-head"><strong>Resource monitor</strong><span id="reason"></span></div>
+        <dl>
+          <dt>Renderer</dt><dd id="backend"></dd>
+          <dt>Graphics estimate</dt><dd id="allocation"></dd>
+          <dt>Of which textures</dt><dd id="mapsUsed"></dd>
+          <dt>JS heap</dt><dd id="heap"></dd>
+          <dt>Map tiles</dt><dd id="resident"></dd>
+          <dt>Draws · triangles</dt><dd id="work"></dd>
+        </dl>
+        <label><input id="economy" type="checkbox" autocomplete="off" /> Keep low power on</label>
+        <small id="powerHint" role="status"></small>
+        <small>Detail adjusts automatically. Memory estimates cover this renderer only.</small>
+      </div>
+    </aside>
+    <dialog id="recovery" aria-labelledby="recoveryTitle">
+      <h2 id="recoveryTitle">Rendering paused</h2>
+      <p id="recoveryMessage"></p>
+      <button id="retry">Restart in low power</button>
+      <button id="home">Start at Sample Gates</button>
+    </dialog>
+    <button id="tourEntry" hidden><svg width="22" height="20" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 3h17M5 3v10m11-10 2 9m-13 0h7l-1-3M4 17H2v-4h12l2-2 5 2 1 4h-2M9 17h6"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="17.5" cy="17" r="2.5"/></svg>Golf cart tour · E</button>
+    <dialog id="tourPicker" aria-labelledby="tourTitle">
+      <button id="tourClose" aria-label="Close tours">×</button>
+      <h2 id="tourTitle">Golf cart tours</h2>
+      <p>Depart from Sample Gates. Drag to look around as your guide drives. Step off anywhere along the way.</p>
+      <div id="tourStops"></div>
+    </dialog>
+    <aside id="tourBar" hidden aria-label="Golf cart tour">
+      <span id="tourDistance"></span><strong id="tourDestination"></strong>
+      <progress id="tourProgress" max="1" value="0"></progress>
+      <div><button id="tourPlay">Pause</button><button id="tourPace" title="Tour speed">1×</button><button id="tourLook">Face front</button><button id="tourExit">Step off</button><button id="tourArrive">Arrive</button></div>
+    </aside>
+    <button id="kickEntry" hidden>Kick field goals · F</button>
+    <button id="portal" hidden></button>
+    <div id="hint">W A S D to walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; M for map</div>
+    <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+      >© OpenStreetMap contributors</a
+    >
+    <div id="pad" aria-hidden="true"><i></i></div>
+    <dialog id="settings">
+      <button id="close" aria-label="Close">×</button>
+      <h2>Bloomington</h2>
+      <label class="daylight-control">Sunlight<select id="dayTime" autocomplete="off">
+        <option value="morning">Morning · 10 am</option>
+        <option value="afternoon" selected>Sunny afternoon · 3:57 pm</option>
+        <option value="evening">Warm evening · 6 pm</option>
+      </select></label>
+      <button id="detailRestart" hidden>Restart with full-size textures</button>
+      <p>Choose a starting view</p>
+      <section>
+        <button data-shot="1">1 &nbsp; West curb</button><button data-shot="2">2 &nbsp; Plaza</button
+        ><button data-shot="3">3 &nbsp; North pier</button><button data-shot="4">4 &nbsp; Back to town</button
+        ><button data-shot="5">5 &nbsp; IU Innovates</button><button data-shot="6">6 &nbsp; Kirkwood</button
+        ><button data-shot="7">7 &nbsp; Stadium</button><button data-shot="8">8 &nbsp; Field goals</button>
+        <button data-shot="67">T &nbsp; Tailgate</button><button data-shot="13">L &nbsp; Little 500 race</button>
+        <button data-shot="9">9 &nbsp; Assembly Hall</button><button data-shot="10">0 &nbsp; Spring sky</button>
+        <button data-shot="11">P &nbsp; Dunnkirk Square</button><button data-shot="12">Pub terrace</button>
+        <button data-shot="69">IU Auditorium</button><button data-shot="23">Showalter Fountain</button>
+        <button data-place="BL177">Jacobs · Musical Arts</button><button data-place="BL181">Simon Music Center</button>
+        <button data-place="BL147">Merrill Hall</button><button data-place="BL155">Lilly Library</button>
+        <button data-place="BL095">Beck Chapel</button><button data-place="BL407">DeVault Alumni Center</button>
+        <button data-shot="68">Art museum</button><button data-shot="14">Dunn’s Woods</button>
+        <button data-shot="15">Pub entrance</button><button data-shot="25">Inside Upstairs</button>
+        <button data-shot="28">Sports bar</button><button data-shot="29">Historic scoreboard</button>
+        <button data-shot="33">Kelley · Hodge Hall</button><button data-shot="34">SPEA · O’Neill</button>
+        <button data-shot="40">Von Lee · Entrance</button><button data-shot="41">Innovates · Floor 2</button>
+        <button data-shot="42">Innovates · Floor 3</button><button data-shot="43">Kirkwood terrace</button>
+        <button data-shot="45">Conference room</button><button data-shot="57">Kitchen passage</button>
+        <button data-shot="58">Von Lee · Lounge</button><button data-shot="60">Elevator hall</button>
+        <button data-shot="50">Kilroy’s</button><button data-shot="51">Indiana Avenue</button>
+        <button data-shot="52">The Gables</button><button data-shot="53">Kirkwood shops</button>
+        <button data-shot="54">North Dunn</button><button data-shot="64">Study break</button>
+        <button data-shot="65">Kirkwood riders</button><button data-shot="66">Old Crescent walk</button>
+      </section>
+      <label id="light-control"
+        >Brightness<input id="exposure" type="range" min="0.6" max="1.6" step="0.05" value="1"
+      /></label>
+      <label class="daylight-control" id="color-control">Sunlit color <input id="grade" type="range" min="0" max="1.4" step="0.05" value="1" style="flex:1" /></label>
+      <label><input type="checkbox" id="motion" /> Reduced motion</label>
+      <label><input type="checkbox" id="native" /> Native resolution when available</label>
+      <label><input type="checkbox" id="gi" checked /> Indirect light · G</label>
+      <button id="compare">See IU3D’s scan</button><button id="full">Fullscreen</button>
+      <p id="stats"></p>
+      <small
+        >Study of Bloomington in spring. Terrain and roof estimates from USGS 3DEP. Layout from Indiana GIO, IU
+        Operations GIS and City of Bloomington Open Data. Surface maps and sky from
+        <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>. Architecture, planting
+        and light are approximate. <a href="/campus.json" download>Map data</a> ©
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+          >OpenStreetMap contributors</a
+        >
+        (ODbL).</small
+      >
+    </dialog>
+    <dialog id="scan">
+      <button aria-label="Return to walk" id="return">Return to walk</button
+      ><a href="https://superspl.at/scene/0dd9c07a" target="_blank" rel="noopener">IU3D on SuperSplat ↗</a>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

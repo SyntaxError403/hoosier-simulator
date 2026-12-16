@@ -1,0 +1,41 @@
+body:not(.in-red-lot) #cornhole,
+.in-red-lot #hint {
+  display: none;
+}
+#cornhole {
+  position: fixed;
+  right: 24px;
+  bottom: 32px;
+  color: white;
+  background: #841a2bef;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  min-width: 226px;
+  text-align: left;
+}
+#cornhole .charge {
+  display: block;
+  margin-top: 6px;
+  height: 6px;
+  background: linear-gradient(to right, #4f1320 57%, #efbb58 57% 77%, #4f1320 77%);
+  border-radius: 3px;
+  overflow: hidden;
+}
+#cornhole i {
+  display: block;
+  height: 100%;
+  background: #fffae8;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+@media (max-width: 650px) {
+  #cornhole {
+    font-size: 12px;
+    min-width: 186px;
+    right: 12px;
+    bottom: 45px;
+  }
+}

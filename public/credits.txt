@@ -1,0 +1,37 @@
+Hoosier Simulator | Bloomington, Indiana
+
+Cover illustrations created with OpenAI's built-in image generator.
+Fraunces by Undercase Type under the SIL Open Font License. See fraunces-LICENSE.txt.
+
+Map features © OpenStreetMap contributors, available under the Open Database License 1.0
+https://www.openstreetmap.org/copyright
+Derived map database provided alongside this notice in campus.json.
+The coordinates are local metres east and south from EPSG 26916 (540896,4335365).
+
+Elevation from USGS 3DEP. Layout and field references from Indiana GIO, Indiana Current Imagery (CC0).
+Surface textures and environment from Poly Haven (CC0) | https://polyhaven.com/license
+asphalt_02, brick_floor_02, concrete_floor_02, concrete_pavement_02, herringbone_pavement, jolcham_oak_bark_01, leafy_grass,
+gravel_ground_01, plaster_grey_04, white_sandstone_blocks_02, red_bricks_04,
+kloofendal_48d_partly_cloudy_puresky
+
+Rigged characters from Tevy (CC0) | https://tevy.dev/models/
+Hiker, Casual Walker, Cyclist. Repacked and adapted for the simulation.
+Vehicles from Mint (CC0) | https://mint.gg/free-3d-models/
+Silver Sedan Car, Blue Crossover SUV, White SUV, Red Sedan Car.
+The CC0 dedication is available at https://creativecommons.org/publicdomain/zero/1.0/
+Three.js under the MIT license, reproduced in three-LICENSE.txt.
+
+Optional comparison link and embed by IU3D, https://superspl.at/scene/0dd9c07a
+The scan remains hosted at SuperSplat.
+This unofficial project is an approximate study. No affiliation or endorsement is implied.
+
+Campus footprint polygons, building names and story counts, parking, walks, curbs, steps, stripes and pavement
+Indiana University Operations GIS, Bloomington Basemap
+https://opsgis.eas.iu.edu/server/rest/services/IUBloomington/Basemap_IUB/MapServer
+City of Bloomington Open Data, Public Domain Dedication and License
+Building Areas https://data.bloomington.in.gov/Maps/Building-Areas/4ez4-mguv
+Edge of Pavement https://data.bloomington.in.gov/Transportation/Edge-of-Pavement/4npn-ujt9
+Sidewalk Inventory https://data.bloomington.in.gov/Public-Works/Sidewalk-Inventory/59er-4n3f
+Historical roof estimates use USGS 3DEP LiDAR, IN_Statewide_Opt2_B4_2017.
+Derived public-space geometry is provided in surfaces.bin alongside campus.json.
+Entries, signs, rear elevations, crowd numbers and simulated events are illustrative.

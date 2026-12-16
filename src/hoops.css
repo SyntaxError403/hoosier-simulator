@@ -1,0 +1,269 @@
+body.in-hoops #hint,
+#hoops[hidden],
+#hoops [hidden] {
+  display: none !important;
+}
+#hoops {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  color: #fffbf1;
+  --glass: rgba(27, 20, 20, 0.89);
+  --mint: #74edac;
+  --red: #94142b;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+#hoops button {
+  pointer-events: auto;
+  touch-action: none;
+  font-size: inherit;
+  font-weight: 600;
+  color: inherit;
+  background: var(--glass);
+}
+#hoops kbd {
+  line-height: 1.5;
+  font-size: 11px;
+  display: inline-block;
+  font-family: inherit;
+  border: 1px solid #fffbf16b;
+  border-radius: 4px;
+  padding: 0 5px;
+  margin-left: 5px;
+}
+#hoops-play,
+#hoops-score,
+#hoops-controls,
+#hoops-message {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+}
+#hoops-play,
+#hoops-controls {
+  bottom: 30px;
+}
+#hoops-play {
+  padding: 11px 19px;
+}
+#hoops-score,
+#hoops-controls,
+#hoops-meter > div {
+  display: flex;
+  align-items: center;
+}
+#hoops-score,
+#hoops-meter,
+#hoops-message {
+  background: var(--glass);
+  border: 1px solid #fff3;
+  border-radius: 9px;
+  backdrop-filter: blur(10px);
+}
+#hoops-score {
+  top: 24px;
+  overflow: hidden;
+  font-size: 13px;
+}
+#hoops-points {
+  background: var(--red);
+  font-size: 14px;
+  padding: 10px 14px;
+}
+#hoops-score span {
+  padding: 0 12px;
+}
+#hoops-streak {
+  border-left: 1px solid #fff5;
+}
+#hoops-score button {
+  border: 0;
+  font:
+    22px/1 Arial,
+    sans-serif;
+  padding: 8px;
+  width: 36px;
+  background: transparent;
+  backdrop-filter: none;
+}
+#hoops-controls {
+  gap: 8px;
+}
+#hoops-controls button {
+  padding: 12px 14px;
+}
+#hoops-meter {
+  padding: 9px 14px 13px;
+  width: 260px;
+  font-size: 13px;
+}
+#hoops-meter > div {
+  justify-content: space-between;
+}
+#hoops-range {
+  font-size: 11px;
+  color: #e2ded6;
+}
+#hoops-track {
+  position: relative;
+  background: #ffffff3b;
+  height: 7px;
+  border-radius: 4px;
+  margin-top: 7px;
+}
+#hoops-track i {
+  display: block;
+  position: absolute;
+  height: 100%;
+  left: 0;
+}
+#hoops-fill {
+  background: #f9ca76;
+  border-radius: 4px;
+}
+#hoops-zone {
+  background: var(--mint);
+}
+#hoops-track #hoops-mark {
+  background: white;
+  transform: translateX(-50%);
+  box-shadow: 0 0 3px #000;
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+}
+#hoops-shoot {
+  background: var(--red) !important;
+  width: 163px;
+}
+#hoops button:hover,
+#hoops button:focus-visible {
+  background: #453433;
+}
+#hoops-shoot:hover {
+  filter: brightness(1.2);
+}
+#hoops-shoot.green {
+  color: #06291b;
+  background: var(--mint) !important;
+}
+#hoops-reticle {
+  width: 13px;
+  height: 13px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow:
+    0 0 4px #000c,
+    inset 0 0 4px #0007;
+}
+#hoops-reticle.lined-up {
+  border-color: var(--mint);
+}
+#hoops-message {
+  top: 64%;
+  font-size: 16px;
+  padding: 7px 16px;
+}
+#hoops-message.basket {
+  color: var(--mint);
+}
+@media (max-width: 1020px) {
+  #hoops-score {
+    top: 92px;
+  }
+  body.shooting-hoops #portal {
+    bottom: auto;
+    top: 83px;
+    right: 16px;
+  }
+}
+@media (pointer: coarse), (max-width: 730px) {
+  #hoops kbd {
+    display: none;
+  }
+  #hoops-play {
+    bottom: 162px;
+  }
+  #hoops-controls {
+    display: contents;
+  }
+  #hoops-meter {
+    position: absolute;
+    bottom: 157px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 88vw;
+  }
+  #hoops-controls button {
+    position: absolute;
+    right: 18px;
+    font-size: 13px;
+    width: 126px;
+  }
+  #hoops-line {
+    bottom: 96px;
+  }
+  #hoops-shoot {
+    bottom: 32px;
+  }
+  body.shooting-hoops #portal {
+    top: auto;
+    bottom: 32px;
+    right: 50%;
+    transform: translateX(50%);
+  }
+}
+@media (max-width: 730px) {
+  #hoops-score {
+    top: 85px;
+  }
+  #hoops-score,
+  #hoops-points {
+    font-size: 12px;
+  }
+  #hoops-score span {
+    padding: 0 8px;
+  }
+  #hoops-score button {
+    width: 33px;
+  }
+  body.shooting-hoops #portal {
+    top: 136px;
+    right: 12px;
+    bottom: auto;
+    transform: none;
+    font-size: 12px;
+  }
+}
+@media (max-height: 540px) {
+  #hoops-play {
+    bottom: 30px;
+  }
+  #hoops-score {
+    top: 69px;
+  }
+  #hoops-message {
+    top: 57%;
+  }
+  #hoops-meter {
+    bottom: 30px;
+    width: 224px;
+  }
+  body.shooting-hoops #portal {
+    top: auto;
+    bottom: 145px;
+    right: 16px;
+    transform: none;
+    font-size: 11px;
+  }
+}

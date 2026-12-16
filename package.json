@@ -1,0 +1,40 @@
+{
+  "name": "hoosier-simulator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "check": "tsc --noEmit",
+    "test:walk": "node tests/walk.mjs auto && node tests/walk.mjs gl && node tests/walk.mjs mobile",
+    "test:campus": "node tests/campus.mjs auto && node tests/campus.mjs gl",
+    "replay": "node tests/replay.mjs",
+    "test:sports": "node tests/hall.mjs auto && node tests/gameday.mjs auto && node tests/hall.mjs gl && node tests/gameday.mjs gl",
+    "test:sky": "node tests/daylight.mjs auto && node tests/daylight.mjs gl",
+    "test:vision": "node tests/vision.mjs auto && node tests/vision.mjs gl",
+    "test": "npm run check && node tests/coverage.mjs && node tests/light.mjs && node tests/crowd.mjs && node tests/gait.mjs && node tests/activities.mjs && node tests/stream.mjs && node tests/resources.mjs && node tests/districts.mjs && node tests/hoops.mjs && node tests/gis.mjs && node tests/sprint.mjs && node tests/kicks.mjs",
+    "test:life": "node tests/street-view.mjs auto && node tests/street-view.mjs gl",
+    "test:resources": "node tests/resource-view.mjs",
+    "test:places": "node tests/stairs.mjs auto && node tests/places.mjs auto && node tests/landmarks.mjs auto && node tests/race-view.mjs auto && node tests/stairs.mjs gl && node tests/places.mjs gl && node tests/landmarks.mjs gl && node tests/race-view.mjs gl",
+    "test:innovates": "node tests/innovates.mjs auto && node tests/innovates.mjs gl",
+    "test:game-day": "node tests/game-day.mjs auto && node tests/game-day.mjs gl",
+    "pretest": "node -e \"require('node:fs').mkdirSync('reports',{recursive:true})\"",
+    "test:online": "node tests/group.mjs",
+    "test:tour": "node tests/tour.mjs",
+    "test:alumni": "node tests/alumni.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@supabase/supabase-js": "^2.120.1",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "playwright": "1.66.0",
+    "sharp": "0.35.6",
+    "typescript": "7.0.2",
+    "vite": "8.4.4"
+  }
+}

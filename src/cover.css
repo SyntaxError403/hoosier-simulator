@@ -1,0 +1,108 @@
+@font-face {
+  font-family: Fraunces;
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url('@fontsource-variable/fraunces/files/fraunces-latin-full-normal.woff2') format('woff2');
+}
+#boot:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  color: #fff4db;
+  background: #291811 url('/bloomington.webp') center 46% / cover no-repeat;
+  font:
+    500 clamp(13px, 1.12vw, 17px)/1.4 'Avenir Next',
+    system-ui,
+    sans-serif;
+  text-align: center;
+  padding-bottom: max(5.2dvh, env(safe-area-inset-bottom), 18px);
+}
+#boot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    transparent 54%,
+    rgba(36, 11, 4, 0.19) 65%,
+    rgba(32, 9, 3, 0.77) 90%,
+    rgba(23, 10, 5, 0.94)
+  );
+}
+#boot > div {
+  position: relative;
+  width: 100%;
+  display: grid;
+  justify-items: center;
+}
+#boot h1 {
+  color: inherit;
+  font-family: Fraunces, Georgia, serif;
+  font-weight: 680;
+  font-variation-settings:
+    'opsz' 110,
+    'SOFT' 24;
+  font-size: clamp(35px, min(9.3vw, 12.65dvh), 160px);
+  line-height: 1;
+  margin: 0 0 clamp(15px, 3dvh, 36px);
+  letter-spacing: -0.053em;
+  text-shadow:
+    0 0.036em 0.006em #671c19,
+    0 0.04em 0.25em #20070299;
+}
+#boot progress {
+  appearance: none;
+  border: none;
+  background: #fffcf642;
+  width: min(425px, 77vw);
+  height: 4px;
+  border-radius: 4px;
+  color: #ffeabb;
+  overflow: hidden;
+}
+#boot progress::-webkit-progress-bar {
+  background: transparent;
+}
+#boot progress::-webkit-progress-value {
+  background: #ffeabb;
+  transition: width 0.45s;
+}
+#boot progress::-moz-progress-bar {
+  background: #ffeabb;
+}
+#boot p {
+  display: flex;
+  justify-content: space-between;
+  width: min(425px, 77vw);
+  gap: 12px;
+  color: #fff8e8;
+  margin: 10px 0 0;
+  text-shadow: 0 1px 4px #1f0802;
+}
+#loading {
+  text-align: left;
+}
+#percent {
+  font-variant-numeric: tabular-nums;
+}
+@media (max-aspect-ratio: 4/5) {
+  #boot h1 {
+    font-size: min(17.25vw, 10dvh);
+    width: 92vw;
+  }
+  #boot::before {
+    background: linear-gradient(to bottom, transparent 43%, #2c0e0466 58%, #1d0d07e8 97%);
+  }
+  #boot:not([hidden]) {
+    padding-bottom: max(8dvh, env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #boot progress::-webkit-progress-value {
+    transition: none;
+  }
+}

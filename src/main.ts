@@ -1,0 +1,1261 @@
+import {housing} from './housing'
+import { museum } from './museum'
+import {museumView} from './museumSite'
+import { atPickup,tours } from './tour'
+import { groups } from './group'
+import type { Spot,Member } from './groupNetwork'
+import { arboretum, carillon } from './arboretum'
+import { arboretumView, carillonView, gateX, gateZ, towerX, towerZ } from './arboretumSite'
+import { tenthStreet } from './tenth'
+import { kelley } from './kelley'
+import { oneill } from './oneill'
+import './style.css'
+import { profiles, pixelRatio, safeStart } from './resources'
+import { budget, renderMeter, watchPower } from './resourcePanel'
+import { PlazaAudio } from './audio'
+const sound = new PlazaAudio()
+import * as T from 'three/webgpu'
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
+import { pending, bounce, finish, textureMemory, m } from './builder'
+import { assembly, courtWalkable, inside, cameras, clamp, level, sunPosition, walkable } from './site'
+import { crowdSun } from './crowd'
+import { outdoorColor,vibrance,daylight, aerialPerspective, skyRadiance, sunDirection } from './daylight'
+import { landmarks } from './landmarks'
+import { focusRay, partition, focusGroup } from './focus'
+import { fetchLight, applyLight } from './transfer'
+import { openMap } from './map'
+import { auditoriumView, loadWorld, landing, walkLift, districtName, type MapData } from './world'
+import { streamedWorld } from './districts'
+import { stadium } from './stadium'
+import { football } from './football'
+import { createFieldGoals } from './fieldGoals'
+import { tailgate, tailgateView, atTailgate, tailgateClear } from './tailgate'
+import { southLobby } from './assemblyExterior'
+import { life } from './life'
+import { woodline } from './woodline'
+import { crescent, seat } from './crescent'
+import { readingBenches } from './streetSites'
+import { union } from './union'
+import { wells } from './wells'
+import { fineArts } from './fountain'
+import { historic } from './historic'
+import { trackX, trackY, trackZ, trackAngle, trackView } from './trackSite'
+import { armstrong } from './armstrong'
+import { race } from './race'
+import { sprintUI } from './sprintUI'
+import { track } from './track'
+import { pubX, pubY, pubZ, onDeck, stairHeight, deckHeight } from './pubSite'
+import { pub } from './pub'
+import type { createHoops } from './hoops'
+import { vonView, doorX, doorZ, threshold } from './vonlee'
+import { firstOfficeView, officeViews, secondFloorViews, second, third, stepInside } from './innovatesWalk'
+// Interior views carry their elevation in the optional fifth camera coordinate.
+const fromDoor = ([a, b, h, p, y]: number[]) => [doorX + a, doorZ + b, h, p, y]
+cameras.push(
+  vonView,
+  [-168.5, 7.7, 79, 4],
+  [76, -1440, 0, 9],
+  [76, -1540, 0, 2],
+  [assembly[0] + 8.05, assembly[1] - 6.3, 199, 13.5],
+  [-28, 0, 242.103, 35],
+  [-166.9, -6.9, 180, 7],
+  [pubX - 12.86, pubZ + 5.74, 250, 9],
+  trackView(27, 35, 231, 6),
+  [35.2, -1.13, 82, 2],
+  [pubX - 13.15, pubZ - 1.78, 180, 3],
+  [pubX - 12.86, pubZ + 5.74, 341.86, -6],
+  [-684, -19.8, 33, 15],
+  [184.5, 11.8, 84, 8],
+  [65.7, 100.8, 313, 11],
+  [83.6, -153.3, 43, -2],
+  [206.84, -196.7, 180, 20.5],
+  [840, -424.5, 8, 18],
+  [642, -216.34, 90, 6],
+  [144.4, -29.3, 297, 10],
+  [pubX - 7.31, pubZ + 7.18, 94, 0],
+  [pubX - 2.82, pubZ + 9.83, 178, 2],
+  [pubX - 7.34, pubZ + 1.897, 187, 12],
+  [pubX - 25.67, pubZ + 6.45, 219, 13],
+  [pubX - 25.54, pubZ + 14.07, 270, 17],
+  [pubX - 23.66, pubZ + 14.55, 168, 0],
+  [pubX - 19.26, pubZ + 14.34, 174, -7],
+  [pubX - 21.82, pubZ + 16.8, 101, -5],
+  [644.5, -557.4, 38, 13],
+  [773.75, -559.85, 0, 12.4],
+  [653.8, -606, 8, 9],
+  [692.6, -561.8, 13, 14],
+  trackView(6, 32, 17, -21),
+  arboretumView,
+  carillonView,
+  ...officeViews.map(fromDoor),
+  [doorX, -7.87, 0, 9],
+  [-125, -4, 182, 9],
+  [-26, 56.3, 316, 10],
+  [-24, 63.8, 270, 9],
+  [-86.9, -7.6, 164, 4],
+  [-140.9, -21.7, 270, 8],
+  [-141.1, -36.8, 289, 8],
+  [-56, -6.06, 0, 2],
+  ...secondFloorViews.map(fromDoor),
+  [-11.54, -1.38, 44, -11.6],
+  [-54.93, -3.34, 86, 5],
+  [19.42, -2.13, 93, -10],
+  tailgateView,
+  museumView,
+  auditoriumView,
+)
+
+const get = <U extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as U
+const canvas = get<HTMLCanvasElement>('view'),
+  settings = get<HTMLDialogElement>('settings'),
+  scan = get<HTMLDialogElement>('scan')
+const params = new URLSearchParams(location.search)
+function loading(amount:number,message:string){
+  get<HTMLProgressElement>('loadProgress').value=amount
+  get('loading').textContent=message
+  get('percent').textContent=amount+'%'
+}
+let stopped = false,
+  lastView = 2
+const dayTime = get<HTMLSelectElement>('dayTime')
+dayTime.value = params.get('time') || 'afternoon'
+if (!dayTime.value) dayTime.value = 'afternoon'
+const bounceScale = () => (dayTime.value === 'afternoon' ? 1 : 0.65)
+const scene = new T.Scene(),
+  camera = new T.PerspectiveCamera(64, 1, 0.06, 376)
+const focus = focusRay(scene)
+let atmosphere: ReturnType<typeof daylight>
+let baked = false
+let renderer: T.WebGPURenderer
+let homes:ReturnType<typeof housing>
+let data: MapData, stream: ReturnType<typeof streamedWorld>
+let upstairs = false
+let hallDoor: ReturnType<typeof pub>['hall'] | undefined
+let lemonsTick: ((dt: number, camera: T.PerspectiveCamera, upper: boolean) => void) | undefined
+let hoops: ReturnType<typeof createHoops> | undefined
+type Office = ReturnType<typeof import('./innovates').buildInnovates>
+let office: Office | undefined, loadingOffice: Promise<void> | undefined
+let officeY: number | undefined
+const shell = new T.Group()
+function atOffice() {
+  return (
+    Math.hypot(x - doorX, z - doorZ) < 3.7 ||
+    (x > -94 && x < -72 && Math.abs(z) < 10 && Math.cos(heading) > 0.25)
+  )
+}
+function switchOffice(height?: number) {
+  officeY = height
+  const inside = height !== undefined
+  if (office) watchBuffers(office.room, inside)
+  if (shell.visible !== (height === undefined)) shadowDirty = true
+  shell.visible = !inside
+  if (inside && !office && !loadingOffice) {
+    get('boot').hidden = false
+    loading(35,'Opening the Von Lee building…')
+    loadingOffice = import('./innovates')
+      .then(({ buildInnovates }) => {
+        office = buildInnovates(scene)
+        office.room.visible = officeY !== undefined
+        shadowDirty = true
+      })
+      .catch((e) => {
+        console.error(e)
+        shot(49)
+        get('hint').textContent = 'Unable to open Von Lee. Press E to retry.'
+        get('hint').style.opacity = '1'
+      })
+      .finally(() => {
+        loadingOffice = undefined
+        if (ready && !loadingHall) get('boot').hidden = true
+      })
+  }
+}
+function nearPub() {
+  return x < pubX - 1 && x > pubX - 32.5 && z >= -10.1 && z < pubZ + 23.4
+}
+let hallFans: ReturnType<typeof football> | undefined
+let hall: T.Scene | undefined,
+  loadingHall = false,
+  inHall = false
+let hallFootprint: number[][] = []
+function atArenaEntrance() {
+  return Math.hypot(x - 367, z + 1533) < 34
+}
+async function loadHall() {
+  if (hall || loadingHall) return
+  loadingHall = true
+  get('boot').hidden = false
+  loading(ready?25:95,'Lighting the court…')
+  try {
+    const [{ basketballHall }, { createHoops }] = await Promise.all([import('./court'), import('./hoops')])
+    const arena = basketballHall(renderer)
+    hall = arena.room
+    hallFans = arena.crowd
+    hoops = createHoops(hall, camera, () => {
+      reset()
+      inspection(assembly[0], assembly[1] - 8.53, 0, 15)
+      camera.updateMatrixWorld()
+    })
+  } catch (e) {
+    console.error(e)
+    jump(367, -1505, 0, 11)
+    get('hint').textContent = 'Unable to load the court. Press 9 to retry.'
+    get('hint').style.opacity = '1'
+  } finally {
+    loadingHall = false
+    if (ready) get('boot').hidden = true
+  }
+}
+let name = '',
+  lastLocation = 0
+function jump(u: number, v: number, yaw = 0, tilt = 4) {
+  if (stairHeight(u, v) > 0) {
+    u = pubX - 13.12
+    v = pubZ + 10.17
+  }
+  if (inside(u, v, hallFootprint)) {
+    shot(9)
+    return
+  }
+  const p = landing(u, v, data.bounds)
+  inspection(p[0], p[1], yaw, tilt)
+  lastLocation = 0
+}
+const portal = get<HTMLButtonElement>('portal')
+const tourEntry=get<HTMLButtonElement>('tourEntry')
+let tour:ReturnType<typeof tours>|undefined
+let ridersReady: boolean | undefined
+const atTrack = () => Math.hypot(x - trackX, z - trackZ) < 105
+const exposure = get<HTMLInputElement>('exposure')
+let kicks: ReturnType<typeof createFieldGoals> | undefined
+const kickEntry = get<HTMLButtonElement>('kickEntry')
+let inBowl = false
+function locationLabel(t: number) {
+  if (lastLocation && t - lastLocation < 240) return
+  lastLocation = t
+  tourEntry.hidden=!!tour?.active||!atPickup(x,z)
+  const lot = atTailgate(x, z)
+  document.body.classList.toggle('in-red-lot', lot)
+  const shops = x > -97 && x < -58 && Math.abs(z) < 10 && Math.cos(heading) < -0.25
+  const n =
+    officeY !== undefined
+      ? 'IU Innovates'
+      : shops
+        ? 'Kirkwood shops'
+        : upstairs
+          ? x > pubX - 22.65 && x < pubX - 14.7 && z > pubZ + 13.6
+            ? 'The Dunnkirk Library'
+            : x < pubX - 24.8
+              ? 'Upstairs · Sports bar'
+              : 'The Upstairs Pub'
+          : nearPub()
+            ? 'Dunnkirk Square'
+            : inHall
+              ? 'Assembly Hall'
+              : atArenaEntrance()
+                ? 'Assembly Hall plaza'
+                : atTrack()
+                  ? 'Bill Armstrong Stadium'
+                  : lot
+                    ? 'Game day · Red Lot'
+                    : (homes.nearby(x,z)?.name??districtName(x, z))
+  const inside = n === 'Football field'
+  portal.disabled = atTrack() && !ridersReady
+  portal.hidden =
+    !atTrack() &&
+    officeY === undefined &&
+    !atOffice() &&
+    (!nearPub() || (!upstairs && z > pubZ + 2.5)) &&
+    !inHall &&
+    !atArenaEntrance() &&
+    !inside &&
+    Math.hypot(x - 76.45, z + 1457) > 25
+  if (!portal.hidden)
+    portal.textContent = atTrack()
+      ? ridersReady
+        ? 'Race Little 500 · E'
+        : ridersReady === false
+          ? 'Riders unavailable'
+          : 'Loading riders…'
+      : officeY !== undefined
+        ? 'Back to Kirkwood · E'
+        : atOffice()
+          ? 'Enter IU Innovates · E'
+          : upstairs
+            ? hallDoor?.prompt(x, z) || 'Back to Kirkwood · E'
+            : nearPub()
+              ? 'Go upstairs · E'
+              : inHall
+                ? 'Leave Assembly Hall'
+                : atArenaEntrance()
+                  ? 'Enter Assembly Hall'
+                  : inside
+                    ? 'Return to south entrance'
+                    : 'Enter the field'
+  inBowl = inside
+  const entrance = Math.hypot(x - 76.45, z + 1457) <= 25
+  kickEntry.hidden = !inside && !entrance
+  if (!kickEntry.hidden) kickEntry.textContent = inside ? 'Kick field goals · F' : 'Red Lot tailgate · T'
+  if (n === name) {
+    if (officeY !== undefined || n === 'IU Innovates') {
+      const sub = get('subtitle')
+      const description = subtitle(n)
+      if (sub.textContent !== description) sub.textContent = description
+    }
+    return
+  }
+  if (inHall || name === 'Assembly Hall') {
+    camera.fov = camera.aspect < 1 ? 79 : inHall ? 68 : 59
+    camera.updateProjectionMatrix()
+  }
+  name = n
+  get('place').textContent = name
+  get('subtitle').textContent = subtitle(n)
+}
+
+function subtitle(place: string) {
+  const home=homes.nearby(x,z)
+  if(home?.name===place && home.kind==='Landmark')return 'Bloomington, Indiana'
+  if(home?.name===place)return home.kind+' · Bloomington'
+  if (place === 'IU Innovates') {
+    if (officeY === undefined) return '517 E Kirkwood Ave'
+    if (officeY === 0) return 'Von Lee · Entrance'
+    if (officeY === second) return z > doorZ - 4.8 ? 'Von Lee · Kirkwood terrace' : 'Von Lee · Floor 2'
+    if (officeY === third) return 'Von Lee · Floor 3'
+    return 'Von Lee · Stairwell'
+  }
+  if (nearPub() || place === 'Kirkwood shops') return 'East Kirkwood Avenue'
+  if (inHall) return 'Simon Skjodt · Basketball court'
+  if (atArenaEntrance()) return 'Bloomington, Indiana'
+  switch (place) {
+    case 'Game day · Red Lot':
+      return 'Memorial Stadium · East 17th Street'
+    case 'Bill Armstrong Stadium':
+      return 'Little 500 · Race day'
+    case 'IU Auditorium':
+    case 'Showalter Fountain':
+      return 'Fine Arts Plaza'
+    case 'Eskenazi Museum of Art':
+      return 'Indiana Arc · East 7th Street'
+    case 'Cox Arboretum':
+    case 'Hodge Hall · Kelley':
+    case 'O’Neill School · SPEA':
+      return 'East 10th Street'
+    case 'Greetings · North Dunn':
+    case 'Hartzell’s':
+      return 'North Dunn Street'
+    case 'Kilroy’s on Kirkwood':
+      return '502 E Kirkwood Ave'
+    case 'Starbucks · Indiana Ave':
+      return '110 S Indiana Ave'
+    case 'BuffaLouie’s · The Gables':
+      return '114 S Indiana Ave'
+    case 'Metz Bicentennial Carillon':
+      return 'Cox Arboretum'
+    case 'Kirkwood Avenue':
+    case 'Sample Gates':
+    case 'Football field':
+    case 'Memorial Stadium':
+      return 'Bloomington, Indiana'
+    default:
+      return 'Campus map · Approximate'
+  }
+}
+const reduced = get<HTMLInputElement>('motion'),
+  native = get<HTMLInputElement>('native')
+reduced.checked = matchMedia('(prefers-reduced-motion: reduce)').matches
+let x = 0,
+  z = 0,
+  heading = 0,
+  pitch = 0,
+  steps = 0,
+  ready = 0,
+  last = 0,
+  nowFps = 0
+let padX = 0,
+  padY = 0,
+  drag = -1,
+  mx = 0,
+  my = 0
+const times: number[] = [],
+  keys = new Set<string>()
+const sprint = sprintUI(keys)
+let preRace: { x: number; z: number } | undefined
+function footHeight(x: number, z: number) {
+  const y = level(x, z)
+  const climb = stairHeight(x, z)
+  if (climb >= 0) return pubY + climb
+  if (x > 811.7 && x < 897.04 && z > -455.19 && z < -442.99) return y + 0.067
+  if (x > 839.58 && x < 853.79 && z >= -442.99 && z < -440.384) return y + 0.067
+  if (x > 754 && x < 788.9 && z >= -590 && z < -582.2) return Math.max(y, 16.44 - Math.max(0, z + 585.1) * 0.23)
+  if (x >= 754 && x <= 758.7 && z >= -599.5 && z <= -588.2)
+    return Math.max(y, 16.44 + ((-588.2 - z) * 4.04) / 11.3)
+  if (z > -195 && z < -159.1 && Math.abs(x - 206.8) < 2.12)
+    return Math.max(y, -2.49 + clamp((z + 172) / 8.4, 0, 1) * 3.66)
+  if (x > 88 && x < 152 && z > -174 && z < -153) {
+    const a = x < 120 ? 92.31 : 148.115,
+      b = x < 120 ? -161.272 : -165.024,
+      d = Math.abs(z - b)
+    if (Math.abs(a - x) < 1.81 && d < 7.4) {
+      const base = level(a, b) + 0.326,
+        deck =
+          d <= 4.654
+            ? base + 0.016 - 0.0097 * d * d
+            : base - 0.194 + ((level(a, z) + 0.025 - base + 0.194) * (d - 4.654)) / 2.746
+      return Math.max(y, deck)
+    }
+  }
+  if (
+    Math.abs(x - 658.95) < 12 &&
+    Math.abs(z + 216.34) < 14 &&
+    ((x - 658.95) / 10.94) ** 2 + ((z + 216.34) / 13.78) ** 2 < 1
+  )
+    return Math.max(y, level(658.95, -216.34) + 0.12)
+  return y + walkLift(x, z)
+}
+function pose() {
+  const height =
+    officeY !== undefined ? threshold() + officeY : inHall ? 0 : upstairs ? pubY + deckHeight : footHeight(x, z)
+  camera.position.set(x, height + 1.65 + (reduced.checked ? 0 : 0.012 * Math.sin(steps * 8.1)), z)
+  camera.rotation.set(pitch, -heading, 0, 'YXZ')
+}
+function shot(id: number) {
+  tour?.cancel()
+  lastView = cameras[id - 1] ? id : 2
+  if (sprint.game) sprint.close()
+  if (kicks?.active) kicks.close()
+  preRace = undefined
+  hoops?.close()
+  upstairs = id === 12 || id === 16 || (id >= 25 && id <= 32)
+  inHall = id === 9
+  const p = cameras[id - 1] || cameras[1]
+  switchOffice(p[4])
+  if (inHall && ready) void loadHall()
+  x = p[0]
+  z = p[1]
+  heading = (p[2] * Math.PI) / 180
+  pitch = (p[3] * Math.PI) / 180
+  steps = 0
+  lastLocation = 0
+  pose()
+}
+function resize() {
+  if (stopped || !innerWidth || !innerHeight) return
+  // Slow CPU frames can reduce tile work independently of display sharpness.
+  // Preserve crisp edges unless low power or actual memory pressure requires smaller buffers.
+  const cpuLimited=budget.tier===2 && !budget.lowPower && budget.reason==='Slow frames'
+  const ratio = pixelRatio(innerWidth, innerHeight, devicePixelRatio, cpuLimited?1:budget.tier, native.checked)
+  renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
+  camera.aspect = innerWidth / innerHeight
+  camera.fov = camera.aspect < 1 ? 79 : inHall ? 68 : 59
+  camera.updateProjectionMatrix()
+}
+function isWebGPU() {
+  return 'isWebGPUBackend' in renderer.backend && renderer.backend.isWebGPUBackend
+}
+function allocation() {
+  const mem = renderer.info.memory
+  return { graphicsMB: Math.round(mem.total / 1e6), texturesMB: Math.round(mem.texturesSize / 1e6) }
+}
+function meter(sample = false) {
+  const { resident, limit } = stream.stats()
+  const tier = budget.tier,reason=budget.reason
+  const { drawCalls, triangles } = renderer.info.render
+  renderMeter(
+    {
+      backend: isWebGPU() ? 'WebGPU' : 'WebGL 2',
+      fps: nowFps,
+      ...allocation(),
+      width: canvas.width,
+      height: canvas.height,
+      resident,
+      maxTiles: limit,
+      draws: drawCalls,
+      triangles,
+    },
+    sample,
+  )
+  if (tier !== budget.tier || reason !== budget.reason) resize()
+}
+function diagnostics() {
+  const frame = [...times].sort((a, b) => a - b)
+  return {
+    backend: isWebGPU() ? 'WebGPU' : 'WebGL 2',
+    output: renderer.outputColorSpace === 'srgb-linear' ? 'extended HDR requested' : 'SDR',
+    size: [canvas.width, canvas.height],
+    exposure: renderer.toneMappingExposure,
+    time: dayTime.value,
+    sun: sunDirection.value.toArray(),
+    bounce: bounce.value,
+    baked,
+    resources: {
+      ...allocation(),
+      tier: budget.tier,
+      profile: profiles[budget.tier].name,
+      reason: budget.reason,
+      safeStart,
+      released,
+    },
+    ray: focus.stats(),
+    stream: stream.stats(),
+    textureMB: Math.round(textureMemory / 1e6),
+    readyMs: Math.round(ready),
+    fps: nowFps,
+    p95: +(frame[Math.floor(0.95 * frame.length)] || 0).toFixed(2),
+    position: camera.position.toArray(),
+    inHall,
+    upstairs,
+    loadingHall,
+    officeY,
+    speed: keys.has('ShiftLeft') || keys.has('ShiftRight') ? 10 : 6.48,
+    heading,
+    pitch,
+    draws: renderer.info.render.drawCalls,
+    triangles: renderer.info.render.triangles,
+  }
+}
+function reset() {
+  sprint.pause()
+  keys.clear()
+  padX = padY = 0
+  drag = -1
+  get('pad').firstElementChild!.removeAttribute('style')
+}
+function hide() {
+  get('hint').style.opacity = '0'
+}
+let groupFrame:ReturnType<typeof groups>|undefined
+function groupSpot():Spot{
+ const busy=!!(kicks?.active||sprint.game||tour?.active)
+ return {
+   x:+x.toFixed(2),z:+z.toFixed(2),y:+(camera.position.y-1.65).toFixed(1),
+   yaw:+(heading%(2*Math.PI)).toFixed(2),
+   space:busy?'busy':inHall?'hall':officeY!==undefined?'office':upstairs?'pub':'campus',
+   place:tour?.active?'Tour · '+tour.name:busy?(sprint.game?'Little 500 race':'Field goals'):officeY!==undefined?subtitle(name):name
+ }
+}
+function meetPlayer(p:Member){
+ if(p.space==='office'){
+   const floor=p.y-threshold()
+   shot(firstOfficeView+(floor>7.4?2:floor>2.7?1:0))
+ }else if(p.space==='pub'){
+   shot(p.x<pubX-24.8?28:12)
+ }else if(p.space==='hall')shot(9)
+ else if(p.space==='campus'){
+   // Only legal ground landings, with room to see the player ahead.
+   const bearing=p.yaw*180/Math.PI
+   jump(p.x-3*Math.sin(p.yaw),p.z+3*Math.cos(p.yaw),bearing,-3)
+ }
+}
+function events() {
+  groupFrame=groups(groupSpot,meetPlayer,reset,()=>!sprint.game&&!kicks?.active&&!stopped)
+  watchPower(() => {
+    resize()
+    meter()
+  })
+  let sleepTimer = 0
+  document.addEventListener('visibilitychange', () => {
+    reset()
+    last = sampleStart = samples = 0
+    window.clearTimeout(sleepTimer)
+    if (document.hidden)
+      sleepTimer = window.setTimeout(() => {
+        if (!document.hidden || stopped) return
+        stream.clear()
+        shadowDirty = true
+        retireBuffers(true)
+      }, 5000)
+  })
+  kickEntry.onclick = () => {
+    if (!inBowl && !kickEntry.hidden) {
+      reset()
+      shot(67)
+      return
+    }
+    if (!kicks || !inBowl || sprint.game) return
+    reset()
+    hide()
+    kicks.start()
+  }
+  portal.onclick = () => {
+    reset()
+    if (atTrack()) {
+      if (!ridersReady) return
+      preRace = { x, z }
+      hide()
+      sprint.start()
+      return
+    }
+    if (officeY !== undefined) {
+      shot(49)
+      return
+    }
+    if (atOffice()) {
+      shot(firstOfficeView)
+      return
+    }
+    if (upstairs && hallDoor?.toggle(x, z)) {
+      lastLocation = 0
+      return
+    }
+    if (upstairs) jump(pubX - 13.22, pubZ - 2.52, 180, 8)
+    else if (nearPub()) shot(12)
+    else if (inHall) jump(367, -1505, 0, 11)
+    else if (atArenaEntrance()) shot(9)
+    else shot(inBowl ? 7 : 8)
+  }
+  get('map').onclick = () => {
+    reset()
+    hide()
+    openMap({ position: () => [x, z, heading], jump, data, housingPins:homes.pins })
+  }
+  get('audio').onclick = async () => {
+    get('audio').textContent = (await sound.toggle()) ? 'Sound on' : 'Sound off'
+  }
+  window.addEventListener('resize', resize)
+  window.addEventListener('blur', reset)
+  document.addEventListener('keydown', (e) => {
+    if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
+    if(tour?.active){
+      if(!e.repeat&&(e.code==='KeyE'||e.code==='Escape'))tour.stepOff()
+      if(e.code==='ArrowLeft'||e.code==='ArrowRight')keys.add(e.code)
+      return
+    }
+    if (kicks?.active) return kicks.keydown(e)
+    if (sprint.game) return sprint.keydown(e)
+    if (e.code === 'KeyF' && !e.repeat && inBowl) {
+      kickEntry.click()
+      return
+    }
+    if (e.code==='KeyE'&&!e.repeat&&!tourEntry.hidden&&atPickup(x,z)){tourEntry.click();return}
+    if (e.code === 'KeyE' && !e.repeat && !portal.hidden) {
+      portal.click()
+      return
+    }
+    if (e.code === 'KeyG' && !e.repeat) {
+      get<HTMLInputElement>('gi').click()
+      return
+    }
+    if (e.code === 'KeyM' && !e.repeat) {
+      get('map').click()
+      return
+    }
+    if (e.code === 'Escape') {
+      get('menu').click()
+      return
+    }
+    keys.add(e.code)
+    hide()
+    if (e.repeat) return
+    if (e.code === 'KeyL') shot(13)
+    if (e.code === 'KeyT') shot(67)
+    if (e.code === 'KeyP') shot(11)
+    if (/^[0-9]$/.test(e.key)) shot(Number(e.key) || 10)
+  })
+  document.addEventListener('keyup', (e) => keys.delete(e.code))
+  canvas.onpointerdown = (e) => {
+    if (sprint.game || kicks?.active) return
+    drag = e.pointerId
+    mx = e.clientX
+    my = e.clientY
+    canvas.setPointerCapture(drag)
+    hide()
+  }
+  canvas.onpointermove = (e) => {
+    if (e.pointerId !== drag) return
+    const factor = 2.05 / Math.min(innerWidth, innerHeight)
+    if(tour?.active)tour.lookAround((mx-e.clientX)*factor,(e.clientY-my)*factor)
+    else {
+      heading -= (e.clientX - mx) * factor
+      pitch = clamp(pitch + (e.clientY - my) * factor, -1.47, 1.47)
+    }
+    mx = e.clientX
+    my = e.clientY
+  }
+  canvas.onlostpointercapture = () => {
+    drag = -1
+  }
+  const pad = get('pad')
+  const move = (e: PointerEvent) => {
+    const r = pad.getBoundingClientRect()
+    padX = (e.clientX - r.left - r.width / 2) / 36
+    padY = (e.clientY - r.top - r.height / 2) / 36
+    const l = Math.max(1, Math.hypot(padX, padY))
+    padX /= l
+    padY /= l
+    get('pad').querySelector('i')!.style.transform = 'translate(' + padX * 34 + 'px,' + padY * 34 + 'px)'
+  }
+  pad.onpointerdown = (e) => {
+    pad.setPointerCapture(e.pointerId)
+    move(e)
+    hide()
+  }
+  pad.onpointermove = (e) => {
+    if (pad.hasPointerCapture(e.pointerId)) move(e)
+  }
+  pad.onlostpointercapture = () => {
+    padX = padY = 0
+    pad.firstElementChild!.removeAttribute('style')
+  }
+  if (matchMedia('(pointer:coarse)').matches) get('hint').textContent = 'Left thumb to walk · Drag to look'
+  get('menu').onclick = () => {
+    reset()
+    const s = diagnostics()
+    get('stats').textContent =
+      s.backend + ' · ' + s.size.join(' × ') + ' · ' + s.output + ' · ' + s.fps + ' fps'
+    settings.showModal()
+  }
+  get('close').onclick = () => settings.close()
+  document.querySelectorAll<HTMLButtonElement>('[data-place]').forEach((b) => {
+    const site = homes.sites.find(h => h.codes.includes(b.dataset.place!))
+    if (!site) { b.hidden=true; return }
+    b.onclick=()=>{
+      const [u,v,yaw,tilt]=site.view
+      jump(u,v,yaw,tilt)
+      settings.close()
+    }
+  })
+  document.querySelectorAll<HTMLButtonElement>('[data-shot]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        shot(Number(b.dataset.shot))
+        settings.close()
+      }),
+  )
+  if (safeStart) {
+    native.parentElement!.hidden = true
+    get('detailRestart').hidden = false
+    get('detailRestart').onclick = () => {
+      const url = new URL(location.href)
+      url.searchParams.delete('safe')
+      url.searchParams.set('view', String(lastView))
+      location.replace(url)
+    }
+  }
+  native.onchange = resize
+  get<HTMLInputElement>('gi').onchange = (e) => {
+    bounce.value = (e.target as HTMLInputElement).checked ? bounceScale() : 0
+  }
+  if (!document.documentElement.requestFullscreen) get('full').hidden = true
+  get('full').onclick = () => {
+    settings.close()
+    if (document.fullscreenElement) document.exitFullscreen()
+    else document.documentElement.requestFullscreen?.()
+  }
+  get('compare').onclick = () => {
+    settings.close()
+    const frame = document.createElement('iframe')
+    frame.src = 'https://superspl.at/s?id=0dd9c07a'
+    frame.title = 'Sample Gates by IU3D'
+    frame.allowFullscreen = true
+    scan.append(frame)
+    scan.showModal()
+  }
+  get('return').onclick = () => scan.close()
+  scan.onclose = () => scan.querySelector('iframe')?.remove()
+}
+function walk(f: number, r: number, dt: number) {
+  const fast = keys.has('ShiftLeft') || keys.has('ShiftRight')
+  const s = (dt * (fast ? 10 : 6.48)) / Math.max(1, Math.hypot(f, r))
+  const dx = (Math.sin(heading) * f + Math.cos(heading) * r) * s,
+    dz = (-Math.cos(heading) * f + Math.sin(heading) * r) * s
+  const ox = x,
+    oz = z
+  // Take short collision steps even when a frame stalls during a sprint.
+  function allowed(u: number, v: number) {
+    if (officeY !== undefined) {
+      if (!office) return false
+      const next = stepInside(u - doorX, v - doorZ, officeY, office.rooms)
+      if (next === undefined) return false
+      officeY = next
+      return true
+    }
+    if (inHall) return courtWalkable(u, v)
+    const prev = stairHeight(x, z),
+      next = stairHeight(u, v)
+    if (next >= 0) {
+      // Only join the staircase from the landing on our current floor.
+      if (prev < 0 && next !== (upstairs ? deckHeight : 0)) return false
+      upstairs = next === deckHeight
+      return true
+    }
+    if (prev > 0 && prev < deckHeight) return false
+    return upstairs ? (hallDoor?.allowed(u, v) ?? onDeck(u, v)) : tailgateClear(u, v) && walkable(u, v)
+  }
+  const n = Math.ceil(Math.hypot(dx, dz) / 0.105)
+  for (let i = 0; i < n; i++) {
+    if (dx && allowed(x + dx / n, z)) x += dx / n
+    if (dz && allowed(x, z + dz / n)) z += dz / n
+  }
+  const d = Math.hypot(x - ox, z - oz)
+  const gaitDistance = d / (fast ? 4.5 : 4)
+  steps += gaitDistance
+  sound.move(x, z, heading, gaitDistance, inHall)
+}
+const inspection = (east: number, south: number, angle: number, tilt: number) => {
+  tour?.cancel()
+  const indoor = inHall && courtWalkable(east, south)
+  if (!indoor && !walkable(east, south)) return false
+  switchOffice()
+  upstairs = false
+  inHall = indoor
+  if (!indoor) lastView = 2
+  x = east
+  z = south
+  heading = (angle * Math.PI) / 180
+  pitch = (tilt * Math.PI) / 180
+  steps = 0
+  pose()
+  return true
+}
+let tick: ReturnType<typeof life> | undefined
+let shadowDirty = false
+let updateLighting = () => {}
+let updateStadium = () => {}
+let updatePlaces = (_dt: number) => {}
+let spectators: ReturnType<typeof football> | undefined
+// Only discard uploads owned by a single landmark. Keep CPU data for
+// raycasts and re-entry. Shared tree meshes, actors and maps stay intact.
+const inactive = new Map<T.Object3D, number>()
+let released = 0
+function watchBuffers(root: T.Object3D, visible: boolean) {
+  if (visible) inactive.delete(root)
+  else if (root.visible && root.children.length) inactive.set(root, performance.now())
+  root.visible = visible
+}
+function retireBuffers(force = false) {
+  const now = performance.now()
+  for (const [root, at] of inactive) {
+    if (!force && now - at < (budget.tier ? 1000 : 4500)) continue
+    inactive.delete(root)
+    if (root.visible) continue
+    root.traverse((obj) => {
+      if (obj instanceof T.Mesh && obj.geometry.attributes.indirect) obj.geometry.dispose()
+    })
+    released++
+  }
+}
+function recover(message: string) {
+  if (stopped) return
+  stopped = true
+  reset()
+  get('boot').hidden = true
+  get('recoveryMessage').textContent = message
+  const dialog = get<HTMLDialogElement>('recovery')
+  dialog.oncancel = (e) => e.preventDefault()
+  function restart(view: number) {
+    const url = new URL(location.href)
+    url.searchParams.set('view', String(view))
+    url.searchParams.set('safe', '1')
+    url.searchParams.set('gpu', 'gl')
+    url.searchParams.delete('hdr')
+    location.replace(url)
+  }
+  get('retry').onclick = () => restart(lastView)
+  get('home').onclick = () => restart(2)
+  dialog.showModal()
+}
+let samples = 0,
+  sampleStart = 0
+function draw(t: number) {
+  if (stopped) return
+  if (document.hidden || document.querySelector('dialog[open]')) {
+    last = sampleStart = samples = 0
+  } else if (!last || t - last >= 1000 / profiles[budget.tier].fps - 1) {
+    try {
+      frame(t)
+      if (!sampleStart) sampleStart = t
+      else samples++
+      if (t - sampleStart >= 1000) {
+        nowFps = Math.round((samples * 1000) / (t - sampleStart))
+        sampleStart = t
+        samples = 0
+        retireBuffers()
+        meter(true)
+      }
+    } catch (error) {
+      console.error(error)
+      recover('The scene stopped drawing. Restart with fewer map tiles and a smaller image.')
+      return
+    }
+  }
+  requestAnimationFrame(draw)
+}
+function frame(t: number) {
+  const dt = clamp((t - last) * 0.001, 0, 0.08)
+  if (last > 0 && t > last) {
+    times.push(t - last)
+    if (times.length > 240) times.shift()
+  }
+  last = t
+  const rider = sprint.update(dt, camera)
+  const ride=tour?.update(dt,camera,Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))
+  if(ride){
+    x=ride.x;z=ride.z;heading=ride.heading;pitch=ride.pitch
+  }else if (kicks?.active) kicks.update(dt, camera)
+  else if (rider) {
+    x = rider.x
+    z = rider.z
+  } else {
+    if (preRace) {
+      x = preRace.x
+      z = preRace.z
+      preRace = undefined
+      lastLocation = 0
+    }
+    const down = (k: string) => Number(keys.has(k))
+    heading += (down('ArrowRight') - down('ArrowLeft')) * dt * 1.6
+    walk(
+      down('KeyW') - down('KeyS') + down('ArrowUp') - down('ArrowDown') - padY,
+      down('KeyD') - down('KeyA') + padX,
+      dt,
+    )
+    pose()
+  }
+  camera.updateMatrixWorld()
+  locationLabel(t)
+  groupFrame?.(dt,(inHall&&hall)||scene,budget.tier===2)
+  lemonsTick?.(dt, camera, upstairs && !inHall)
+  hallDoor?.tick(dt, reduced.checked)
+  hoops?.update(dt, inHall, reduced.checked, get('audio').textContent === 'Sound on')
+  if (inHall) {
+    if (stream.stats().resident) {
+      stream.clear()
+      shadowDirty = true
+    }
+    if (hall) {
+      hallFans?.(reduced.checked ? 0 : dt, camera)
+      renderer.toneMappingExposure = Number(exposure.value)
+      renderer.render(hall, camera)
+    }
+    return
+  }
+  updatePlaces(reduced.checked ? 0 : dt)
+  updateStadium()
+  if (spectators && Math.hypot(x - 76, z + 1593) < 376) spectators(reduced.checked ? 0 : dt, camera)
+  atmosphere.position.copy(camera.position)
+  if (stream(camera, focus(camera, t), budget.tier, officeY !== undefined)) shadowDirty = true
+  renderer.toneMappingExposure = Number(exposure.value) * (inBowl ? 0.86 : 1.035)
+  updateLighting()
+  tick?.(reduced.checked ? 0 : dt, camera, budget.tier, officeY !== undefined)
+  renderer.render(scene, camera)
+}
+async function init() {
+  loading(7,'Setting up the view…')
+  const sky = new HDRLoader().loadAsync('/materials/sky.hdr')
+  const maps = Promise.all([sky, new T.TextureLoader().loadAsync('/materials/day.webp'), ...pending])
+  const world = Promise.all([loadWorld(), fetchLight()])
+
+  const gl = params.get('gpu') === 'gl'
+  const hdr = !safeStart && !gl && matchMedia('(dynamic-range: high)').matches && params.get('hdr') === '1'
+  renderer = new T.WebGPURenderer({
+    canvas,
+    antialias: !safeStart,
+    forceWebGL: gl,
+    alpha: false,
+    ...(hdr ? { outputType: T.HalfFloatType } : {}),
+  })
+  renderer.onDeviceLost = ({ api }) =>
+    recover(api + ' lost its graphics connection. Restart in low power to reopen your last starting view.')
+  const previousError = renderer.onError.bind(renderer)
+  renderer.onError = (error) => {
+    const info = error as unknown as { type?: string; message?: string }
+    if (/out.?of.?memory/i.test((info.type ?? '') + (info.message ?? String(error)))) {
+      recover('The renderer ran out of graphics memory. Restart in low power to use smaller buffers.')
+    } else previousError(error)
+  }
+  await renderer.init()
+  const useHDR = hdr && isWebGPU()
+  renderer.outputColorSpace = useHDR ? T.LinearSRGBColorSpace : T.SRGBColorSpace
+  renderer.toneMapping = useHDR ? T.NoToneMapping : outdoorColor(renderer)
+  const grade=get<HTMLInputElement>('grade')
+  if(useHDR)get('color-control').style.display='none'
+  const changeGrade=()=>{vibrance.value=Number(grade.value)}
+  grade.oninput=changeGrade
+  changeGrade()
+  renderer.toneMappingExposure = 1.12
+  resize()
+  renderer.shadowMap.enabled = true
+  renderer.shadowMap.type = T.PCFShadowMap
+  const sun = new T.DirectionalLight(0xfff2df, 5.2)
+  sun.position.fromArray(sunPosition)
+  sun.castShadow = true
+  Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 44, bottom: -43, near: 0.5, far: 143 })
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.mapSize.setScalar(safeStart ? 1024 : budget.tier ? 2048 : 3072)
+  sun.shadow.bias = -0.00019
+  sun.shadow.normalBias = 0.021
+  sun.shadow.radius = 1.85
+  sun.shadow.intensity = 0.876
+  const skyLight = new T.HemisphereLight()
+  scene.add(sun.target, sun, skyLight)
+  loading(16,'Loading the streets and terrain…')
+  const [loaded, light] = await world
+  data = loaded
+  homes=housing(data)
+  hallFootprint = data.buildings.find((b) => b.name === 'Simon Skjodt Assembly Hall')?.p || []
+  loading(28,'Building Sample Gates…')
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  const exterior = landmarks(scene)
+  baked = applyLight(scene, light)
+  shell.name = 'Von Lee · exterior'
+  shell.add(...exterior)
+  scene.add(shell)
+  for (const mesh of exterior) if (mesh instanceof T.Mesh) focusGroup(mesh, shell)
+  if (!baked) {
+    const gi = get<HTMLInputElement>('gi')
+    gi.checked = false
+    gi.disabled = true
+    bounce.value = 0
+  }
+  partition(scene)
+  type Visit = {
+    x: number
+    z: number
+    root: T.Group
+    setup: (group: T.Group) => void | ReturnType<typeof football>
+    tick?: ReturnType<typeof football>
+    built?: boolean
+    housing?: boolean
+  }
+  const destinations: Visit[] = []
+  const register = (x: number, z: number, setup: Visit['setup']) => {
+    const root = new T.Group()
+    scene.add(root)
+    destinations.push({ x, z, root, setup })
+  }
+  for(const h of homes.sites){
+    const root=new T.Group()
+    root.name=h.name
+    scene.add(root)
+    destinations.push({x:h.view[0],z:h.view[1],root,setup:h.draw,housing:true})
+  }
+  register(-166, 18, (root) => {
+    root.name = 'Dunnkirk Square'
+    root.position.set(pubX, pubY, pubZ)
+    root.rotation.y = Math.PI
+    const result = pub(root)
+    lemonsTick = result.toss
+    hallDoor = result.hall
+    return result.update
+  })
+  for (const zone of [0, -113])
+    register(zone, 0, () => {
+      for (const [bx, bz, yaw] of readingBenches) if (bx < -33 === (zone !== 0)) seat(bx, bz, yaw)
+    })
+  register(120, 0, woodline)
+  register(134, -34, crescent)
+  register(263, -125, union)
+  register(845, -494, wells)
+  register(769, -636, oneill)
+  register(697, -656, (root) => {
+    kelley(root)
+    tenthStreet()
+  })
+  register(gateX, gateZ, arboretum)
+  register(towerX, towerZ, carillon)
+  register(660, -216, fineArts)
+  register(590,-277,museum)
+  register(193, 11, (root) => historic(root, 'well'))
+  register(50, 88, (root) => historic(root, 'observatory'))
+  register(90, -156, (root) => historic(root, 'meadow'))
+  register(-659, -57, (root) => historic(root, 'square'))
+  register(76.45, -1368, (root) =>
+    tailgate(root, () => {
+      shadowDirty = true
+    }),
+  )
+  register(trackX, trackZ, (root) => {
+    root.name = 'Little 500'
+    root.position.set(trackX, trackY, trackZ)
+    root.rotation.y = trackAngle
+    track()
+    const fans = armstrong(root)
+    const riders = race(root, (ok) => {
+      ridersReady = ok
+      lastLocation = 0
+    })
+    return (dt, camera) => {
+      fans(dt, camera, sprint.game)
+      if (camera) riders(sprint.paused ? 0 : dt, camera, sprint.game)
+    }
+  })
+  updatePlaces = (dt) => {
+    let builtHouse=false
+    for (const item of destinations) {
+      const { root } = item
+      const distance = Math.hypot(x - item.x, z - item.z)
+      const range = item.housing ? (budget.tier===2 ? 248:345):item.setup === museum ? 369 : item.setup === woodline ? 244 : 175
+      const indoor = officeY !== undefined && !(officeY === second && z > doorZ - 4.8)
+      const show = distance < (indoor ? 55 : range)
+      if (item.built) watchBuffers(root, show)
+      else root.visible = show
+      if (!root.visible) continue
+      if (!item.built) {
+        if(item.housing){
+          if(builtHouse&&distance>65)continue
+          builtHouse=true
+        }
+        item.tick = item.setup(root) || undefined
+        finish(root)
+        partition(root)
+        item.built = true
+        shadowDirty = true
+      }
+      if (distance < 130) item.tick?.(dt, camera)
+    }
+  }
+  const entrance = new T.Group()
+  let hasEntrance = false
+  scene.add(entrance)
+  const bowl = new T.Group()
+  let built = false
+  scene.add(bowl)
+  updateStadium = () => {
+    watchBuffers(entrance, Math.hypot(x - assembly[0], z - assembly[1]) < 322)
+    if (entrance.visible && !hasEntrance) {
+      southLobby(entrance, hallFootprint)
+      finish(entrance)
+      partition(entrance)
+      hasEntrance = true
+      shadowDirty = true
+    }
+    watchBuffers(bowl, Math.hypot(x - 76, z + 1593) < 376)
+    if (!bowl.visible || built) return
+    stadium()
+    spectators = football(bowl)
+    finish(bowl)
+    partition(bowl)
+    kicks = createFieldGoals(bowl)
+    built = true
+  }
+  const first = params.get('view') === '0' ? 10 : Number(params.get('view')) || 2
+  const startSite=homes.sites.find(h=>h.codes.includes(params.get('place') || ''))
+  if(startSite){
+    const [u,v,yaw,tilt]=startSite.view
+    jump(u,v,yaw,tilt)
+  } else shot(first === 9 ? 2 : first)
+  if (loadingOffice) await loadingOffice
+  updatePlaces(0)
+  stream = streamedWorld(scene)
+  camera.updateMatrixWorld()
+  updateStadium()
+  spectators?.(0, camera)
+  for (let i = 0; i < 4; i++) {
+    loading(40+i*4,'Mapping the neighborhood…')
+    stream(camera, focus(camera, performance.now()), budget.tier, officeY !== undefined)
+    if (!stream.stats().centerPending && stream.stats().visible >= 4) break
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+  }
+  locationLabel(performance.now())
+  loading(56,'Adding limestone, brick and sky…')
+  const [hdrMap, blueSky] = await maps
+  scene.environment = skyRadiance(hdrMap)
+  atmosphere = daylight(blueSky, scene, sun, skyLight)
+  function applyTime() {
+    atmosphere.align(dayTime.value)
+    crowdSun.value.copy(sunDirection.value)
+    bounce.value = get<HTMLInputElement>('gi').checked ? bounceScale() : 0
+    shadowDirty = true
+  }
+  applyTime()
+  atmosphere.position.copy(camera.position)
+  scene.add(atmosphere)
+  scene.fogNode = aerialPerspective()
+  let refreshProbe = () => {}
+  dayTime.onchange = () => {
+    applyTime()
+    refreshProbe()
+    const url = new URL(location.href)
+    url.searchParams.set('time', dayTime.value)
+    history.replaceState(history.state, '', url)
+  }
+  events()
+  loading(70,'Lighting the scene…')
+  await renderer.compileAsync(scene, camera)
+  loading(84,'Drawing the first view…')
+  renderer.render(scene, camera)
+  sun.shadow.autoUpdate = false
+  updateLighting = () => {
+    if (shadowDirty) {
+      sun.shadow.needsUpdate = true
+      shadowDirty = false
+    }
+    // During a kick the camera can move to either end of the field while
+    // the free-roam position stays where the player entered the challenge.
+    const { x: east, z: south } = camera.position
+    if (Math.hypot(sun.target.position.x - east, sun.target.position.z - south) < 19) return
+    sun.target.position.set(east, level(east, south), south)
+    sun.position.fromArray(sunPosition).add(sun.target.position)
+    sun.shadow.needsUpdate = true
+  }
+  updateLighting()
+  if (!safeStart) {
+    const reflection = new T.CubeRenderTarget(256, {
+      type: T.HalfFloatType,
+      generateMipmaps: true,
+      minFilter: T.LinearMipmapLinearFilter,
+    })
+    const probe = new T.CubeCamera(0.25, 170, reflection)
+    probe.position.set(-4, 4.4, -3)
+    refreshProbe = () => {
+      atmosphere.position.copy(probe.position)
+      probe.update(renderer, scene)
+      atmosphere.position.copy(camera.position)
+    }
+    refreshProbe()
+    for (const mat of [m.lamp, m.pane, m.iron]) {
+      mat.envMap = reflection.texture
+      mat.envMapIntensity = 1.02
+      mat.needsUpdate = true
+    }
+  }
+  renderer.render(scene, camera)
+  loading(94,'Bringing the streets to life…')
+  tick = life(scene, footHeight)
+  tour=tours(scene,()=>{reset();hide();lastLocation=0},jump)
+  if (!startSite && first === 9) {
+    shot(9)
+    await loadHall()
+    locationLabel(performance.now())
+    if (inHall && hall) {
+      renderer.toneMappingExposure = 1
+      renderer.render(hall, camera)
+    }
+  }
+  loading(100,'Welcome to Bloomington')
+  await new Promise(resolve=>requestAnimationFrame(resolve))
+  ready = performance.now()
+  get('boot').hidden = true
+  if (params.has('study'))
+    Object.assign(window, {
+      walkStudy: {
+        scene,
+        venue: () => (inHall ? hall : scene),
+        jump,
+        diagnostics,
+        hoops: () => hoops?.snapshot(),
+        sprint,
+        tour,
+        housing:homes.pins,
+        kicks: () => kicks?.snapshot(),
+        shot,
+        walk,
+        pose,
+        inspection,
+        clear: () => {
+          times.length = 0
+        },
+        light: (v: number) => {
+          bounce.value = v
+        },
+      },
+    })
+  meter()
+  requestAnimationFrame(draw)
+  setTimeout(hide, 8500)
+}
+init().catch((e) => {
+  console.error(e)
+  recover('The scene could not start. ' + String(e).slice(0, 160))
+})

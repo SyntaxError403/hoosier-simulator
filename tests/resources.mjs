@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict'
+import { ResourceBudget, pixelRatio } from '../src/resources.ts'
+const b = new ResourceBudget(false)
+const frame = (n, fps, graphicsMB = 330, heapRatio) => {
+  while (n-- > 0) b.sample({ fps, graphicsMB, heapRatio })
+}
+frame(2, 10)
+assert.equal(b.tier, 0)
+frame(1, 50)
+frame(3, 17)
+assert.equal(b.tier, 1)
+frame(3, 17)
+assert.equal(b.tier, 2)
+frame(14, 30)
+assert.equal(b.tier, 2)
+frame(1, 30)
+assert.equal(b.tier, 1)
+frame(15, 56)
+assert.equal(b.tier, 0)
+frame(1, 58, b.softMB + 1)
+assert.equal(b.tier, 1)
+frame(1, 60, b.softMB * 1.4)
+assert.equal(b.tier, 2)
+frame(30, 55)
+assert.equal(b.tier, 0)
+frame(1, 55, 230, 0.89)
+assert.equal(b.tier, 2)
+b.lowPower = true
+frame(90, 60)
+assert.equal(b.tier, 2)
+b.lowPower = false
+frame(15, 47)
+assert.equal(b.tier, 0)
+assert.equal(pixelRatio(3840, 2160, 2, 0, true), 1)
+assert.ok(pixelRatio(3840, 2160, 2, 2, true) < 0.35)
+assert.ok(pixelRatio(7680, 1024, 2, 0, true) <= 4096 / 7680)
+console.log('Adaptive rendering passed budget, fallback, recovery and native resolution checks.')

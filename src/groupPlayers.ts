@@ -1,0 +1,113 @@
+import * as T from 'three/webgpu'
+import { studentRig, contactTexture, silhouette } from './life'
+import { gait } from './gait'
+import type { Member, Spot } from './groupNetwork'
+
+function avatar(index: number) {
+  const actor = new T.Group()
+  actor.name = 'Group visitor'
+  const canvas = document.createElement('canvas')
+  canvas.width = 512
+  canvas.height = 104
+  const ctx = canvas.getContext('2d')!,
+    map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  const tag = new T.Sprite(
+    new T.SpriteMaterial({ map, depthWrite: false, transparent: true, toneMapped: false }),
+  )
+  tag.position.y = 2.13
+  const patch = new T.Mesh(
+    new T.PlaneGeometry(1, 1.25).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ map: contactTexture(), depthWrite: false, transparent: true, opacity: 0.72 }),
+  )
+  patch.position.y = 0.025
+  actor.add(tag, patch)
+  let pose: ReturnType<typeof gait> | undefined, shadow: ReturnType<typeof silhouette> | undefined
+  void studentRig(index + 1)
+    .then(({ model, clip }) => {
+      // Bind the skeleton at the origin even if the network position arrived first.
+      const saved = actor.position.clone(),
+        rotation = actor.rotation.y
+      actor.position.set(0, 0, 0)
+      actor.rotation.y = 0
+      actor.add(model)
+      pose = gait(model, clip, index + 1, () => actor.position.y)
+      pose(0, 0, 0, 0)
+      actor.position.copy(saved)
+      actor.rotation.y = rotation
+      shadow = silhouette(actor, model, false, false, 0.72)
+    })
+    .catch(() => {
+      console.warn('Could not load visitor model')
+    })
+  const goal = new T.Vector3()
+  let identity = '',
+    display = ''
+  return {
+    actor,
+    get id() {
+      return identity
+    },
+    hide() {
+      identity = ''
+      actor.removeFromParent()
+    },
+    update(dt: number, p: Member, space: T.Scene, d: number) {
+      goal.set(p.x, p.y, p.z)
+      const first = p.id !== identity || actor.parent !== space || actor.position.distanceToSquared(goal) > 49
+      if (actor.parent !== space) space.add(actor)
+      if (identity !== p.id || display !== p.name) {
+        display = p.name
+        identity = p.id
+        ctx.clearRect(0, 0, 512, 104)
+        ctx.font = '600 44px system-ui'
+        const w = Math.min(506, ctx.measureText(p.name).width + 74)
+        ctx.fillStyle = '#25191cef'
+        ctx.beginPath()
+        ctx.roundRect(256 - w / 2, 10, w, 84, 28)
+        ctx.fill()
+        ctx.fillStyle = '#fa4351'
+        ctx.beginPath()
+        ctx.arc(256 - w / 2 + 24, 52, 9, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.fillStyle = 'white'
+        ctx.textAlign = 'center'
+        ctx.fillText(p.name, 268, 67, w - 64)
+        map.needsUpdate = true
+      }
+      const k = first ? 1 : 1 - Math.exp(-dt * 10)
+      const delta = Math.PI - p.yaw - actor.rotation.y
+      const angle = Math.atan2(Math.sin(delta), Math.cos(delta)) * k
+      const travel = first ? 0 : Math.min(dt * 1.95, k * actor.position.distanceTo(goal))
+      actor.position.lerp(goal, k)
+      actor.rotation.y += angle
+      const scale = T.MathUtils.clamp(d * 0.22, 1, 6)
+      tag.scale.set(scale, 0.203 * scale, 1)
+      tag.position.y = 1.96 + 0.17 * scale
+      pose?.(dt, travel, travel / Math.max(0.001, dt), first ? 0 : angle)
+      shadow?.(dt, p.space === 'campus' ? d * d : 1e5)
+    },
+  }
+}
+
+// Keep a small pool. No rig, texture or animation allocation on position packets.
+export function visitors() {
+  const pool: ReturnType<typeof avatar>[] = []
+  return (dt: number, scene: T.Scene, here: Spot, peers: Map<string, Member> | undefined, compact: boolean) => {
+    const nearby = Array.from(peers?.values() ?? [])
+      .filter((p) => p.space === here.space && p.space !== 'busy')
+      .map((p) => ({ p, d: Math.hypot(p.x - here.x, p.y - here.y, p.z - here.z) }))
+      .filter(({ d }) => d > 0.95 && d < 68)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, compact ? 3 : 6)
+    for (const rig of pool) if (rig.id && !nearby.some(({ p }) => rig.id === p.id)) rig.hide()
+    for (const { p, d } of nearby) {
+      let rig = pool.find((a) => a.id === p.id) ?? pool.find((a) => !a.id)
+      if (!rig) {
+        rig = avatar(pool.length)
+        pool.push(rig)
+      }
+      rig.update(dt, p, scene, d)
+    }
+  }
+}
