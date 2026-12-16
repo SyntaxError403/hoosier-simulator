@@ -1,3 +1,4 @@
+import { inject } from '@vercel/analytics'
 import {ballantineStep,ballantineLabel,westView,northView,globeView,stairView,onApproach,entrance,top,storey,floorAt,centre} from './ballantineSite'
 import {housing} from './housing'
 import { museum } from './museum'
@@ -112,6 +113,12 @@ const canvas = get<HTMLCanvasElement>('view'),
   settings = get<HTMLDialogElement>('settings'),
   scan = get<HTMLDialogElement>('scan')
 const params = new URLSearchParams(location.search)
+if (import.meta.env.PROD && !params.has('study') && !params.has('studyRealm')) {
+  inject({
+    // Group invites carry a private token in the URL fragment.
+    beforeSend: event => ({ ...event, url: event.url.split('#')[0] }),
+  })
+}
 function loading(amount:number,message:string){
   get<HTMLProgressElement>('loadProgress').value=amount
   get('loading').textContent=message
