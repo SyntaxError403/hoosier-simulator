@@ -33,7 +33,7 @@ import { kelley } from './kelley'
 import { oneill } from './oneill'
 import './style.css'
 import { textureResidency } from './textureResidency'
-import { profiles, pixelRatio, safeStart, phone } from './resources'
+import { FrameClock, profiles, pixelRatio, safeStart, phone } from './resources'
 import { budget, renderMeter, watchPower } from './resourcePanel'
 import { PlazaAudio } from './audio'
 const sound = new PlazaAudio()
@@ -151,6 +151,28 @@ function loading(amount:number,message:string){
 }
 let stopped = false,
   lastView = 2
+function lowPowerUrl(home = false) {
+  const url = new URL(location.href)
+  if (home) {
+    url.searchParams.delete('place')
+    url.searchParams.set('view', '2')
+  }
+  url.searchParams.set('safe', '1')
+  url.searchParams.set('gpu', 'gl')
+  url.searchParams.delete('hdr')
+  return url
+}
+const slowStart = get<HTMLAnchorElement>('slowStart')
+const slowTimer = setTimeout(() => {
+  slowStart.href = lowPowerUrl(safeStart).href
+  if (safeStart) slowStart.textContent = 'Restart at Sample Gates'
+  slowStart.hidden = false
+}, 10000)
+function finishStartup() {
+  clearTimeout(slowTimer)
+  slowStart.hidden = true
+  get('boot').hidden = true
+}
 const dayTime = get<HTMLSelectElement>('dayTime')
 dayTime.value = params.get('time') || 'afternoon'
 if (!dayTime.value) dayTime.value = 'afternoon'
@@ -594,10 +616,12 @@ function shot(id: number) {
 }
 function resize() {
   if (stopped || !innerWidth || !innerHeight) return
-  // Slow CPU frames can reduce tile work independently of display sharpness.
-  // Preserve crisp edges unless low power or actual memory pressure requires smaller buffers.
-  const cpuLimited=!phone && budget.tier===2 && !budget.lowPower && budget.reason==='Slow frames'
-  const ratio = pixelRatio(innerWidth, innerHeight, devicePixelRatio, cpuLimited?1:budget.tier, native.checked)
+  // Slow frames can also be GPU-bound. Scale down on large Retina displays
+  // without reducing a smaller desktop below its CSS resolution.
+  const slow = !phone && budget.tier === 2 && budget.reason === 'Slow frames'
+  const ratio = slow
+    ? Math.min(devicePixelRatio, Math.sqrt(1550000 / (innerWidth * innerHeight)))
+    : pixelRatio(innerWidth, innerHeight, devicePixelRatio, budget.tier, native.checked)
   renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio)
   camera.aspect = innerWidth / innerHeight
   camera.fov = camera.aspect < 1 ? 79 : inHall ? 68 : 59
@@ -1070,6 +1094,9 @@ const inspection = (east: number, south: number, angle: number, tilt: number) =>
   busRide.cancel()
   const indoor = inHall && courtWalkable(east, south)
   if (!indoor && (!walkable(east, south) || !spectatorAccess(east,south))) return false
+  // A destination picked immediately after leaving the race takes
+  // precedence over restoring the rider's starting point on the next frame.
+  preRace = undefined
   liveGame?.leave(camera)
   liveGame?.reset()
   if(photo.active)photo.leave()
@@ -1121,30 +1148,27 @@ function recover(message: string) {
   if (stopped) return
   stopped = true
   reset()
-  get('boot').hidden = true
+  finishStartup()
   get('recoveryMessage').textContent = message
   const dialog = get<HTMLDialogElement>('recovery')
   dialog.oncancel = (e) => e.preventDefault()
   function restart(view: number, home = false) {
-    const url = new URL(location.href)
-    if (home) url.searchParams.delete('place')
+    const url = lowPowerUrl(home)
     url.searchParams.set('view', String(view))
-    url.searchParams.set('safe', '1')
-    url.searchParams.set('gpu', 'gl')
-    url.searchParams.delete('hdr')
     location.replace(url)
   }
   get('retry').onclick = () => restart(lastView)
   get('home').onclick = () => restart(2, true)
   dialog.showModal()
 }
+const clock = new FrameClock()
 let samples = 0,
   sampleStart = 0
 function draw(t: number) {
   if (stopped) return
   if (document.hidden || document.querySelector('dialog[open]')) {
     last = sampleStart = samples = 0
-  } else if (!last || t - last >= 1000 / (phone ? 30 : profiles[budget.tier].fps) - 1) {
+  } else if (clock.take(t, budget.targetFPS, !last)) {
     try {
       frame(t)
       if (!sampleStart) sampleStart = t
@@ -1220,7 +1244,7 @@ function frame(t: number) {
   camera.updateMatrixWorld()
   locationLabel(t)
   demoTick(x,z,outdoors() && !scooters?.active,jump,reset)
-  groupFrame?.update(dt,room?.scene||(inHall&&hall)||scene,phone||budget.tier===2)
+  groupFrame?.update(dt,room?.scene||(inHall&&hall)||scene,camera,phone||budget.tier===2)
   orderTick?.(dt,camera,upstairs&&!room&&!inHall)
   lemonsTick?.(dt, camera, upstairs && !inHall)
   hallDoor?.tick(dt, reduced.checked)
@@ -1267,13 +1291,69 @@ function frame(t: number) {
   renderer.render(scene, camera)
   photo.capture()
 }
+// Yield a complete paint between expensive first-frame passes so Safari
+// can update the splash and process input before the next batch of uploads.
+const paint = () => new Promise<void>(resolve =>
+  requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+
+async function prepareFirstFrame(sun: T.DirectionalLight) {
+  loading(70, 'Lighting the scene…')
+  await paint()
+  if (stopped) return
+  if (phone || safeStart) {
+    // Direct draws compile on demand without polling the driver's parallel
+    // compile extension. Bring up the base world first, then vegetation and
+    // other instanced detail. Only render shadows for the complete scene.
+    const detail: T.InstancedMesh[] = []
+    scene.traverseVisible(obj => {
+      if (obj instanceof T.InstancedMesh) detail.push(obj)
+    })
+    sun.shadow.autoUpdate = false
+    for (const mesh of detail) mesh.visible = false
+    try {
+      renderer.render(scene, camera)
+    } finally {
+      for (const mesh of detail) mesh.visible = true
+      sun.shadow.needsUpdate = true
+    }
+    loading(84, 'Drawing trees and shadows…')
+  } else {
+    // A driver can leave compileAsync pending indefinitely. A fresh page
+    // also drops the old renderer and its outstanding compilation callbacks.
+    // Background tabs suspend animation frames, so only time visible waits.
+    let timer: number | undefined
+    const arm = () => {
+      clearTimeout(timer)
+      if (!document.hidden) timer = window.setTimeout(() => {
+        if (stopped) return
+        stopped = true
+        loading(70, 'Restarting in low power…')
+        location.replace(lowPowerUrl())
+      }, 18000)
+    }
+    document.addEventListener('visibilitychange', arm)
+    arm()
+    try {
+      await renderer.compileAsync(scene, camera)
+    } finally {
+      document.removeEventListener('visibilitychange', arm)
+      clearTimeout(timer)
+    }
+    loading(84, 'Drawing the first view…')
+  }
+  await paint()
+}
+
 async function init() {
   loading(7,'Setting up the view…')
   const sky = new HDRLoader().loadAsync('/materials/sky.hdr')
   const maps = Promise.all([sky, new T.TextureLoader().loadAsync('/materials/day.webp'), ...pending])
   const world = Promise.all([loadWorld(), fetchLight()])
 
-  const gl = params.get('gpu') === 'gl'
+  // Prefer the tested WebGL path on iPhones. A simulator without a
+  // WebGPU adapter otherwise takes a different path than Safari on device.
+  const api = params.get('gpu')
+  const gl = safeStart || api === 'gl' || (phone && /iPhone|iPod/.test(navigator.userAgent) && api !== 'webgpu')
   const hdr = !safeStart && !gl && matchMedia('(dynamic-range: high)').matches && params.get('hdr') === '1'
   renderer = new T.WebGPURenderer({
     canvas,
@@ -1292,6 +1372,7 @@ async function init() {
     } else previousError(error)
   }
   await renderer.init()
+  if (stopped) return
   residency = textureResidency(renderer)
   const useHDR = hdr && isWebGPU()
   renderer.outputColorSpace = useHDR ? T.LinearSRGBColorSpace : T.SRGBColorSpace
@@ -1351,6 +1432,7 @@ async function init() {
     const root = new T.Group()
     scene.add(root)
     destinations.push({ x, z, root, setup })
+    return root
   }
   for(const h of homes.sites){
     const root=new T.Group()
@@ -1358,7 +1440,7 @@ async function init() {
     scene.add(root)
     destinations.push({x:h.view[0],z:h.view[1],root,setup:h.draw,housing:true})
   }
-  register(-166, 18, (root) => {
+  const pubRoot = register(-166, 18, (root) => {
     root.name = 'Dunnkirk Square'
     root.position.set(pubX, pubY, pubZ)
     root.rotation.y = Math.PI
@@ -1426,7 +1508,10 @@ async function init() {
       const distance = Math.hypot(x - item.x, z - item.z)
       const range = item.housing ? (budget.tier===2 ? 248:345):item.setup === trades ? 340 : item.setup === museum ? 369 : item.setup === woodline ? 244 : 175
       const indoor = officeY !== undefined && !(officeY === second && z > doorZ - 4.8)
-      const show = distance < (indoor ? 55 : range)
+      // Do not build the pub interior and its patrons while spawning at
+      // Sample Gates. The two sites are only 149 m apart.
+      const reach = phone && root === pubRoot ? 90 : range
+      const show = distance < (indoor ? 55 : reach)
       if (item.built) watchBuffers(root, show)
       else root.visible = show
       if (!root.visible) continue
@@ -1490,6 +1575,7 @@ async function init() {
   locationLabel(performance.now())
   loading(56,'Adding limestone, brick and sky…')
   const [hdrMap, blueSky] = await maps
+  if (stopped) return
   scene.environment = skyRadiance(hdrMap)
   atmosphere = daylight(blueSky, scene, sun, skyLight, m)
   function applyTime() {
@@ -1511,9 +1597,8 @@ async function init() {
     history.replaceState(history.state, '', url)
   }
   events()
-  loading(70,'Lighting the scene…')
-  await renderer.compileAsync(scene, camera)
-  loading(84,'Drawing the first view…')
+  await prepareFirstFrame(sun)
+  if (stopped) return
   renderer.render(scene, camera)
   sun.shadow.autoUpdate = false
   updateLighting = () => {
@@ -1550,6 +1635,9 @@ async function init() {
       mat.needsUpdate = true
     }
   }
+  loading(90,'Finishing the first view…')
+  await paint()
+  if (stopped) return
   renderer.render(scene, camera)
   loading(94,'Bringing the streets to life…')
   scooters = scooterFleet(scene, footHeight, rideable)
@@ -1566,8 +1654,9 @@ async function init() {
   }
   loading(100,'Welcome to Bloomington')
   await new Promise(resolve=>requestAnimationFrame(resolve))
+  if (stopped) return
   ready = performance.now()
-  get('boot').hidden = true
+  finishStartup()
   if (params.has('study'))
     Object.assign(window, {
       walkStudy: {

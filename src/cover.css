@@ -89,6 +89,18 @@
 #percent {
   font-variant-numeric: tabular-nums;
 }
+#slowStart {
+  position: absolute;
+  top: 100%;
+  color: #fff4db;
+  padding: 10px 16px;
+  text-underline-offset: 3px;
+}
+@media (max-height: 640px) {
+  #boot:has(#slowStart:not([hidden])) {
+    padding-bottom: max(46px, env(safe-area-inset-bottom));
+  }
+}
 @media (max-aspect-ratio: 4/5) {
   #boot h1 {
     font-size: min(17.25vw, 10dvh);

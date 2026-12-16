@@ -1,3 +1,4 @@
+import { phone } from './resources'
 import * as T from 'three/webgpu'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
@@ -54,7 +55,7 @@ export function person(mesh: T.SkinnedMesh) {
   const diameter = centers[bone.indexOf('eye_L')].getSize(new T.Vector3()).x
   // Rasterize mask scanlines directly. A combined canvas path for thousands
   // of UV islands can monopolize the main thread for over a second.
-  const size = 1024
+  const size = phone ? 512 : 1024
   const cloth = new Uint8Array(size * size)
   const sx = (i: number) => uv.getX(i) * size,
     sy = (i: number) => uv.getY(i) * size

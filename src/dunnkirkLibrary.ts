@@ -5,6 +5,7 @@
 // https://dunnkirklibrary.com/wp-content/uploads/2024/07/Speak-easy-bar-Bloomington-The-Dunnkirk-Library.webp
 // No photographic pixels or external assets are needed to enter the room.
 import * as T from 'three/webgpu'
+import { atlasContext } from './atlas'
 import { attribute, materialColor, vec3 } from 'three/tsl'
 import { add, box, material, rail, type Mat, type Point } from './builder'
 import { randomSource } from './site'
@@ -33,9 +34,7 @@ export function onLibraryFloor(x: number, z: number): boolean {
 type Rect = [number, number, number, number]
 function sheet(w: number, h: number) {
   const c = document.createElement('canvas')
-  c.width = w
-  c.height = h
-  return c.getContext('2d')!
+  return atlasContext(c, w, h)
 }
 // A warm fill on interior surfaces keeps the bar legible when the outdoor
 // directional light is occluded. Vertex tint also controls the local pools

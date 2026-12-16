@@ -70,6 +70,37 @@ try {
   assert.equal((await read()).resources.safeStart, true)
   assert.deepEqual(errors, [])
   console.log('Resource controls, reduced load, scene re-entry and graphics restart passed.')
+  await p.close()
+
+  // Simulate a driver that never signals completion for parallel shader
+  // compilation. Normal WebGL linking remains available for the safe draw.
+  const stalled = await b.newPage({ viewport: { width: 1040, height: 640 } })
+  stalled.on('pageerror', e => errors.push(e.message))
+  await stalled.addInitScript(() => {
+    localStorage.setItem('bloomington.solo', 'yes')
+    const proto = WebGL2RenderingContext.prototype
+    const ext = proto.getExtension
+    const get = proto.getProgramParameter
+    proto.getExtension = function (name) {
+      if (name === 'KHR_parallel_shader_compile') return { COMPLETION_STATUS_KHR: 0x91b1 }
+      return ext.call(this, name)
+    }
+    proto.getProgramParameter = function (program, key) {
+      return key === 0x91b1 ? false : get.call(this, program, key)
+    }
+  })
+  const original = base + '?study&gpu=gl&view=2&time=afternoon#test'
+  await stalled.goto(original)
+  await stalled.waitForFunction(() => document.querySelector('#slowStart:not([hidden])') &&
+    document.querySelector('#percent').textContent === '70%', null, { timeout: 40000 })
+  const retry = await stalled.locator('#slowStart').getAttribute('href')
+  await stalled.waitForURL(retry, { timeout: 35000 })
+  await stalled.waitForFunction(() => window.walkStudy?.diagnostics().fps > 0, null, { timeout: 60000 })
+  assert.equal(new URL(stalled.url()).searchParams.get('time'), 'afternoon')
+  assert.equal(new URL(stalled.url()).hash, '#test')
+  assert.equal(await stalled.evaluate(() => walkStudy.diagnostics().resources.safeStart), true)
+  assert.deepEqual(errors, [])
+  console.log('A stalled shader compile restarted in low power and reached playable frames.')
 } finally {
   await b.close()
 }

@@ -1,5 +1,5 @@
 import { match } from './tableMatch'
-import type { Scene } from 'three/webgpu'
+import type { PerspectiveCamera, Scene } from 'three/webgpu'
 import {
   realtimeConfigured,
   clean,
@@ -373,9 +373,9 @@ export function groups(
   }
   const broadcast = () => { void world.channel?.turn() }
   let shown = false
-  function update(dt: number, scene: Scene, compact: boolean) {
+  function update(dt: number, scene: Scene, camera: PerspectiveCamera, compact: boolean) {
     match.sync(world.status === 'online' && !!world.channel, world.channel?.peers.values() ?? [], broadcast)
-    if (world.channel?.peers.size || shown) render(dt, scene, spot(), world.channel?.peers, compact)
+    if (world.channel?.peers.size || shown) render(dt, scene, camera, spot(), world.channel?.peers, compact)
     shown = !!world.channel?.peers.size
   }
   return { update, profile: () => ({ name, online: !solo && world.status === 'online' }) }

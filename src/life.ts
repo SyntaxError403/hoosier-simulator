@@ -1,3 +1,4 @@
+import { phone } from './resources'
 import type {Vehicle} from './trafficAudio'
 import { campusBuses } from './campusBus'
 import { parkedCars } from './parking'
@@ -160,10 +161,11 @@ export function kit(asset: Asset, index: number, map: T.Texture, clothMask: Uint
           ]
   const color = cloth[index % 3],
     canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 1024
+  const size = Math.sqrt(clothMask.length)
+  canvas.width = canvas.height = size
   const ctx = canvas.getContext('2d')!
-  ctx.drawImage(map.image as CanvasImageSource, 0, 0)
-  const img = ctx.getImageData(0, 0, 1024, 1024),
+  ctx.drawImage(map.image as CanvasImageSource, 0, 0, size, size)
+  const img = ctx.getImageData(0, 0, size, size),
     px = img.data
   for (let i = 0; i < px.length; i += 4) {
     const r = px[i],
@@ -183,6 +185,7 @@ export function kit(asset: Asset, index: number, map: T.Texture, clothMask: Uint
   ctx.putImageData(img, 0, 0)
   if (asset === 'cyclist') {
     // Align fabric print to this mesh's rotated rear jersey atlas island.
+    ctx.scale(size / 1024, size / 1024)
     ctx.translate(455, 631)
     ctx.rotate(1.94)
     ctx.textAlign = 'center'
@@ -340,7 +343,33 @@ export function silhouette(
 const assets = new Map<Asset, ReturnType<GLTFLoader['loadAsync']>>()
 const kits = new Map<string, T.Texture>()
 function loadAsset(asset:Asset) {
-  if(!assets.has(asset)) assets.set(asset, new GLTFLoader().loadAsync('/life/'+asset+'.glb'))
+  if (!assets.has(asset)) {
+    const model = new GLTFLoader().loadAsync('/life/'+asset+'.glb').then(gltf => {
+      // Downsample each shared map once, before any student or car clones
+      // it and before the first GPU upload. GLTF color space stays intact.
+      if (phone) gltf.scene.traverse(obj => {
+        if (!(obj instanceof T.Mesh)) return
+        const materials: T.MeshStandardMaterial[] = Array.isArray(obj.material) ? obj.material : [obj.material]
+        for (const m of materials) {
+          for (const map of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.aoMap]) {
+            const img = map?.image as HTMLImageElement | ImageBitmap | undefined
+            if (!map || !img || Math.max(img.width, img.height) <= 512) continue
+            const scale = 512 / Math.max(img.width,img.height)
+            const canvas = document.createElement('canvas')
+            canvas.width = Math.max(1,Math.round(img.width*scale))
+            canvas.height = Math.max(1,Math.round(img.height*scale))
+            const ctx = canvas.getContext('2d')
+            if (!ctx) continue
+            ctx.drawImage(img,0,0,canvas.width,canvas.height)
+            map.image = canvas
+            map.needsUpdate = true
+          }
+        }
+      })
+      return gltf
+    })
+    assets.set(asset, model)
+  }
   return assets.get(asset)!
 }
 export async function studentRig(index:number){

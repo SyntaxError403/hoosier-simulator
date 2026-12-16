@@ -109,6 +109,9 @@ function plant(scene: T.Scene, geometry: T.BufferGeometry, mat: T.Material, item
     mesh.castShadow = shade
     scene.add(mesh)
   }
+  // Instance matrices and colors have been copied into typed arrays.
+  // Drop the per-leaf objects before the first streamed tiles arrive.
+  items.length = 0
 }
 function tree(x: number, z: number, h: number, r: number, hue: number) {
   if(x>18 && !treeSite(x,z,1.59))return

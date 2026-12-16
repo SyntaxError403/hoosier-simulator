@@ -90,6 +90,15 @@ try {
   )
   await a.waitForTimeout(850)
   await a.screenshot({ path: dir + '/friends.jpg' })
+  // Looking away should release the visitor from the scene, while keeping
+  // the same remote player available to chat with and meet.
+  await a.evaluate(() => {
+    const [x, , z] = walkStudy.diagnostics().position
+    return walkStudy.inspection(x, z, 270, 0)
+  })
+  await a.waitForFunction(() => !walkStudy.scene.getObjectByName('Group visitor'))
+  await a.evaluate(() => walkStudy.shot(2))
+  await a.waitForFunction(() => !!walkStudy.scene.getObjectByName('Group visitor'))
   await a.click('#groupButton')
   await a.locator('#roster button').first().click()
   await a.waitForTimeout(400)

@@ -34,7 +34,8 @@ export function material(tint: number, tex = '', roughness = 0.87, metalness = 0
         }),
       )
       const map = loader.load(
-        (phone || safeStart ? '/materials/phone/' : '/materials/') + tex + '-' + name + '.webp',
+        (phone || safeStart ? '/materials/phone/' : '/materials/') + tex + '-' + name + '.webp' +
+          (phone || safeStart ? '?v=2' : ''),
         (t: T.Texture<HTMLImageElement | HTMLCanvasElement>) => {
           if (safeStart && Math.max(t.image.width, t.image.height) > 512) {
             const small = document.createElement('canvas')

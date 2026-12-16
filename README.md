@@ -85,7 +85,9 @@ For browser checks, install Chromium with `npx playwright install chromium`. Wit
 
 `npm run dev` and `npm run build` generate smaller WebP material maps in `public/materials/phone`. Touch devices with a short screen edge up to 600 CSS pixels start in Balanced mode and target 30 fps. The renderer lowers resolution and streams fewer tiles under pressure. The meter estimates renderer allocations. It cannot measure the entire browser process. [Low power startup](https://iu-sim.vercel.app/?safe=1&gpu=gl) uses WebGL and reduces texture sizes further.
 
-Run `npm run test:phone` against the preview for a touch walkthrough in mobile Chromium. It exercises two fingers, canceled gestures, rotation, the map, chat controls, field goals, basketball, the Little 500 and pong. Check Safari separately on an iPhone before a large launch.
+iPhones default to WebGL 2. Phones and low-power sessions draw the base scene before adding instanced details and shadows. After ten seconds the splash offers a restart. If the desktop shader compiler stalls for 18 seconds in the foreground, the game retries once in low power with the same destination and invite. A phone tab that reloads abruptly during the first minute can also start in low power.
+
+Run `npm run test:phone` against the preview for a touch walkthrough in mobile Chromium. It exercises two fingers, sustained walking through tile changes, canceled gestures, rotation, the map, chat controls, field goals, basketball, the Little 500, pong and interrupted startup. `npm run test:resources` simulates graphics loss and a stalled compiler. Check Safari separately on an iPhone before a large launch.
 
 Vercel serves the built files from its CDN. Supabase Realtime carries the world roster, chat and game events. Fast movement updates go to nearby areas or the current interior. Areas with over 16 viewers split those updates into smaller groups. Players outside your group still appear in the world roster with less frequent position updates. Invites keep their own encrypted chat.
 

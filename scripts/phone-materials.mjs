@@ -11,7 +11,10 @@ let full = 0,
 for (const file of await readdir(dir)) {
   const kind = /-(color|normal|rough)\.webp$/.exec(file)?.[1]
   if (!kind) continue
-  const size = kind === 'color' ? 1024 : kind === 'normal' ? 512 : 256
+  // Keep the most visible brick and stone surfaces sharp. Size the rest
+  // for the phone's draw buffer before download and decoding.
+  const hero = /^(brick|limestone|sidewalk)-/.test(file)
+  const size = kind === 'color' ? (hero ? 1024 : 512) : kind === 'normal' ? (hero ? 512 : 384) : 256
   const source = dir + '/' + file,
     output = target + '/' + file
   const info = await stat(source)

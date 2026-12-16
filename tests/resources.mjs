@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { ResourceBudget, pixelRatio } from '../src/resources.ts'
+import { FrameClock, ResourceBudget, pixelRatio } from '../src/resources.ts'
 const b = new ResourceBudget(false)
 const frame = (n, fps, graphicsMB = 330, heapRatio) => {
   while (n-- > 0) b.sample({ fps, graphicsMB, heapRatio })
@@ -11,6 +11,7 @@ frame(3, 17)
 assert.equal(b.tier, 1)
 frame(3, 17)
 assert.equal(b.tier, 2)
+assert.equal(b.targetFPS, 60)
 frame(14, 30)
 assert.equal(b.tier, 2)
 frame(1, 30)
@@ -26,6 +27,7 @@ assert.equal(b.tier, 0)
 frame(1, 55, 230, 0.89)
 assert.equal(b.tier, 2)
 b.lowPower = true
+assert.equal(b.targetFPS, 30)
 frame(90, 60)
 assert.equal(b.tier, 2)
 b.lowPower = false
@@ -37,6 +39,7 @@ assert.ok(pixelRatio(7680, 1024, 2, 0, true) <= 4096 / 7680)
 console.log('Adaptive rendering passed budget, fallback, recovery and native resolution checks.')
 
 const mobile = new ResourceBudget(false, true)
+assert.equal(mobile.targetFPS, 30)
 assert.equal(mobile.tier, 1)
 for (const [w, h] of [
   [402, 714],
@@ -59,3 +62,14 @@ assert.equal(mobile.tier, 2)
 for (let i = 0; i < 60; i++) mobile.sample({ fps: 60, graphicsMB: 260 })
 assert.equal(mobile.tier, 1)
 console.log('Phone budget passed rotation, memory backoff and recovery checks.')
+for (const rate of [30, 60]) {
+  const clock = new FrameClock()
+  let frames = 0
+  for (let i = 0; i < 240; i++) {
+    const t = i * (1000 / 60) + (i % 3) * 1.3
+    if (clock.take(t, rate)) frames++
+  }
+  assert(frames >= 4 * rate - 1 && frames <= 4 * rate + 1)
+  assert(clock.take(10000, rate))
+  assert(!clock.take(10001, rate))
+}

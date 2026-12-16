@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { atlasContext } from './atlas'
 import { materialColor, time, uv, vec2, texture } from 'three/tsl'
 import { m, add, box, rail, material, type Mat } from './builder'
 import type { audience } from './crowd'
@@ -41,9 +42,7 @@ function lit(c: number, power: number, rough = 0.64, metal = 0) {
 }
 function paint(w: number, h: number) {
   const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
-  return canvas.getContext('2d')!
+  return atlasContext(canvas, w, h)
 }
 function photo(c: Paint, emission: number, rough = 0.6) {
   const a = lit(0xffffff, emission, rough)

@@ -1,17 +1,37 @@
-// Read once, before shared surface textures start loading. Some browsers
-// signal that the previous instance of this tab was evicted under pressure.
-export const safeStart =
-  typeof document !== 'undefined' &&
-  typeof location !== 'undefined' &&
-  (new URLSearchParams(location.search).get('safe') === '1' ||
-    (document as Document & { wasDiscarded?: boolean }).wasDiscarded === true)
-
 // Check the short screen edge once. Rotating the phone or opening the
 // keyboard should not change the texture set halfway through loading.
 export const phone =
   typeof window !== 'undefined' &&
   window.matchMedia?.('(pointer: coarse)').matches &&
   Math.min(window.screen?.width ?? window.innerWidth, window.screen?.height ?? window.innerHeight) <= 600
+
+// A killed Safari tab can reload without reporting document.wasDiscarded.
+// Cover initial loading and the first walk. Only store a timestamp, and
+// clear it on an ordinary reload, navigation, or a successful first minute.
+function interruptedStart() {
+  if (!phone) return false
+  const key = 'bloomington.starting'
+  try {
+    const age = Date.now() - Number(sessionStorage.getItem(key))
+    const clear = () => sessionStorage.removeItem(key)
+    clear()
+    if (age >= 0 && age < 120000) return true
+    sessionStorage.setItem(key, String(Date.now()))
+    window.addEventListener('pagehide', clear, { once: true })
+    setTimeout(clear, 60000)
+  } catch {
+    // Storage can be unavailable in private or embedded browsing.
+  }
+  return false
+}
+
+// Decide before shared surface textures start loading.
+export const safeStart =
+  typeof document !== 'undefined' &&
+  typeof location !== 'undefined' &&
+  (new URLSearchParams(location.search).get('safe') === '1' ||
+    (document as Document & { wasDiscarded?: boolean }).wasDiscarded === true ||
+    interruptedStart())
 
 // Estimates reported by Three, not a measurement of all system/GPU memory.
 // The optional JS heap reading is independent and must never be added to it.
@@ -21,6 +41,20 @@ export const profiles = [
   { name: 'Balanced', pixels: 2500000, scale: 1, fps: 60 },
   { name: 'Low power', pixels: 921600, scale: 0.7, fps: 30 },
 ]
+// Schedule against the intended frame time. Restarting the interval at
+// every late callback can halve the actual FPS on jittery displays.
+export class FrameClock {
+  private due = 0
+  private interval = 0
+  take(now: number, fps: number, restart = false) {
+    const interval = 1000 / fps
+    if (restart || interval !== this.interval || now - this.due >= interval) this.due = now
+    this.interval = interval
+    if (now + 1 < this.due) return false
+    this.due += interval
+    return true
+  }
+}
 export function pixelRatio(
   width: number,
   height: number,
@@ -32,7 +66,7 @@ export function pixelRatio(
   const { pixels, scale } = profiles[tier]
   const budget = native && tier === 0 ? 3840 * 2160 : native && tier === 1 ? 3300000 : pixels
   if (mobile) {
-    const maxPixels = tier === 2 ? 500000 : native ? 1500000 : 980000
+    const maxPixels = tier === 2 ? 500000 : native ? 980000 : 760000
     return Math.min(
       dpr,
       tier === 2 ? 1.45 : native ? 2.35 : 1.9,
@@ -58,11 +92,17 @@ export class ResourceBudget {
   readonly mobile: boolean
   constructor(compact: boolean, mobile = phone) {
     this.mobile = mobile
-    this.softMB = mobile ? 420 : compact ? 700 : 1050
+    this.softMB = mobile ? 285 : compact ? 700 : 1050
     this.tier = compact || mobile ? 1 : 0
   }
   get lowPower() {
     return this.forced
+  }
+  get targetFPS() {
+    // Reducing world detail for slow desktop frames should let FPS climb
+    // immediately. Keep explicit low power and phone thermal limits intact.
+    if (this.mobile || this.forced) return 30
+    return this.reason === 'Slow frames' ? 60 : profiles[this.tier].fps
   }
   set lowPower(on: boolean) {
     this.forced = on
@@ -81,7 +121,7 @@ export class ResourceBudget {
     const critical = pressure >= 1.23 || heapRatio >= 0.87
     const high = pressure >= 1 || heapRatio >= 0.73
     if (this.tier === 2 && critical) this.reason = 'Memory pressure'
-    this.slow = fps < 23 ? this.slow + 1 : 0
+    this.slow = fps < (this.mobile ? 23 : this.tier === 0 ? 35 : 26) ? this.slow + 1 : 0
     if (critical || (this.tier < 2 && ((high && (this.tier === 0 || this.mobile)) || this.slow >= 3))) {
       this.tier = critical ? 2 : this.tier + 1
       this.reason = high ? 'Memory pressure' : 'Slow frames'

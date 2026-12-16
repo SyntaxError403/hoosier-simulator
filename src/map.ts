@@ -291,8 +291,9 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
   const hits: (Rect & { pin: Pin })[] = []
   const screen = (x: number, z: number) => [width / 2 + (x - cx) * scale, height / 2 + (z - cz) * scale]
   const world = (u: number, v: number) => [cx + (u - width / 2) / scale, cz + (v - height / 2) / scale]
+  let mapReady = false
   const request = () => {
-    if (!redraw) redraw = requestAnimationFrame(draw)
+    if (mapReady && !redraw) redraw = requestAnimationFrame(draw)
   }
   const reset = () => {
     const [x, z] = you
@@ -321,6 +322,8 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
   }
   function resize() {
     const ratio = Math.min(window.devicePixelRatio, 2)
+    if (width === canvas.clientWidth && height === canvas.clientHeight &&
+      canvas.width === Math.round(width * ratio) && canvas.height === Math.round(height * ratio)) return
     width = canvas.clientWidth
     height = canvas.clientHeight
     canvas.width = Math.round(width * ratio)
@@ -334,6 +337,7 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
     () => {
       watcher.disconnect()
       cancelAnimationFrame(redraw)
+      canvas.width = canvas.height = 0
       dialog.remove()
     },
     { once: true },
@@ -516,6 +520,7 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
   function draw() {
     redraw = 0
     if (!atlas || width < 10 || height < 10 || !dialog.open) return
+    status.hidden = true
     const {
       bounds: [l, t, r, b],
       woods,
@@ -772,6 +777,10 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
   }
 
   try {
+    // Paint the searchable destinations and close control before building
+    // the GIS paths or rasterizing thousands of building footprints.
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    if (!dialog.open) return
     if (!atlas) {
       const raw =
         data ||
@@ -780,10 +789,11 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
           return r.json() as Promise<CampusData>
         }))
       if (!raw) throw Error('Missing map data')
+      if (!dialog.open) return
       atlas = prepare(raw)
+      if (search.value) display()
     }
-    status.hidden = true
-    display()
+    mapReady = true
     request()
   } catch {
     status.textContent = 'Map unavailable. You can still choose a place.'

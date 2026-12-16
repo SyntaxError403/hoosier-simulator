@@ -1,3 +1,4 @@
+import { phone } from './resources'
 import { courtAt } from './tennisSite'
 import { parties } from './eventSites'
 import { sidewalks } from './sidewalk'
@@ -17,10 +18,9 @@ import { tilePlanner, tileQueue, type Chunk } from './stream'
 function laneMask(x: number, z: number, d?: District) {
   const canvas = document.createElement('canvas')
   const atTenth = x + unit > 621 && x < 804 && z + unit > -579 && z < -560
-  const size =
-    (canvas.width =
-    canvas.height =
-      atTenth || (x >= 0 && x < 224 && Math.abs(z) <= 112) ? 1536 : 512)
+  const precise = atTenth || (x >= 0 && x < 224 && Math.abs(z) <= 112)
+  const size = precise ? (phone ? 768 : 1536) : (phone ? 384 : 512)
+  canvas.width = canvas.height = size
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
   ctx.fillStyle = '#000'
   ctx.fillRect(0, 0, size, size)
@@ -102,10 +102,12 @@ function laneMask(x: number, z: number, d?: District) {
       ctx.fillRect(613, -566.8 + delta, 26.2, 0.094)
     }
   }
-  const pixels = ctx.getImageData(0, 0, size, size).data
+  let pixels: Uint8ClampedArray | undefined = ctx.getImageData(0, 0, size, size).data
   return {
     canvas,
+    releasePixels() { pixels = undefined },
     clear: (u: number, v: number) => {
+      if (!pixels) return false
       const a = clamp(Math.floor(((u - x) * size) / unit), 0, size - 1),
         b = clamp(Math.floor(((v - z) * size) / unit), 0, size - 1),
         i = 4 * (b * size + a)
@@ -626,14 +628,17 @@ export function streamedWorld(scene: T.Scene) {
     group.userData.district = true
     group.name = 'District ' + i + ',' + j
     let ground: ReturnType<typeof terrain> | undefined
+    let laneCanvas: HTMLCanvasElement | undefined
     function* build() {
-      const { canvas, clear } = laneMask(x, z, d)
+      const { canvas, clear, releasePixels } = laneMask(x, z, d)
+      laneCanvas = canvas
       yield
       const verge = new Uint8Array(vergeSize * vergeSize)
       for (let row = 0; row < vergeSize; row++)
         for (let col = 0; col < vergeSize; col++) {
           if (clear(x + (col + 0.5) / 3, z + (row + 0.5) / 3)) verge[row * vergeSize + col] = 1
         }
+      releasePixels()
       verges.set(i + 128 * j, verge)
       ground = terrain(x, z, canvas)
       group.add(ground.mesh)
@@ -788,6 +793,9 @@ export function streamedWorld(scene: T.Scene) {
           else if (child instanceof T.Mesh && child !== ground?.mesh) child.geometry.dispose()
         }
         ground?.dispose()
+        // A partially built tile can be evicted before terrain is created.
+        // Release the canvas backing store in both cases, especially on Safari.
+        if (laneCanvas) laneCanvas.width = laneCanvas.height = 0
       },
     }
   }
@@ -796,10 +804,12 @@ export function streamedWorld(scene: T.Scene) {
     const targets = plan(camera, focusDistance)
     // The planner has already ranked the ground, gaze ray and adjacent
     // casters first. Only give up the low-priority edge of the view.
-    const count = interior ? (tier === 2 ? 6 : 10) : tier === 2 ? 9 : tier === 1 ? 15 : targets.length
+    const count = phone
+      ? interior ? 4 : tier === 2 ? 7 : 9
+      : interior ? (tier === 2 ? 6 : 10) : tier === 2 ? 9 : tier === 1 ? 15 : targets.length
     targets.length = Math.min(targets.length, count)
-    const limit = tier || interior ? count + (tier === 2 ? 1 : 3) : undefined
-    const updated = queue.update(targets, tier === 2 ? 1 : mobile || tier ? 1.8 : 2.8, limit)
+    const limit = phone ? count + 1 : tier || interior ? count + (tier === 2 ? 1 : 3) : undefined
+    const updated = queue.update(targets, phone ? 0.8 : tier === 2 ? 1 : mobile || tier ? 1.8 : 2.8, limit)
     const { x, z } = camera.position
     grassGroup.visible =
       !interior &&

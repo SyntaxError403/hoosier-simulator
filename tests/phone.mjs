@@ -3,11 +3,11 @@ import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 
 const base = new URL(process.env.BASE_URL || 'http://127.0.0.1:4190/')
-base.search = '?view=2&study&gpu=gl'
+base.search = '?view=2&study'
 const dir = 'reports/phone'
 await mkdir(dir, { recursive: true })
 const browser = await chromium.launch({
-  args: ['--use-gl=angle', '--use-angle=metal', '--enable-webgl', '--ignore-gpu-blocklist'],
+  args: ['--use-gl=angle', '--use-angle=metal', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'],
 })
 const portrait = { width: 390, height: 740 }
 const page = await browser.newPage({
@@ -15,6 +15,7 @@ const page = await browser.newPage({
   screen: { width: 390, height: 844 },
   hasTouch: true,
   isMobile: true,
+  userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1',
   deviceScaleFactor: 3,
 })
 const errors = [],
@@ -51,6 +52,8 @@ try {
   await page.goto(base.href)
   await page.waitForFunction(() => window.walkStudy?.diagnostics().fps > 0, null, { timeout: 90000 })
   const start = await read()
+  assert.equal(start.backend, 'WebGL 2')
+  assert.equal(start.resources.safeStart, false)
   assert(start.resources.tier >= 1)
   assert(start.size[0] * start.size[1] <= 980000)
   assert(materials.length > 0 && materials.every((url) => url.startsWith('/materials/phone/')))
@@ -74,6 +77,19 @@ try {
   const stopped = await read()
   await page.waitForTimeout(450)
   assert.equal(stopped.position[0], (await read()).position[0])
+  // Move through several tile evictions immediately after first load.
+  await page.evaluate(() => walkStudy.shot(2))
+  await touch('touchStart', pad)
+  await touch('touchMove', forward)
+  await page.waitForFunction(() => walkStudy.diagnostics().position[0] > 50, null, { timeout: 45000 })
+  await touch('touchEnd')
+  const walk = await read()
+  assert(walk.stream.evicted > 0)
+  assert(walk.stream.resident <= 10 && walk.stream.limit <= 10)
+  assert(walk.resources.graphicsMB < 360)
+  assert.equal(await page.isVisible('#recovery'), false)
+  console.log('After walking', walk.position, walk.resources.graphicsMB, walk.stream.evicted)
+  await page.evaluate(() => walkStudy.shot(2))
   await tap('#groupButton')
   await page.waitForSelector('#groupPanel:visible')
   assert.equal(await page.evaluate(() => document.activeElement.tagName === 'INPUT'), false)
@@ -139,6 +155,12 @@ try {
   await page.waitForFunction(() => document.querySelector('#beerPong').textContent.includes('1/10'))
   await snap('pong')
   assert.equal(await page.isVisible('#recovery'), false)
+  // Mimic WebKit restoring an abruptly terminated tab without wasDiscarded.
+  await page.addInitScript(() => sessionStorage.setItem('bloomington.starting', String(Date.now())))
+  await page.goto(base.href)
+  await page.waitForFunction(() => window.walkStudy?.diagnostics().fps > 0, null, { timeout: 60000 })
+  assert.equal((await read()).resources.safeStart, true)
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('bloomington.starting')), null)
   assert.deepEqual(errors, [])
   console.log(
     'Phone passed two-finger movement, cancellation, chat, rotation, map, kicking, basketball, racing, pong and leaderboard.',

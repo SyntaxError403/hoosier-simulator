@@ -148,27 +148,44 @@ export function avatar(index: number,self=false) {
 // Keep a small pool. No rig, texture or animation allocation on position packets.
 export function visitors() {
   const pool: ReturnType<typeof avatar>[] = []
+  const frustum = new T.Frustum()
+  const projection = new T.Matrix4()
+  const bounds = new T.Sphere(new T.Vector3(), 2.2)
+  const nearby: { p: Member; distanceSq: number }[] = []
   return (
     dt: number,
     scene: T.Scene,
+    camera: T.PerspectiveCamera,
     here: Spot,
     peers: Map<string, Member> | undefined,
     compact: boolean,
   ) => {
-    const nearby = Array.from(peers?.values() ?? [])
-      .filter((p) => p.space === here.space && p.space !== 'busy')
-      .map((p) => ({ p, d: Math.hypot(p.x - here.x, p.y - here.y, p.z - here.z) }))
-      .filter(({ d }) => d > 0.95 && d < 68)
-      .sort((a, b) => a.d - b.d)
-      .slice(0, compact ? 3 : 6)
+    // Skinned visitors disable mesh-level culling for animated limbs.
+    // Cull the whole person before binding a rig or updating poses and shadows.
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    frustum.setFromProjectionMatrix(projection, camera.coordinateSystem)
+    nearby.length = 0
+    const limit = compact ? 3 : 6
+    if (peers) for (const p of peers.values()) {
+      if (p.space !== here.space || p.space === 'busy') continue
+      const distanceSq = (p.x - here.x) ** 2 + (p.y - here.y) ** 2 + (p.z - here.z) ** 2
+      if (distanceSq <= 0.95 ** 2 || distanceSq >= 68 ** 2) continue
+      if (nearby.length === limit && distanceSq >= nearby[limit - 1].distanceSq) continue
+      bounds.center.set(p.x, p.y + 1.2, p.z)
+      if (!frustum.intersectsSphere(bounds)) continue
+      let i = nearby.length
+      while (i && nearby[i - 1].distanceSq > distanceSq) i--
+      nearby.splice(i, 0, { p, distanceSq })
+      if (nearby.length > limit) nearby.pop()
+    }
     for (const rig of pool) if (rig.id && !nearby.some(({ p }) => rig.id === p.id && (p.look === undefined || rig.look === p.look))) rig.hide()
-    for (const { p, d } of nearby) {
+    for (const { p, distanceSq } of nearby) {
       let rig = pool.find((a) => a.id === p.id) ?? pool.find((a) => !a.id && (p.look===undefined||a.look===p.look))
       if (!rig) {
         rig = avatar(p.look===undefined?pool.length:(p.look+5)%6)
         pool.push(rig)
       }
-      rig.update(dt, p, scene, d)
+      rig.update(dt, p, scene, Math.sqrt(distanceSq))
     }
   }
 }
