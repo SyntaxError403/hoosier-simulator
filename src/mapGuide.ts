@@ -18,7 +18,8 @@ const activities: Record<string, string> = {
   'Indiana Memorial Union': 'Enter · E   /   Bowling',
   'McNutt Quadrangle': 'Enter · E   /   Dorm & dining',
   'Ballantine · North entrance': 'Walk in · Spinning globe',
-  'Football field': 'Field goals · F',
+  'Football field · Memorial Stadium': 'Watch live · Kick field goals with F',
+  'Memorial Stadium · South entrance': 'Go to sideline · E',
   'Red Lot tailgate': 'Cornhole · C',
   'Woodlawn Tennis Courts': 'Play tennis · E',
   'Bill Armstrong Stadium': 'Little 500 · E',
@@ -30,7 +31,7 @@ const activities: Record<string, string> = {
 }
 export function mapAction(name: string) {
   if (name.startsWith('Bus ·')) return 'Board bus · Q'
-  if (name.startsWith('House party ·')) return 'Beer pong · C'
+  if (name.startsWith('House party ·')) return 'Beer pong · C   /   Leaderboard'
   if (name.startsWith('Upstairs ·')) return 'Order a blue AMF · O'
   if (name.startsWith('Scooters ·')) return 'Ride scooter · R'
   return activities[name] || ''

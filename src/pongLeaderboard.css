@@ -1,0 +1,144 @@
+#pongBoard {
+  width: min(424px, 94vw);
+  max-height: 90dvh;
+  padding: 0;
+  background: #fcf9f2;
+  color: #282322;
+  border: 0;
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+  box-shadow: 0 12px 56px #180d0870;
+}
+#pongBoard::backdrop {
+  backdrop-filter: blur(5px);
+  background: #19121470;
+}
+.pong-head {
+  position: relative;
+  color: #fffcf7;
+  padding: 20px 22px 18px;
+  background: #83182c;
+}
+.pong-head div {
+  color: #ffdda4;
+  font:
+    700 10px/1.5 system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+.pong-head h2 {
+  margin-top: 4px;
+  font:
+    520 32px/1.1 Fraunces,
+    Georgia,
+    serif;
+}
+.pong-head button {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  font-size: 23px;
+  padding: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: transparent;
+}
+.pong-head button:hover {
+  background: #fff2;
+  color: white;
+}
+.pong-body {
+  padding: 18px 22px;
+}
+.pong-scope:not([hidden]) {
+  display: flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: #ede8de;
+  gap: 4px;
+}
+.pong-scope button {
+  flex: 1;
+  background: none;
+  border: none;
+  font-weight: 600;
+  font-size: 13px;
+}
+.pong-scope button[aria-pressed='true'] {
+  background: #fffefa;
+  color: #83182c;
+  box-shadow: 0 1px 4px #36221920;
+}
+#pongBoard .pong-best {
+  margin: 12px 0 14px;
+  font-weight: 600;
+}
+#pongBoard table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+#pongBoard th {
+  color: #766962;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+#pongBoard :is(th, td) {
+  padding: 7px 4px;
+  text-align: center;
+  border-bottom: 1px solid #e9e3d8;
+}
+#pongBoard :is(th, td):nth-child(2) {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#pongBoard th:first-child {
+  width: 12%;
+}
+#pongBoard th:nth-child(3) {
+  width: 15%;
+}
+#pongBoard th:last-child {
+  width: 20%;
+}
+#pongBoard td:first-child {
+  font-weight: 700;
+  color: #8c702e;
+}
+.pong-you {
+  background: #f7e5dc;
+  color: #82182d;
+  font-weight: 650;
+}
+#pongBoard .pong-message {
+  color: #665959;
+  margin: 14px 0 4px;
+  font-size: 13px;
+}
+#pongPost,
+#pongRemove {
+  width: 100%;
+  margin-top: 10px;
+  background: #83182c;
+  color: #fff;
+  padding: 11px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#pongPost:hover {
+  background: #64101e;
+}
+#pongRemove {
+  background: none;
+  color: #83182c;
+  border: 1px solid #dfd1c3;
+  font-size: 13px;
+}
+#pongRemove:hover {
+  background: #f3e3da;
+}

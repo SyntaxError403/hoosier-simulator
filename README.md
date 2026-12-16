@@ -21,14 +21,14 @@ Start at Sample Gates in Bloomington, Indiana. Take a cart tour, head down Kirkw
 | Take the cart at Sample Gates | E |
 | Try a bike race | L, then E |
 | Shoot baskets | 9, then B |
-| Kick field goals | 8, then F |
+| Watch football or kick field goals | 8 for the sideline. Press F to kick and Esc to return to the game. |
 | Play tennis | Woodlawn Tennis Courts, then E. Space serves or swings, A and D hit left and right. |
 | Find the tailgate | T |
 | Throw at a beer pong table | Hold C or press and hold the on-screen button. Release in the gold zone. |
 | Enable game audio | Select Sound off. A two-note chime confirms sound is on. |
 | Open world chat and change your name | Enter or World |
 
-The live site connects you automatically. Your display name, avatar location and world messages are public. Names are unverified. Choose **World → Play solo** to disconnect. **Group** creates a separate chat for people with the invitation link. Keep the link private. Sink the Biz and cornhole offer two-player matches. Choosing Online pairs you with another waiting player in the public world. A Group link only controls who sees your group chat. Other games use individual scores.
+The live site connects you automatically. Your display name, avatar location and world messages are public. Names are unverified. Choose **World → Play solo** to disconnect. **Group** creates a separate chat for people with the invitation link. Keep the link private. Sink the Biz and cornhole offer two-player matches. Choosing Online pairs you with another waiting player in the public world. A Group link only controls who sees your group chat. Beer pong has an optional public leaderboard. Other games use individual scores.
 
 ### On Kirkwood
 
@@ -50,7 +50,13 @@ Play singles at [Woodlawn Tennis Courts](https://iu-sim.vercel.app/?place=TENNIS
 
 Visit [Luddy Hall](https://iu-sim.vercel.app/?place=BL404), join [Dance Marathon](https://iu-sim.vercel.app/?place=IUDM) at the Tennis Center or try [beer pong](https://iu-sim.vercel.app/?place=PONG). Search the map for “beer pong” to find all four tables. Each game gives you ten throws to clear six cups.
 
+Select **Leaderboard** at any table to see your ten best rounds on this device. When connected, choose **World** to check the top ten across all four tables and your own rank. Most cups wins. Fewer throws break ties, and equal results share a rank. Use **Post best publicly** to share your best score and current display name. You can remove your entry from that browser. Clearing its site data loses the key to manage your entry. Guest scores are self-reported.
+
 Sound starts off on each page load. Listen for footsteps, birds, wind and crowd noise at the sports venues. Cars and buses pan across the stereo field as they pass. Their engines rev as they pull away. Music loads when you approach a party or enter Dance Marathon with sound on.
+
+### Football at Memorial Stadium
+
+[Watch from the sideline](https://iu-sim.vercel.app/?view=8). The simulated game follows a shared clock and a repeating playbook. Walk or drag to look around and select **Follow play** to track the ball again. Start the five-kick challenge with **F** or **Kick field goals**. The match continues for everyone else while you kick. Select **Sideline** or press **Esc** to return to your spot. **E** takes you back to the south entrance.
 
 ### Visiting Ballantine Hall
 
@@ -65,7 +71,7 @@ npm ci
 npm run dev
 ```
 
-The game runs in solo mode without credentials. To test multiplayer with your own Supabase Realtime project, copy `.env.example` to `.env.local` and fill in the project URL and browser publishable key. Restart Vite. Use the same hostname and port for both clients. No database tables are required.
+The game runs in solo mode without credentials. To test multiplayer with your own Supabase Realtime project, copy `.env.example` to `.env.local` and fill in the project URL and browser publishable key. Restart Vite. Use the same hostname and port for both clients. Chat and shared presence work without database tables. For the optional world pong leaderboard, apply the [migration](supabase/migrations/20261216213000_pong_leaderboard.sql) to that project. Only the browser publishable key is needed at runtime. Test the post and removal controls on localhost with `node tests/pong-view.mjs auto --online` against a local preview. The test intercepts leaderboard requests. Use [the transactional SQL test](tests/pong-board.sql) to check the database rules without leaving test scores.
 
 ```sh
 npm test

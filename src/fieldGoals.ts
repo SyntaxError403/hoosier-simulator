@@ -31,7 +31,7 @@ export function createFieldGoals(group: T.Group) {
       </div>
       <div id="kick-actions">
         <button id="kick-pause" title="Pause or resume (P)">Pause</button>
-        <button id="kick-exit" title="Back to the field (Esc)">Exit</button>
+        <button id="kick-exit" title="Back to the sideline (Esc)">Sideline</button>
       </div>
     </div>
     <div id="kick-mark" aria-hidden="true"></div>

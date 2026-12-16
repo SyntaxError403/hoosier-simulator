@@ -4,6 +4,7 @@ import { clamp, level } from './site'
 import { parties, tableView, type Party } from './eventSites'
 import { printedCard } from './campusPeople'
 import './pong.css'
+import { pongLeaderboard, type Profile } from './pongLeaderboard'
 import { recordScore } from './journalScore'
 
 const white = 0xf8f4e8,
@@ -116,13 +117,16 @@ function yard(p: Party, root: T.Group) {
   return { root, cups, ball, shots: 0, score: 0 }
 }
 
-export function beerPong(jump: (...args: number[]) => void) {
+export function beerPong(jump: (...args: number[]) => void, profile: Profile, reset: () => void) {
   const courts = new Map<Party, ReturnType<typeof yard>>()
   const button = document.createElement('button')
   button.id = 'beerPong'
   button.hidden = true
   button.innerHTML = '<strong>Beer pong</strong><span aria-live="polite"></span><i><b></b></i>'
-  document.body.append(button)
+  const board = pongLeaderboard(button, profile, () => {
+    clear()
+    reset()
+  })
   const text = button.querySelector('span')!,
     bar = button.querySelector('b')!
   const hold = () => (matchMedia('(pointer: coarse)').matches ? 'Hold here' : 'Hold C')
@@ -135,7 +139,11 @@ export function beerPong(jump: (...args: number[]) => void) {
     flight = -1,
     hit = -1,
     message = ''
-  const ready = () => !document.body.classList.contains('scooting') && !button.hidden && !document.querySelector('dialog[open]') && !!current
+  const ready = () =>
+    !document.body.matches('.scooting, .posing, .on-bus, .on-tour') &&
+    !button.hidden &&
+    !document.querySelector('dialog[open]') &&
+    !!current
   function clear() {
     held = 0
     bar.style.transform = 'scaleX(0)'
@@ -174,10 +182,9 @@ export function beerPong(jump: (...args: number[]) => void) {
     )
     if (hit >= 0) end.z = game.cups[hit].position.z
     flight = 0
-    game.shots++
     game.ball.visible = true
     game.ball.position.copy(start)
-    message = 'Shot ' + game.shots + ' / 10'
+    message = 'Shot ' + (game.shots + 1) + ' / 10'
     clear()
   }
   button.onpointerdown = (e) => {
@@ -243,7 +250,11 @@ export function beerPong(jump: (...args: number[]) => void) {
             g.score++
           }
           g.ball.visible = false
-          if (g.shots === 10 || g.score === 6) recordScore('pong', g.score)
+          g.shots++
+          if (g.shots === 10 || g.score === 6) {
+            recordScore('pong', g.score)
+            board.finish(g.score, g.shots)
+          }
           message =
             g.score === 6
               ? 'Cleared! · Play again'
@@ -254,7 +265,8 @@ export function beerPong(jump: (...args: number[]) => void) {
         }
       }
     }
-    text.textContent = (message || 'Hold C or press here') + ' · ' + g.score + '/6 cups · ' + g.shots + '/10'
+    text.textContent = (message || 'Hold C or press here') + ' · ' + g.score + '/6 cups' +
+      (flight < 0 ? ' · ' + g.shots + '/10' : '')
   }
   return {
     tick,

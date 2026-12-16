@@ -52,6 +52,8 @@ import { auditoriumView, loadWorld, landing, walkLift, districtName, type MapDat
 import { streamedWorld } from './districts'
 import { stadium } from './stadium'
 import { football } from './football'
+import { createLiveFootball } from './liveFootball'
+import { inFootballBowl, sidelineView, spectatorAccess } from './sideline'
 import { createFieldGoals } from './fieldGoals'
 import { tailgate, tailgateView, atTailgate, tailgateClear } from './tailgate'
 import { southLobby } from './assemblyExterior'
@@ -79,7 +81,7 @@ cameras.push(
   vonView,
   [-168.5, 7.7, 79, 4],
   [76, -1440, 0, 9],
-  [76, -1540, 0, 2],
+  sidelineView,
   [assembly[0] + 8.05, assembly[1] - 6.3, 199, 13.5],
   [-28, 0, 242.103, 35],
   [-166.9, -6.9, 180, 7],
@@ -289,6 +291,7 @@ function jump(u: number, v: number, yaw = 0, tilt = 4) {
     u = pubX - 13.12
     v = pubZ + 10.17
   }
+  if (inFootballBowl(u,v) && (!spectatorAccess(u,v) || (u === sidelineView[0] && v === sidelineView[1]))) return shot(8)
   const bar = barViews.find(p => p[0] === u && p[1] === v)
   if (bar) return shot(cameras.indexOf(bar) + 1)
   if (inside(u, v, hallFootprint)) {
@@ -309,7 +312,7 @@ function outdoors() {
     !inMarathon(x,z) && !tennis?.active && !sprint.game && !kicks?.active && !tour?.active && stairHeight(x,z) < 0
 }
 function rideable(u: number, v: number) {
-  return !inMarathon(u,v) && !onApproach(u,v) && stairHeight(u,v) < 0 && tailgateClear(u,v) && walkable(u,v)
+  return !inFootballBowl(u,v) && !inMarathon(u,v) && !onApproach(u,v) && stairHeight(u,v) < 0 && tailgateClear(u,v) && walkable(u,v)
 }
 function toggleScooter() {
   if (!scooters || !outdoors() || document.querySelector('dialog[open]')) return
@@ -334,6 +337,7 @@ const exposure = get<HTMLInputElement>('exposure')
 let kicks: ReturnType<typeof createFieldGoals> | undefined
 const kickEntry = get<HTMLButtonElement>('kickEntry')
 let inBowl = false
+let liveGame: ReturnType<typeof createLiveFootball> | undefined
 function locationLabel(t: number) {
   if (lastLocation && t - lastLocation < 240) return
   lastLocation = t
@@ -401,7 +405,7 @@ function locationLabel(t: number) {
                   ? 'Enter Assembly Hall'
                   : inside
                     ? 'Return to south entrance'
-                    : 'Enter the field'
+                    : 'Watch from sideline · E'
   if(roomID||door){
     portal.hidden=false
     portal.textContent=roomID ? 'Go outside · E' : 'Enter '+(door==='nicks'?'Nick’s':door==='union'?'IMU bowling':'McNutt')+' · E'
@@ -478,9 +482,10 @@ function subtitle(place: string) {
       return '114 S Indiana Ave'
     case 'Metz Bicentennial Carillon':
       return 'Cox Arboretum'
+    case 'Football field':
+      return 'Memorial Stadium · Sideline'
     case 'Kirkwood Avenue':
     case 'Sample Gates':
-    case 'Football field':
     case 'Memorial Stadium':
       return 'Bloomington, Indiana'
     default:
@@ -558,6 +563,8 @@ function pose() {
 }
 function shot(id: number) {
   clearGuide()
+  liveGame?.leave(camera)
+  liveGame?.reset()
   if(photo.active)photo.leave()
   closeRoom()
   tennis?.close()
@@ -761,6 +768,7 @@ function events() {
     if (!kicks || !inBowl || sprint.game) return
     reset()
     hide()
+    liveGame?.leave(camera)
     kicks.start()
   }
   portal.onclick = () => {
@@ -892,6 +900,7 @@ function events() {
     if(busRide.active)busRide.lookAround((mx-e.clientX)*factor,(e.clientY-my)*factor)
     else if(tour?.active)tour.lookAround((mx-e.clientX)*factor,(e.clientY-my)*factor)
     else {
+      liveGame?.freeLook()
       heading -= (e.clientX - mx) * factor
       pitch = clamp(pitch + (e.clientY - my) * factor, -1.47, 1.47)
     }
@@ -1028,6 +1037,7 @@ function walk(f: number, r: number, dt: number) {
       return true
     }
     if (prev > 0 && prev < deckHeight) return false
+    if (!spectatorAccess(u,v)) return false
     return upstairs ? (hallDoor?.allowed(u, v) ?? onDeck(u, v)) : tailgateClear(u, v) && walkable(u, v)
   }
   const n = Math.ceil(Math.hypot(dx, dz) / 0.105)
@@ -1044,7 +1054,9 @@ const inspection = (east: number, south: number, angle: number, tilt: number) =>
   tour?.cancel()
   busRide.cancel()
   const indoor = inHall && courtWalkable(east, south)
-  if (!indoor && !walkable(east, south)) return false
+  if (!indoor && (!walkable(east, south) || !spectatorAccess(east,south))) return false
+  liveGame?.leave(camera)
+  liveGame?.reset()
   if(photo.active)photo.leave()
   closeRoom()
   tennis?.close()
@@ -1172,9 +1184,18 @@ function frame(t: number) {
       x = moved.x
       z = moved.z
     } else {
+      if (arrows || throttle || turn) liveGame?.freeLook()
       heading += arrows * dt * 1.6
       walked = walk(throttle,turn,dt)
     }
+    pose()
+  }
+  if (photo.active) liveGame?.freeLook()
+  const tracking = liveGame?.update(camera, dt, inFootballBowl(x,z) && !kicks?.active && !room && !inHall &&
+    !sprint.game && !tennis?.active && !busRide.active && !tour?.active, reduced.checked, heading, pitch)
+  if (tracking) {
+    heading = tracking.heading
+    pitch = tracking.pitch
     pose()
   }
   photo.update(dt, camera, x, z, heading, reduced.checked)
@@ -1183,7 +1204,7 @@ function frame(t: number) {
   camera.updateMatrixWorld()
   locationLabel(t)
   demoTick(x,z,outdoors() && !scooters?.active,jump,reset)
-  groupFrame?.(dt,room?.scene||(inHall&&hall)||scene,budget.tier===2)
+  groupFrame?.update(dt,room?.scene||(inHall&&hall)||scene,budget.tier===2)
   orderTick?.(dt,camera,upstairs&&!room&&!inHall)
   lemonsTick?.(dt, camera, upstairs && !inHall)
   hallDoor?.tick(dt, reduced.checked)
@@ -1376,7 +1397,7 @@ async function init() {
   register(woodlawn.x,woodlawn.z,(root)=>woodlawnCourts(root,()=>!!tennis?.active))
   register(397,-1814,danceMarathon)
   const guests = gatherings(scene)
-  const pong=beerPong(jump)
+  const pong=beerPong(jump, () => groupFrame?.profile(), reset)
   let pongTime=performance.now()
   for(const p of parties)register(p.x,p.z,root=>pong.build(p,root))
   updatePlaces = (dt) => {
@@ -1429,6 +1450,7 @@ async function init() {
     finish(bowl)
     partition(bowl)
     kicks = createFieldGoals(bowl)
+    liveGame = createLiveFootball(bowl, sound)
     built = true
   }
   const first = params.get('view') === '0' ? 10 : Number(params.get('view')) || 2
@@ -1544,6 +1566,7 @@ async function init() {
         housing:homes.pins,
         ballantine:()=>ballantineY,
         kicks: () => kicks?.snapshot(),
+        football: () => liveGame?.snapshot(),
         tennis: () => tennis?.snapshot() ?? null,
         shot,
         walk,

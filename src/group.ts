@@ -364,9 +364,10 @@ export function groups(
   }
   const broadcast = () => { void world.channel?.rename() }
   let shown = false
-  return (dt: number, scene: Scene, compact: boolean) => {
+  function update(dt: number, scene: Scene, compact: boolean) {
     match.sync(world.status === 'online' && !!world.channel, world.channel?.peers.values() ?? [], broadcast)
     if (world.channel?.peers.size || shown) render(dt, scene, spot(), world.channel?.peers, compact)
     shown = !!world.channel?.peers.size
   }
+  return { update, profile: () => ({ name, online: !solo && world.status === 'online' }) }
 }

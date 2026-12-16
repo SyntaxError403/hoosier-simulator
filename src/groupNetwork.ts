@@ -141,7 +141,7 @@ export const realtimeConfigured = !!(
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.startsWith('sb_publishable_')
 )
 let shared: Promise<import('@supabase/supabase-js').SupabaseClient> | undefined
-function getClient() {
+export function getClient() {
   const url = import.meta.env.VITE_SUPABASE_URL,
     key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
   if (!realtimeConfigured) throw Error('Missing public settings')

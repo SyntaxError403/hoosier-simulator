@@ -1,3 +1,4 @@
+import { inFootballBowl } from './sideline'
 import { tradeShell, tradesAccess, tradeName, millHeight, tradePavement } from './tradesSite'
 import { tennisBlocked } from './tennisSite'
 import { luddyApproach } from './luddySite'
@@ -206,7 +207,7 @@ export async function loadWorld(withParking = true) {
       dz = Math.abs(z - field[1])
     if (dx < 5.8 && z - field[1] > 136.88 && z - field[1] < 142.3) return false
     if (dx < 97 && dz < 133) {
-      if (dx < 32 && dz < 67) return !(dx < 0.5 && Math.abs(dz - 57) < 0.6)
+      if (inFootballBowl(x,z)) return !(dx < 0.5 && Math.abs(dz - 57) < 0.6)
       if (z - field[1] < 125 && (dx / 97) ** 2 + (dz / 132) ** 2 < 1.08) return false
     }
     const d = districts.get(cell(x, z))
@@ -263,7 +264,7 @@ export function districtName(x: number, z: number) {
   const trade = tradeName(x, z)
   if (trade) return trade
   if (Math.hypot(x - field[0], z - field[1]) < 160)
-    return Math.abs(x - field[0]) < 32 && Math.abs(z - field[1]) < 66 ? 'Football field' : 'Memorial Stadium'
+    return inFootballBowl(x,z) ? 'Football field' : 'Memorial Stadium'
   if (x > -159 && x < -133 && z < -12 && z> -48) return z< -33?'Hartzell’s':'Greetings · North Dunn'
   if (x > -136 && x < -114 && Math.abs(z)<13) return 'Kilroy’s on Kirkwood'
   if (x >= -38 && x < -19 && z >=34 && z <58) return 'Starbucks · Indiana Ave'

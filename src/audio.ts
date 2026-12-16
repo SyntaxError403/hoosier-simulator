@@ -131,6 +131,16 @@ export class PlazaAudio {
   vehicles(cars: Vehicle[] | undefined, x: number, z: number, heading: number) {
     if (this.enabled) this.traffic?.update(cars, x, z, heading)
   }
+  private cheerUntil = 0
+  whistle(touchdown: boolean) {
+    if (!this.enabled || !this.ctx) return
+    const now = this.ctx.currentTime
+    this.cheerUntil = now + (touchdown ? 3 : 1.15)
+    for (const hz of [2890, 3038]) {
+      this.tone(now, hz, hz * 1.04, .22, .018, .17)
+      this.tone(now + .155, hz * 1.04, hz, .21, .012, .16)
+    }
+  }
   glass(sank = false) {
     if(!this.enabled||!this.ctx)return
     const t=this.ctx.currentTime
@@ -161,7 +171,7 @@ export class PlazaAudio {
     const venue = court || indoors || stands < 157
     const cheering = court ? 0.62 : Math.min(1, Math.max(0, (172 - stands) / 80))
     this.crowd!.gain.setTargetAtTime(
-      cheering * (0.16 + 0.048 * Math.sin(0.87 * t) + 0.041 * Math.sin(2.09 * t)),
+      cheering * (0.16 + Math.min(.26, Math.max(0, this.cheerUntil - t) * .122) + 0.048 * Math.sin(0.87 * t) + 0.041 * Math.sin(2.09 * t)),
       t,
       0.23,
     )

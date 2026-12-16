@@ -52,7 +52,7 @@ try {
   await snap('map')
   await pg.keyboard.press('Escape')
   for (const [key, name] of [
-    ['stadium', 'Memorial Stadium'],
+    ['stadium', 'Memorial Stadium · South entrance'],
     ['field', 'Football field'],
     ['wells', 'Wells Library'],
     ['union', 'Indiana Memorial Union'],
@@ -72,10 +72,11 @@ try {
       await pg.evaluate(() => {
         window.walkStudy.jump(65, -1593, 96, 2)
       })
-      await snap('midfield')
+      await snap('sideline')
     }
   }
-  assert.ok(stats.field.position[2] < -1510 && stats.field.position[2] > -1560)
+  assert.ok(Math.abs(stats.field.position[2]+1593.35) < .1 && Math.abs(stats.field.position[0]-76.45) > 25)
+  assert.deepEqual(stats.field.position,stats.sideline.position)
   assert.ok(stats.wells.position[0] > 700 && Math.abs(stats.union.position[0] - 206.84)<.1 && Math.abs(stats.union.position[2] + 196.7)<.1)
   assert.ok(stats.gates.position[0] === -17.76 && stats.vonlee.position[0] === -73)
   for (const [key, p] of Object.entries({

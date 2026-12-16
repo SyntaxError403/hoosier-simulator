@@ -15,6 +15,7 @@ import { unionBlocks } from './unionSite'
 import { tailgateView } from './tailgate'
 import { trackView } from './trackSite'
 import { assembly } from './site'
+import { sidelineView } from './sideline'
 import { marathonView, parties, tableView } from './eventSites'
 
 export type CampusData = {
@@ -91,12 +92,12 @@ const landmarks: Pin[] = [
   },
   { name: 'Cox Arboretum · 10th and Fee', label: 'Arboretum', alias: 'Kelley Godfrey Plaza entrance BL161C', view: arboretumView, side: -1 },
   { name: 'Metz Bicentennial Carillon', label: 'Carillon', alias: 'Bell tower BL200C', view: carillonView },
-  { name: 'Memorial Stadium', view: [76, -1440, 0, 9], alias: 'Football' },
+  { name: 'Football field · Memorial Stadium', label: 'Football field', view: sidelineView, alias: 'Midfield live game watch football sideline field goals kick', side: -1 },
+  { name: 'Memorial Stadium · South entrance', label: 'South entrance', view: [76, -1440, 0, 9], alias: 'Football' },
   { name: 'Red Lot tailgate', view: tailgateView, alias: 'Cornhole Game day East 17th' },
   { name: 'Woodlawn Tennis Courts', label:'Tennis', view:tennisView, alias:'HPER outdoor singles Woodlawn Avenue' },
   { name: 'IU Dance Marathon', label:'IUDM', view:marathonView, alias:'Tennis Center IUDM Riley For the Kids BL602' },
-  ...parties.map(p=>({name:'House party · '+p.street,label:'Beer pong',view:tableView(p),alias:'Frats fraternity house party beer pong'})),
-  { name: 'Football field', view: [76, -1540, 0, 2], alias: 'Midfield Memorial Stadium field goals kick', side: -1 },
+  ...parties.map(p=>({name:'House party · '+p.street,label:'Beer pong',view:tableView(p),alias:'Frats fraternity house party beer pong leaderboard'})),
   {
     name: 'Assembly Hall · Basketball court',
     label: 'Assembly Hall',
