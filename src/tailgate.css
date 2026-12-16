@@ -39,3 +39,7 @@ body:not(.in-red-lot) #cornhole,
     bottom: 45px;
   }
 }
+body:not(.in-red-lot) #pairBags {display:none}
+#pairBags {position:fixed;right:24px;bottom:99px;font-size:13px;background:#1c1713e8;color:white}
+#cornhole {max-width:min(330px,90vw)}
+@media (max-width:650px) { #pairBags{right:12px;bottom:125px} }

@@ -1,0 +1,111 @@
+#boardBus {
+  position: fixed;
+  bottom: 32px;
+  right: 27px;
+  color: #fff7e8;
+  background: #85192df2;
+  font-size: 14px;
+  font-weight: 600;
+}
+#boardBus:hover {
+  background: #631022;
+}
+body:has(#boardBus:not([hidden])) #hint {
+  display: none;
+}
+body:has(:is(#tourEntry, #portal, #rideScooter, #kickEntry):not([hidden])) #boardBus {
+  bottom: 150px;
+}
+.on-bus
+  :is(
+    #boardBus,
+    #portal,
+    #tourEntry,
+    #map,
+    #menu,
+    #kickEntry,
+    #pad,
+    #hint,
+    #rideScooter,
+    #cornhole,
+    #beerPong,
+    #founder
+  ),
+#busRide[hidden] {
+  display: none;
+}
+#busRide {
+  position: fixed;
+  left: 50%;
+  bottom: 31px;
+  transform: translateX(-50%);
+  width: min(476px, 94vw);
+  border-radius: 14px;
+  border: 1px solid #fff4;
+  padding: 14px;
+  color: #fff8e9;
+  background: #14201df2;
+  backdrop-filter: blur(14px);
+}
+#busRide div {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+}
+#busRide div:first-child {
+  margin: 0 2px 11px;
+  font-variant-numeric: tabular-nums;
+}
+#busRide span {
+  color: #fada9a;
+  font-size: 13px;
+  text-align: right;
+}
+#busRide button {
+  flex: 1;
+  font-size: 13px;
+  padding: 8px 4px;
+  white-space: nowrap;
+}
+#busRide #busSpeed {
+  flex: 0.45;
+}
+#busRide #busExit {
+  background: #96243a;
+  color: white;
+}
+#busRide #busExit:hover {
+  background: #bb2845;
+}
+@media (pointer: coarse) {
+  #boardBus {
+    right: 14px;
+    bottom: 65px;
+  }
+}
+@media (max-width: 840px) {
+  .on-bus #performance {
+    bottom: 162px;
+  }
+}
+@media (max-width: 480px) {
+  #boardBus {
+    font-size: 12px;
+    padding: 10px 8px;
+  }
+  #busRide {
+    padding: 10px;
+    font-size: 13px;
+  }
+  #busRide button {
+    font-size: 11.5px;
+    min-height: 40px;
+  }
+  #busRide span {
+    font-size: 12px;
+  }
+  #busRide div {
+    gap: 4px;
+  }
+}

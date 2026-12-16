@@ -180,3 +180,18 @@ export function gatherings(scene: T.Scene) {
     }
   }
 }
+
+// Reuse the event choreography for player portraits and remote visitors.
+export function dancePose(model:T.Object3D,id:number) {
+  const key = (id%2)*3
+  if(!routines.has(key))routines.set(key,choreography(model,0))
+  const seq=routines.get(key)!
+  const nodes=joints.map(n=>model.getObjectByName(n)!)
+  let time=0
+  return (dt:number)=>{
+    time+=dt
+    const f=(time*.5%1)*frames,a=seq[Math.floor(f)],b=seq[(Math.floor(f)+1)%frames]
+    nodes[0].position.lerpVectors(a.pos,b.pos,f%1)
+    nodes.forEach((o,j)=>o.quaternion.slerpQuaternions(a.q[j],b.q[j],f%1))
+  }
+}

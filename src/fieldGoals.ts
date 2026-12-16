@@ -3,6 +3,7 @@ import { field, clamp, sunPosition } from './site'
 import { Kick, challenge, goal, kickPower, startZ, turf, yard } from './kickingPhysics'
 import { gameBall } from './kickingBall'
 import './kicking.css'
+import { recordScore } from './journalScore'
 
 const [X, Z, Y] = field
 type Phase = 'idle' | 'ready' | 'charging' | 'flight' | 'result'
@@ -311,6 +312,7 @@ export function createFieldGoals(group: T.Group) {
         if (phase === 'flight' && shot.result) {
           endView = new T.Vector3(shot.x, shot.y, shot.z)
           outcomes.push(shot.result)
+          if (outcomes.length === challenge.length) recordScore('field', made())
           phase = 'result'
           display()
         }

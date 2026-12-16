@@ -14,7 +14,7 @@ try {
   const { pickupSites, pickupRange } = await vite.ssrLoadModule('/src/scooterSites.ts')
   const { ScooterDrive, cruise } = await vite.ssrLoadModule('/src/scooterDrive.ts')
   await loadWorld()
-  assert.equal(pickupSites.length, 20)
+  assert.equal(pickupSites.length, 21)
   for (const {
     name,
     view: [x, z],
@@ -66,7 +66,7 @@ try {
     assert.equal(drive.speed, 0)
   }
   console.log(
-    'Scooters · 20 reachable pickup pairs, Sample Gates, braking, curb and wall checks at 12.5–144 fps',
+    'Scooters · 21 reachable pickup pairs, Sample Gates, braking, curb and wall checks at 12.5–144 fps',
   )
 } finally {
   globalThis.fetch = original

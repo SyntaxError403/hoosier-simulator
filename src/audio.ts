@@ -131,7 +131,17 @@ export class PlazaAudio {
   vehicles(cars: Vehicle[] | undefined, x: number, z: number, heading: number) {
     if (this.enabled) this.traffic?.update(cars, x, z, heading)
   }
-  move(x: number, z: number, distance: number, court = false, ridingSpeed = 0) {
+  glass(sank = false) {
+    if(!this.enabled||!this.ctx)return
+    const t=this.ctx.currentTime
+    if(sank){
+      for(let i=0;i<7;i++)this.tone(t+i*.046,390-i*31,185-i*13,.102,.046)
+    }else{
+      this.tone(t,1560,1510,.2,.031)
+      this.tone(t+.03,2106,2056,.18,.016)
+    }
+  }
+  move(x: number, z: number, distance: number, court = false, ridingSpeed = 0, indoors=false) {
     if (!this.enabled || !this.ctx) return
     const c = this.ctx,
       t = c.currentTime
@@ -148,7 +158,7 @@ export class PlazaAudio {
     this.motor?.frequency.setTargetAtTime(82 + rolling * 204, t, 0.07)
     this.motorVolume?.gain.setTargetAtTime(0.029 * rolling, t, 0.065)
     const stands = Math.min(Math.hypot(x - field[0], z - field[1]), Math.hypot(x - 1040, z + 1580))
-    const venue = court || stands < 157
+    const venue = court || indoors || stands < 157
     const cheering = court ? 0.62 : Math.min(1, Math.max(0, (172 - stands) / 80))
     this.crowd!.gain.setTargetAtTime(
       cheering * (0.16 + 0.048 * Math.sin(0.87 * t) + 0.041 * Math.sin(2.09 * t)),
@@ -164,7 +174,7 @@ export class PlazaAudio {
       this.nextChirp = t + 5 + Math.random() * 10
     }
     this.breeze!.gain.setTargetAtTime(
-      court || inMarathon(x, z)
+      court || indoors || inMarathon(x, z)
         ? 0.001
         : 0.015 + 0.022 * rolling + 0.006 * Math.sin(t * 0.82) + 0.003 * Math.cos(t * 2.8),
       t,
@@ -173,7 +183,7 @@ export class PlazaAudio {
     this.stride += distance
     if (this.stride < 0.774) return
     this.stride %= 0.774
-    const ground = court ? 'wood' : surface(x, z)
+    const ground = court || indoors ? 'wood' : surface(x, z)
     for (const [when, hz, volume, decay] of [
       [0, 152, 0.28, 0.092],
       [0.023, court ? 1900 : ground === 'street' ? 2100 : ground === 'brick' ? 1300 : 950, 0.036, 0.064],

@@ -1,0 +1,133 @@
+#biz {
+  position: fixed;
+  bottom: 85px;
+  right: 28px;
+  z-index: 2;
+}
+#biz [hidden] {
+  display: none;
+}
+#sitBiz,
+#pourBiz {
+  background: #86172a;
+  color: #fff9eb;
+  font-weight: 600;
+}
+.at-biz #biz {
+  right: unset;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: max(18px, env(safe-area-inset-bottom));
+}
+.at-biz :is(#pad, #hint, #portal, #meter, header, #credit) {
+  display: none;
+}
+#bizGame {
+  padding: 14px 18px;
+  border-radius: 16px;
+  border: 1px solid #f6dcab55;
+  background: #1c120df2;
+  box-shadow: 0 5px 32px #1404024f;
+  width: min(422px, 94vw);
+  color: #fff5df;
+  font-size: 13px;
+}
+.biz-header,
+.biz-modes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+.biz-header strong {
+  font: 24px Georgia;
+  letter-spacing: -0.7px;
+}
+#bizGame button {
+  font-size: 12px;
+  padding: 5px 10px;
+  background: #ffffff0a;
+  border: 1px solid #eedabe46;
+}
+#bizGame button:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+#bizGame button[aria-pressed='true'] {
+  color: #ffd78d;
+  border-color: #ffd78d;
+}
+#bizGame button:hover:not(:disabled) {
+  color: #fff3c9;
+  background: #993346;
+}
+#bizGame #pourBiz {
+  background: #962039;
+  padding: 9px 5px;
+  width: 100%;
+  margin: 0 0 8px;
+  font-size: 15px;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.biz-modes button {
+  flex: 1;
+  white-space: nowrap;
+}
+#bizScore,
+#bizStatus {
+  margin: 6px 0;
+  text-align: center;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+#bizScore {
+  font-variant-numeric: tabular-nums;
+  color: #ffd78d;
+  white-space: pre-wrap;
+}
+.biz-meter {
+  height: 6px;
+  background: #ffffff26;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.biz-meter i {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+}
+@media (max-width: 650px) {
+  #biz {
+    bottom: 118px;
+    right: 14px;
+  }
+  #bizGame {
+    padding: 10px 12px;
+  }
+}
+@media (min-aspect-ratio: 5/4) {
+  .at-biz #biz {
+    left: auto;
+    transform: none;
+    right: 16px;
+  }
+  #bizGame {
+    width: clamp(270px, 29vw, 368px);
+  }
+}
+@media (max-height: 500px) {
+  #bizGame {
+    font-size: 11px;
+    padding: 8px;
+  }
+  #bizGame button {
+    font-size: 10px;
+    padding: 4px;
+  }
+  .biz-header strong {
+    font-size: 19px;
+  }
+}

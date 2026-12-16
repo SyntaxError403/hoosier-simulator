@@ -1,6 +1,11 @@
 export const pubX = -151,
   pubZ = 12.5,
   pubY = -5.315
+export const barViews = [
+  [pubX-18.62,pubZ+9.72,180,-18],
+  [pubX-28.05,pubZ+14.08,270,-13],
+  [pubX-7.4,pubZ+3.18,180,-13],
+]
 export const railLine = [
   [3.65, 0],
   [11.14, 0],

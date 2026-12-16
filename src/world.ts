@@ -1,3 +1,4 @@
+import { tradeShell, tradesAccess, tradeName, millHeight, tradePavement } from './tradesSite'
 import { tennisBlocked } from './tennisSite'
 import { luddyApproach } from './luddySite'
 import {onApproach,ballantineStep} from './ballantineSite'
@@ -124,6 +125,7 @@ export async function loadWorld(withParking = true) {
   ])
   if (heights.byteLength !== 1088 * 896 * 2) throw Error('Invalid height grid')
   data.surfaces = readSurfaces(vector, unit)
+  tradePavement(data.surfaces, unit)
   for (const [key, s] of data.surfaces) {
     const j = Math.round(key / 128)
     region(key - j * 128, j).surface = s
@@ -160,7 +162,10 @@ export async function loadWorld(withParking = true) {
       ['Franklin Hall', 'Bryan Hall', 'Student Building', 'Memorial Stadium'].includes(b.name)
     )
       continue
+    const trades = x < -870 && x > -985 && z < -565 && z > -800 && tradeShell(b.p[0])
+    if (trades && !b.name) b.name = trades
     if (
+      !trades &&
       b.code !== 'BL602' &&
       b.code !== 'BL153' &&
       b.code !== 'BL001C' &&
@@ -184,6 +189,8 @@ export async function loadWorld(withParking = true) {
   const [west, north, east, south] = data.bounds
   data.parking = await lots
   setLand(new Int16Array(heights), (x, z) => {
+    const tradeAccess = tradesAccess(x, z)
+    if (tradeAccess !== undefined) return tradeAccess
     if (tennisBlocked(x,z)) return false
     if (luddyApproach(x, z) === null) return false
     const event = socialSpace(x,z)
@@ -221,6 +228,8 @@ export async function loadWorld(withParking = true) {
 // Match the walk mesh above the terrain. Keep the underlying elevation
 // field unchanged so other geometry still meets the ground.
 export function walkLift(x: number, z: number) {
+  const floor = millHeight(x, z)
+  if (floor !== undefined) return floor - level(x, z)
   if (x > 698 && x < 708 && z > -228 && z < -205) {
     // The auditorium faces a few degrees off the map grid.
     const u = z + 216.79 - (x - 706.58) * .01265
@@ -251,6 +260,8 @@ export function landing(x: number, z: number, bounds: number[]) {
   return [-17.76, 0.24]
 }
 export function districtName(x: number, z: number) {
+  const trade = tradeName(x, z)
+  if (trade) return trade
   if (Math.hypot(x - field[0], z - field[1]) < 160)
     return Math.abs(x - field[0]) < 32 && Math.abs(z - field[1]) < 66 ? 'Football field' : 'Memorial Stadium'
   if (x > -159 && x < -133 && z < -12 && z> -48) return z< -33?'Hartzell’s':'Greetings · North Dunn'

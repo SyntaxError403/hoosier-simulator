@@ -9,7 +9,13 @@ Start at Sample Gates in Bloomington, Indiana. Take a cart tour, head down Kirkw
 | Action | Controls |
 | --- | --- |
 | Walk and look | WASD and drag, or the touch controls |
-| Search the map | M |
+| Search the map | M. Choose Jump or Walk with compass before picking a destination. |
+| Board a campus bus or get off | Q at a marked stop or while riding |
+| Take a photo or change outfits | V while outside, then choose an outfit, pose and save a photo |
+| Play Sink the Biz | Enter Nick’s with E, sit with B and hold Space to pour. Release to stop. |
+| Order a blue AMF at Upstairs | O at the counter to order, pick up or put away your cup |
+| Bowl at the Union | E to enter, then hold Space and release to roll |
+| Try Demo Day | B at the Mill, Forge, Kiln or Von Lee |
 | Ride or park a scooter | R or tap the scooter button |
 | Drive and brake | W to accelerate, A/D or drag to steer, Space to brake, S to slow down and reverse |
 | Take the cart at Sample Gates | E |
@@ -22,11 +28,23 @@ Start at Sample Gates in Bloomington, Indiana. Take a cart tour, head down Kirkw
 | Enable game audio | Select Sound off. A two-note chime confirms sound is on. |
 | Open world chat and change your name | Enter or World |
 
-The live site connects you automatically. Your display name, avatar location and world messages are public. Names are unverified. Choose **World → Play solo** to disconnect. **Group** creates a separate chat for people with the invitation link. Keep the link private. Scores and races are individual.
+The live site connects you automatically. Your display name, avatar location and world messages are public. Names are unverified. Choose **World → Play solo** to disconnect. **Group** creates a separate chat for people with the invitation link. Keep the link private. Sink the Biz and cornhole offer two-player matches. Choosing Online pairs you with another waiting player in the public world. A Group link only controls who sees your group chat. Other games use individual scores.
+
+### On Kirkwood
+
+Enter [Nick’s English Hut](https://iu-sim.vercel.app/?place=NICKS) to play the house, share a screen with a friend, or join an online match. Take turns pouring into the floating glass. If you sink it, your opponent gets a point. First to two wins. Select Stand up to leave the table. The front room and bucket are interpretations of [the pub photos](https://www.nicksenglishhut.com/gallery) and [the original kit](https://www.nicksenglishhut.com/store/p/sink-the-biz-package). The virtual game adapts the [local tradition](https://www.idsnews.com/article/2025/04/column-iu-activities-before-graduation-nicks-english-hut-iu-cinema-eskenazi-little-500) with its own timing and scoring.
+
+Visit the [Upstairs terrace](https://iu-sim.vercel.app/?view=74) or [scoreboard bar](https://iu-sim.vercel.app/?view=75) and use the order button at the counter. The blue AMF is a virtual prop you can carry around the pub.
 
 ### Around campus
 
-Pick up a scooter at [Sample Gates](https://iu-sim.vercel.app/?place=SCOOTER) or search the map for “scooters” to see all 20 pickup points in order of distance. On touchscreens, push the left stick up and drag to steer. Release the stick to coast to a stop. Park before going inside or starting another activity. Other players can see you riding. Availability and your last parking spot are local to this session. Search for “My parked scooter” to return to it. Parking by the original pickup returns the scooter to the pair.
+Open **Views & settings** for your bucket list, personal bests, and outdoor lighting. Progress and outfit choices stay in this browser. The six-minute day and night cycle, spring shower and fall colors are optional. The walking compass shows a straight-line bearing and distance. Use the map to find paths around buildings.
+
+[Board a bus](https://iu-sim.vercel.app/?place=BUS) for two sightseeing loops with twelve stops. These are in-game routes. Visit [McNutt](https://iu-sim.vercel.app/?place=BL439) for a look inside a dorm, or try ten frames at the [Union](https://iu-sim.vercel.app/?view=21).
+
+[Start at The Mill](https://iu-sim.vercel.app/?place=MILL) to explore the Trades District. Walk into the event hall, take the stairs and look for the bike racks outside. Demo Day takes you to [the Forge](https://iu-sim.vercel.app/?place=FORGE) and [the Kiln](https://iu-sim.vercel.app/?place=KILN) to test your pitch.
+
+Pick up a scooter at [Sample Gates](https://iu-sim.vercel.app/?place=SCOOTER) or search the map for “scooters” to see all 21 pickup points in order of distance. On touchscreens, push the left stick up and drag to steer. Release the stick to coast to a stop. Park before going inside or starting another activity. Other players can see you riding. Availability and your last parking spot are local to this session. Search for “My parked scooter” to return to it. Parking by the original pickup returns the scooter to the pair.
 
 Play singles at [Woodlawn Tennis Courts](https://iu-sim.vercel.app/?place=TENNIS). Walk onto any of the ten courts and press E or tap Play tennis. First to five points wins. You serve each rally and your player tracks the ball. When the ball bounces and the controls turn green, swing with Space for an automatic shot or pick a corner with A or D. Touch players can tap the corresponding buttons. P pauses, Esc or E returns to walking.
 
@@ -55,7 +73,7 @@ npm run build
 npm run preview -- --host 127.0.0.1 --port 4190
 ```
 
-For browser checks, install Chromium with `npx playwright install chromium`. With preview running, use `npm run test:ambient`, `npm run test:ballantine`, `npm run test:alumni`, `npm run test:tour` or `npm run test:online`. The last check requires Realtime configuration at build time. The browser tests need hardware acceleration or a compatible WebGL 2 backend.
+For browser checks, install Chromium with `npx playwright install chromium`. With preview running, use `npm run test:ambient`, `npm run test:ballantine`, `npm run test:alumni`, `npm run test:tour`, `npm run test:kirkwood`, or `npm run test:expansion`. The multiplayer checks `npm run test:online` and `npm run test:social` require Realtime configuration at build time. The browser tests need hardware acceleration or a compatible WebGL 2 backend.
 
 ## About the reconstruction
 

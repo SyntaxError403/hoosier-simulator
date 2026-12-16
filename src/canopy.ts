@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu'
-import { diffuseColor, normalView, positionWorld, cameraPosition, transformNormalToView, vec3 } from 'three/tsl'
+import { diffuseColor, materialColor, mix, vec4, normalView, positionWorld, cameraPosition, transformNormalToView, vec3 } from 'three/tsl'
 import { randomSource } from './site'
-import { sunDirection } from './daylight'
+import { sunDirection, autumn, leafLight } from './daylight'
 
 // The four atlas cells contain independent, asymmetrical shoots. The foot
 // of the petiole stays at the UV origin of the bowed ribbon it grows on.
@@ -76,8 +76,13 @@ export function vegetation(dense=false){
  // Use a sky-facing bias to soften the transition between shoots. Thin
  // leaves transmit warm light towards the eye when looking into the sun.
  mat.normalNode=normalView.add(transformNormalToView(vec3(0,0.63,0))).normalize()
+ // Continuously vary ochre and rust across the crowns. Keep the source
+ // alpha, per-shoot instance colors and fine vein contrast intact.
+ const grove=positionWorld.x.mul(.253).add(positionWorld.z.mul(.37)).add(positionWorld.y.mul(.16)).sin()
+ const ochre=vec3(1.97,grove.mul(.252).add(.435),.36)
+ mat.colorNode=materialColor.mul(vec4(mix(vec3(1),ochre,autumn),1))
  const scatter=positionWorld.sub(cameraPosition).normalize().dot(sunDirection).max(0).pow(4)
- mat.emissiveNode=diffuseColor.rgb.mul(vec3(.87,1,.53)).mul(scatter.mul(.73).add(.21))
+ mat.emissiveNode=diffuseColor.rgb.mul(vec3(.87,1,.53)).mul(scatter.mul(.73).add(.21)).mul(leafLight)
  return mat
 }
 

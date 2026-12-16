@@ -238,3 +238,53 @@
     display: none;
   }
 }
+
+#atlas .map-mode {
+  display: flex;
+  margin-top: 8px;
+  gap: 5px;
+}
+#atlas .map-mode button {
+  flex: auto;
+  font-size: 12px;
+  padding: 7px 9px;
+  background: transparent;
+  color: #f7faf5;
+}
+#atlas .map-mode [aria-pressed=true] {
+  color: #172521;
+  background: #faf5e6;
+}
+#atlas .places em {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #f4cb8e;
+  font-style: normal;
+}
+#atlas .places button:is(:hover,:focus-visible) em {
+  color: #87142a;
+}
+#mapBearing {
+  position: fixed;
+  left: 50%;
+  top: max(86px, 10vh);
+  transform: translateX(-50%);
+  max-width: 90vw;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 13px;
+  background: #17251feb;
+  border-radius: 28px;
+  color: white;
+  font-size: 13px;
+}
+#mapBearing span:first-child { color: #ffda9d; font-size: 21px; line-height: 1; }
+#mapBearing span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mapBearing b { color: #ffda9d; white-space: nowrap; }
+body:is(.posing,.at-biz) #mapBearing { display: none }
+@media(max-width:790px) {
+  #atlas .places {min-height:54px}
+  #mapBearing {width:max-content; top:110px}
+}

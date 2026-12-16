@@ -1,3 +1,4 @@
+import { match } from './tableMatch'
 import type { Scene } from 'three/webgpu'
 import {
   realtimeConfigured,
@@ -361,8 +362,10 @@ export function groups(
     select(solo ? world : party)
     open()
   }
+  const broadcast = () => { void world.channel?.rename() }
   let shown = false
   return (dt: number, scene: Scene, compact: boolean) => {
+    match.sync(world.status === 'online' && !!world.channel, world.channel?.peers.values() ?? [], broadcast)
     if (world.channel?.peers.size || shown) render(dt, scene, spot(), world.channel?.peers, compact)
     shown = !!world.channel?.peers.size
   }

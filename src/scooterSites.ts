@@ -6,6 +6,8 @@ const sites: [string, number, number, number, number?][] = [
   ['Von Lee', -78.4, -4.65, 8],
   ['Kirkwood & Dunn', -170.5, 4.45, 155],
   ['Courthouse Square', -617, -44, 270],
+  // Continue the line of bike racks westward, away from the Mill steps.
+  ['Trades District · The Mill', -908.67, -628.35, 0],
   ['Dunn Meadow', 91.82, -144.93, 315],
   ['Memorial Union', 204.84, -198.2, 90],
   ['Ballantine Hall', 413, 41.3, 180],

@@ -2,14 +2,33 @@ import * as T from 'three/webgpu'
 import { driveCurve, shuttlePaths } from './vehicleRoutes'
 import { busModel, vehicleMotion } from './vehicles'
 import { level, clamp } from './site'
+import { busPins } from './busStops'
+import { busRide } from './busRide'
+import type { Vehicle } from './trafficAudio'
 
-import type {Vehicle} from './trafficAudio'
+export { busRide }
+
 export function campusBuses(scene: T.Scene, traffic: Vehicle[]) {
   let template: T.Group | undefined
-  const loops = shuttlePaths.map((path) => {
+  const loops = shuttlePaths.map((path, line) => {
     const curve = driveCurve(path, true)
     const length = curve.getLength()
-    return { curve, length }
+    const sample = new T.Vector3()
+    // Both the waiting rider and the approaching bus refer to the same
+    // arc-length markers. Project each stop once per line, not per bus.
+    const markers = busPins.filter(pin => pin.line === line).map(pin => {
+      let best = Infinity, at = 0
+      for (let a = 0; a < length; a += .75) {
+        curve.getPointAt(a / length, sample)
+        const d = Math.hypot(pin.x - sample.x, pin.z - sample.z)
+        if (d < best) {
+          best = d
+          at = a
+        }
+      }
+      return { ...pin, at }
+    })
+    return { curve, length, markers }
   })
   const buses = [
     [0, 165],
@@ -23,83 +42,65 @@ export function campusBuses(scene: T.Scene, traffic: Vehicle[]) {
     [1, 2280],
     [1, 2890],
   ].map(([index, start]) => {
-    const { curve, length } = loops[index]
-    const p = new T.Vector3(),
-      dir = new T.Vector3(),
-      next = new T.Vector3(),
-      tail = new T.Vector3()
+    const { curve, length, markers } = loops[index]
+    const p = new T.Vector3(), dir = new T.Vector3(), next = new T.Vector3(), tail = new T.Vector3()
     const bus = { p, dir, length: 12.2, car: true, speed: 0 }
     traffic.push(bus)
     let mesh: T.Group | undefined, spin: ReturnType<typeof vehicleMotion> | undefined
-    let distance = start % length,
-      speed = 7,
-      hold = 0
-    const stops =
-      index === 0
-        ? [
-            [-26, 17],
-            [99, -216],
-            [269, -510],
-            [318, -1388],
-            [-158, -1200],
-            [-145, -118],
-          ]
-        : [
-            [-13, -568],
-            [616, -564],
-            [661, -864],
-            [516, -1391],
-            [263, -569],
-            [118, -220],
-          ]
-    const markers = stops.map(([x, z]) => {
-      let best = Infinity,
-        at = 0
-      for (let a = 0; a < length; a += 2) {
-        curve.getPointAt(a / length, next)
-        const d = Math.hypot(x - next.x, z - next.z)
-        if (d < best) {
-          best = d
-          at = a
-        }
-      }
-      return at
-    })
-    return (dt: number, camera: T.PerspectiveCamera, indoor: boolean) => {
+    let distance = start % length, speed = 7, hold = 0
+    let blocked = 0
+    const gapTo = (at: number) => (at + length - distance) % length
+    function arrive(i: number) {
+      distance = (markers[i].at + .1) % length
+      blocked = speed = 0
+      hold = 3.7
+    }
+    function pose() {
       curve.getPointAt(distance / length, p)
       curve.getPointAt(((distance + 3.24) % length) / length, next)
       curve.getPointAt(((distance + length - 3.03) % length) / length, tail)
       dir.subVectors(next, tail).normalize()
-      const x = camera.position.x - p.x,
-        z = camera.position.z - p.z
+    }
+    function advance(dt: number, camera: T.PerspectiveCamera, indoor: boolean, riding: boolean) {
+      pose()
+      const x = camera.position.x - p.x, z = camera.position.z - p.z
       const range = x * x + z * z
       const ahead = x * dir.x + z * dir.z
-      let gap = !indoor && ahead > 0 && Math.abs(x * dir.z - z * dir.x) < 1.81 ? ahead - 7.9 : Infinity
-      if (range < 160 ** 2) {
+      let gap = !riding && !indoor && ahead > 0 && Math.abs(x * dir.z - z * dir.x) < 1.81 ? ahead - 7.9 : Infinity
+      if (range < 160 ** 2 || riding) {
         for (const other of traffic) {
           if (other.p === p || other.dir.lengthSq() < 0.1) continue
-          const dx = other.p.x - p.x,
-            dz = other.p.z - p.z
+          const dx = other.p.x - p.x, dz = other.p.z - p.z
           const front = dx * dir.x + dz * dir.z
+          // A stop skip can put an ambient actor behind the passenger but
+          // inside the rear half of this bus. It must yield to the bus rather
+          // than deadlock with a passenger it considers to be in its way.
+          if (riding && front <= 4.6 + other.length * .5) continue
           if (front > 0 && Math.abs(dx * dir.z - dz * dir.x) < (other.car ? 2.37 : 1.62))
             gap = Math.min(gap, front - 7.1 - other.length / 2)
         }
       }
+      // Crossing traffic also yields to the camera. Break a prolonged
+      // stand-off at walking speed until the passenger clears the queue.
+      blocked = riding && hold === 0 && gap < .02 ? blocked + dt : 0
+      if (blocked > 2) gap = .38
       let stopAt = Infinity
-      for (const m of markers) stopAt = Math.min(stopAt, (m + length - distance) % length)
+      for (const m of markers) stopAt = Math.min(stopAt, gapTo(m.at))
       hold = Math.max(0, hold - dt)
-      if (stopAt < 0.18 && !hold && gap > 0.25) {
+      if (stopAt < .18 && !hold && gap > .25) {
         hold = 3.7
-        distance = (distance + stopAt + 0.1) % length
+        distance = (distance + stopAt + .1) % length
+        speed = 0
       }
-      const limit = Math.min(9, Math.sqrt(Math.max(0, 5.6 * (stopAt + 0.06))), Math.sqrt(Math.max(0, 6 * gap)))
+      const limit = Math.min(9, Math.sqrt(Math.max(0, 5.6 * (stopAt + .06))), Math.sqrt(Math.max(0, 6 * gap)))
       speed += clamp((hold ? 0 : limit) - speed, -dt * 4, dt * 2.25)
-      const advance = Math.max(0, Math.min(gap, speed * dt))
+      const advance = Math.max(0, Math.min(gap, speed * dt, stopAt))
       bus.speed = dt > 0 ? advance / dt : 0
       distance = (distance + advance) % length
-      const visible =
-        range < 156 ** 2 && !indoor && !(Math.abs(x * dir.z - z * dir.x) < 1.32 && Math.abs(ahead) < 6.09)
+      const visible = !riding && range < 156 ** 2 && !indoor &&
+        !(Math.abs(x * dir.z - z * dir.x) < 1.32 && Math.abs(ahead) < 6.09)
       if (mesh) mesh.visible = visible
+      if (riding) pose()
       if (!visible) return
       if (!mesh) {
         template ??= busModel()
@@ -107,14 +108,16 @@ export function campusBuses(scene: T.Scene, traffic: Vehicle[]) {
         spin = vehicleMotion(mesh, true)
         scene.add(mesh)
       }
-      const front = level(next.x, next.z),
-        rear = level(tail.x, tail.z)
+      const front = level(next.x, next.z), rear = level(tail.x, tail.z)
       mesh.position.set(p.x, (front + rear) * 0.5 + 0.02, p.z)
       mesh.rotation.set(-Math.atan2(front - rear, 6.27), Math.atan2(dir.x, dir.z), 0, 'YXZ')
       spin!(distance)
     }
+    return { line: index, advance, arrive, markers, gapTo, p, dir, next, tail,
+      get waiting() { return hold > 0 } }
   })
+  busRide.attach(scene, buses)
   return (dt: number, camera: T.PerspectiveCamera, indoor: boolean) => {
-    for (const bus of buses) bus(dt, camera, indoor)
+    for (const bus of buses) if (bus !== busRide.current) bus.advance(dt, camera, indoor, false)
   }
 }

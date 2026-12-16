@@ -2,18 +2,8 @@ import type { PerspectiveCamera } from 'three/webgpu'
 import { Sprint, lap, laps, route } from './sprint'
 import { trackView, trackY } from './trackSite'
 import './sprint.css'
+import { raceBestKey as bestKey, raceClock as clock, recordScore } from './journalScore'
 
-const bestKey = 'bloomington.armstrong.sprint.v1'
-function clock(seconds: number) {
-  const cs = Math.floor(100 * Math.max(seconds, 0))
-  return (
-    Math.floor(cs / 6000) +
-    ':' +
-    String(Math.floor(cs / 100) % 60).padStart(2, '0') +
-    '.' +
-    String(cs % 100).padStart(2, '0')
-  )
-}
 function ordinal(n: number) {
   return n + (n > 10 && n < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th')
 }
@@ -102,6 +92,7 @@ export function sprintUI(keys: Set<string>) {
       set('.race-result p', 'Follow a wheel to draft. Move inside on the turns to save distance.')
       return
     }
+    recordScore('race', ride.rider.finish)
     const record = ride.rider.finish < best
     if (record) {
       best = ride.rider.finish

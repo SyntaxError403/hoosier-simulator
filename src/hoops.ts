@@ -1,4 +1,5 @@
 import './hoops.css'
+import { recordScore } from './journalScore'
 import * as T from 'three/webgpu'
 import { assembly } from './site'
 import { foot, goalLine, hoop } from './arenaFloor'
@@ -450,6 +451,7 @@ export function createHoops(hall: T.Scene, camera: T.PerspectiveCamera, goToLine
       points += shotValue
       made++
       streak++
+      recordScore('hoops', streak)
       result = 'make'
       if (!reduced) {
         rest()

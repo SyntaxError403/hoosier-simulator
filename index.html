@@ -122,6 +122,15 @@
       <div><button id="tourPlay">Pause</button><button id="tourPace" title="Tour speed">1×</button><button id="tourLook">Face front</button><button id="tourExit">Step off</button><button id="tourArrive">Arrive</button></div>
     </aside>
     <button id="kickEntry" hidden>Kick field goals · F</button>
+    <button id="poseBench" hidden>Sit &amp; read</button>
+    <div id="photoTools" hidden>
+      <select id="outfit" aria-label="Choose an outfit">
+        <option value="3">Crimson hoodie</option><option value="1">Cream hoodie</option>
+        <option value="5">Slate hoodie</option><option value="0">Teal jacket</option>
+        <option value="4">Red jacket</option><option value="2">Olive jacket</option>
+      </select>
+      <button id="photoDance">Dance</button><button id="savePhoto">Save photo</button><button id="photoClose">Done</button>
+    </div>
     <button id="portal" hidden></button>
     <div id="hint">W A S D to walk &nbsp; · &nbsp; Drag to look &nbsp; · &nbsp; M for map</div>
     <a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
@@ -135,8 +144,13 @@
         <option value="morning">Morning · 10 am</option>
         <option value="afternoon" selected>Sunny afternoon · 3:57 pm</option>
         <option value="evening">Warm evening · 6 pm</option>
+        <option value="night">After dark</option>
+        <option value="cycle">Day &amp; night cycle</option>
+        <option value="rain">Spring shower</option>
+        <option value="autumn">Fall colors</option>
       </select></label>
       <button id="detailRestart" hidden>Restart with full-size textures</button>
+      <button id="openPhoto">Outfit &amp; group photo · V</button>
       <p>Choose a starting view</p>
       <section>
         <button data-shot="1">1 &nbsp; West curb</button><button data-shot="2">2 &nbsp; Plaza</button
@@ -149,7 +163,14 @@
         <button data-shot="70">Ballantine Hall</button><button data-shot="72">Spinning globe</button>
         <button data-shot="73">Ballantine stairs</button><button data-shot="71">North entrance</button>
         <button data-shot="69">IU Auditorium</button><button data-shot="23">Showalter Fountain</button>
+        <button data-place="NICKS">Nick’s · Sink the Biz</button>
+        <button data-shot="49">Von Lee · Demo Day</button>
+        <button data-shot="74">Upstairs · Blue AMF</button><button data-shot="75">Scoreboard bar</button>
+        <button data-shot="16">Lemon toss</button><button data-shot="21">IMU · Bowling</button>
+        <button data-place="BL439">McNutt Quadrangle</button><button data-place="MILL">The Mill · Trades District</button>
+        <button data-place="FORGE">The Forge</button><button data-place="KILN">The Kiln · Soma</button>
         <button data-place="TENNIS">Woodlawn Tennis Courts</button>
+        <button data-place="BUS">Campus bus · Sample Gates</button>
         <button data-place="SCOOTER">Scooters · Sample Gates</button>
         <button data-place="BL404">Luddy Hall</button><button data-place="IUDM">IU Dance Marathon</button>
         <button data-place="PONG">House party · Beer pong</button>

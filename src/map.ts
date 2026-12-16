@@ -1,3 +1,7 @@
+import { approach, guide, mapAction, searchKey } from './mapGuide'
+import { barViews } from './pubSite'
+import {busPins} from './busStops'
+import { tradePins } from './tradesSite'
 import { courts, tennisView, woodlawn } from './tennisSite'
 import { pickupSites } from './scooterSites'
 import {northView} from './ballantineSite'
@@ -32,7 +36,7 @@ type MapOptions = {
 type Pin = { name: string; view: number[]; label?: string; alias?: string; side?: number }
 type Rect = { x: number; y: number; w: number; h: number }
 const landmarks: Pin[] = [
-  { name: 'Sample Gates', view: [-17.76, 0.24, 90, 7.5], alias: 'Old Crescent' },
+  { name: 'Sample Gates', view: [-17.76, 0.24, 90, 7.5], alias: 'Old Crescent Golf cart tour' },
   {
     name: 'IU Innovates · Von Lee',
     label: 'Von Lee',
@@ -40,6 +44,7 @@ const landmarks: Pin[] = [
     alias: '517 East Kirkwood Avenue',
     side: -1,
   },
+  { name: 'Nick’s English Hut', label: 'Nick’s', view: [-184.51,-6.7,0,9], alias: "Nicks Nick's Sink the Biz 423 East Kirkwood Avenue" },
   { name: 'Kilroy’s on Kirkwood', view: [-125,-4,182,9], alias:'KOK Kilroys 502' },
   { name: 'Starbucks · Indiana Avenue', view: [-26,56.3,316,10], alias:'Bapu Teahouse coffee 110 S Indiana' },
   { name: 'BuffaLouie’s at the Gables',view: [-24,63.8,270,9], alias:'Lewis Building wings Hoagy 114 S Indiana' },
@@ -49,9 +54,12 @@ const landmarks: Pin[] = [
   {
     name: 'The Upstairs Pub · Dunnkirk Square',
     label: 'Upstairs Pub',
-    alias: 'Jimmy John’s Insomnia Cookies Dunkirk Dunnkirk Square',
+    alias: 'Jimmy John’s Insomnia Cookies Dunkirk Dunnkirk Square lemon toss secret Library',
     view: [-166.9, -6.9, 180, 7],
   },
+  {name:'Upstairs · Terrace bar', label:'Terrace bar', alias:'Blue AMF order Upstairs Pub drink', view:barViews[0]},
+  {name:'Upstairs · Scoreboard bar', label:'Sports bar', alias:'Blue AMF order Upstairs Pub drink', view:barViews[1]},
+  ...tradePins,
   { name: 'Courthouse Square', view: [-684, -19.8, 33, 15], alias: 'Monroe County downtown', side: -1 },
   {
     name: 'Dunn’s Woods · Old Crescent',
@@ -63,12 +71,12 @@ const landmarks: Pin[] = [
   { name: 'Kirkwood Observatory', view: [65.7, 100.8, 313, 11], alias: 'Daniel Kirkwood' },
   { name: 'Sundial Circle', view: [144.4, -29.3, 297, 10], alias: 'Klopsch sundial' },
   { name: 'Dunn Meadow', view: [83.6, -153.3, 43, -2] },
-  { name: 'Indiana Memorial Union', label: 'Memorial Union', view: [206.84, -196.7, 180, 20.5], alias: 'IMU' },
+  { name: 'Indiana Memorial Union', label: 'Memorial Union', view: [206.84, -196.7, 180, 20.5], alias: 'IMU bowling billiards' },
   {name:'Eskenazi Museum of Art',label:'Art Museum',view:museumView,alias:'Indiana Arc red sculpture Perry light totem BL153',side:-1},
   { name: 'Showalter Fountain', view: [642, -216.34, 90, 6], alias: 'Fine Arts Plaza' },
   { name: 'IU Auditorium', view: auditoriumView, alias: 'Fine Arts Plaza auditorium BL171', side:-1 },
   {name:'Ballantine · North entrance',label:'Globe',view:northView,alias:'geophysical globe spinning Ballentine'},
-  { name: 'Wells Library', view: [840, -424.5, 8, 18], alias: 'Herman B Wells' },
+  { name: 'Wells Library', view: [840, -424.5, 8, 18], alias: 'Herman B Wells Library' },
   {
     name: 'Hodge Hall · Kelley School of Business',
     label: 'Kelley',
@@ -93,7 +101,7 @@ const landmarks: Pin[] = [
     name: 'Assembly Hall · Basketball court',
     label: 'Assembly Hall',
     view: assembly,
-    alias: 'Simon Skjodt Assembly Hall basketball banners',
+    alias: 'Simon Skjodt Assembly Hall basketball banners hoops',
   },
   {
     name: 'Assembly Hall plaza',
@@ -106,7 +114,7 @@ const landmarks: Pin[] = [
     name: 'Bill Armstrong Stadium',
     label: 'Armstrong Stadium',
     view: trackView(27, 35, 231, 6),
-    alias: 'Little 500 cycling',
+    alias: 'Little 500 Little Five Little 5 cycling bike race',
   },
 ]
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
@@ -192,9 +200,11 @@ function prepare(data: CampusData) {
   const halls: Pin[] = []
   for (const { name, p } of data.buildings) {
     if (!name || !p.length || name === 'Simon Skjodt Assembly Hall') continue
-    const x = p.reduce((s, a) => s + a[0], 0) / p.length
-    const z = Math.max(...p.map((a) => a[1]))
-    halls.push({ name, view: [x, z + 6, 0, 10] })
+    if (name === 'Herman B Wells Library') continue
+    const alias = name.startsWith('Student Recreational') ? 'SRSC'
+      : name === 'Bart Kaufman Field' ? 'Baseball stadium' : ''
+    const view = approach(p,data.bounds)
+    if (view) halls.push({ name, view, alias })
   }
   return {
     pavement: data.surfaces ? pavement : null,
@@ -213,7 +223,7 @@ function prepare(data: CampusData) {
 let atlas: ReturnType<typeof prepare> | undefined
 
 export async function openMap({ position, jump, data, housingPins=[], parkedView }: MapOptions) {
-  const places=[...landmarks,...housingPins]
+  const places=[...landmarks,...housingPins,...busPins]
   const you = position()
   const pickups: Pin[] = pickupSites.map(({name,view})=>({
     name:'Scooters · '+name, label:name, alias:'scooter '+name, view
@@ -228,9 +238,13 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
     <aside>
       <h2>Bloomington</h2>
       <input type="search" aria-label="Search campus and streets" placeholder="Find a place, street or scooter">
-      <div class="places" aria-label="Jump to a location"></div>
+      <div class="map-mode" role="group" aria-label="Travel mode">
+        <button aria-pressed="true" id="mapJump">Jump</button>
+        <button aria-pressed="false" id="mapWalk">Walk with compass</button>
+      </div>
+      <div class="places" aria-label="Choose a destination"></div>
       <div class="key"><span>Detailed areas</span><span>Map context</span><span>You</span></div>
-      <p>Choose a place or tap the map to walk there. Drag to pan and scroll or pinch to zoom.</p>
+      <p>Choose a place or tap the map. The compass points straight to your destination. Drag to pan and scroll or pinch to zoom.</p>
     </aside>
     <div class="sheet">
       <canvas aria-label="Map of IU Bloomington and Kirkwood Avenue" tabindex="0"></canvas>
@@ -251,8 +265,17 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
   const search = dialog.querySelector('input')!
   const status = dialog.querySelector('output')!
   const close = () => dialog.close()
+  let walking = false
+  const direct = dialog.querySelector<HTMLButtonElement>('#mapJump')!
+  const compass = dialog.querySelector<HTMLButtonElement>('#mapWalk')!
+  for (const mode of [direct,compass]) mode.onclick = () => {
+    walking = mode === compass
+    direct.setAttribute('aria-pressed', String(!walking))
+    compass.setAttribute('aria-pressed', String(walking))
+  }
   const go = (p: Pin) => {
     close()
+    if (walking) return guide(p,position)
     const [x, z, heading, pitch] = p.view
     jump(x, z, heading, pitch)
   }
@@ -319,7 +342,7 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
   watcher.observe(canvas)
 
   function display() {
-    const query = search.value.trim().toLowerCase()
+    const query = searchKey(search.value)
     const scooterSearch = query.includes('scoot') || query.includes('parked') || query === 'sco' || query === 'scoo'
     destinations = scooterSearch ? pickups : places
     active=undefined
@@ -328,12 +351,19 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
     const seen = new Set<string>()
     list.replaceChildren()
     for (const pin of choices) {
-      if (![pin.name, pin.alias].join(' ').toLowerCase().includes(query) || seen.has(pin.name)) continue
-      seen.add(pin.name)
+      const action = mapAction(pin.name)
+      const key = searchKey(pin.name)
+      if (seen.has(key) || (query && !searchKey([pin.name,pin.alias,action].join(' ')).includes(query))) continue
+      seen.add(key)
       const button = document.createElement('button')
       button.type = 'button'
       const title = document.createElement('span')
       title.textContent = pin.name
+      if (action) {
+        const detail = document.createElement('em')
+        detail.textContent = action
+        title.append(detail)
+      }
       const howFar = document.createElement('small')
       howFar.textContent = reading(distance(pin.view, you))
       button.append(title, howFar)
@@ -471,8 +501,7 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
     const [x, z] = world(p[0], p[1])
     if (!atlas || x < atlas.bounds[0] || z < atlas.bounds[1] || x > atlas.bounds[2] || z > atlas.bounds[3])
       return
-    close()
-    jump(x, z)
+    go({name:'Map pin',view:[x,z]})
   }
   canvas.onpointercancel = canvas.onlostpointercapture = (e) => {
     touches.delete(e.pointerId)

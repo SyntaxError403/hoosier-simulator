@@ -1,3 +1,4 @@
+import { readSeat, type Seat } from './tableMatch'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 
 export type Spot = {
@@ -5,7 +6,10 @@ export type Spot = {
   y: number
   z: number
   yaw: number
-  space: 'campus' | 'office' | 'hall' | 'pub' | 'busy'
+  look?: number
+  pose?: 'read'|'dance'
+  seat?: Seat
+  space: 'nicks' | 'union' | 'dorm' | 'campus' | 'office' | 'hall' | 'pub' | 'busy'
   place: string
   riding?: boolean
 }
@@ -83,7 +87,7 @@ function validate(p: Packet): Packet | undefined {
     !Number.isSafeInteger(p.at) ||
     Math.abs(Date.now() - p.at) > 120000 ||
     !['hello', 'chat', 'move', 'leave'].includes(p.type) ||
-    !['campus', 'office', 'hall', 'pub', 'busy'].includes(p.space) ||
+    !['nicks','union','dorm','campus', 'office', 'hall', 'pub', 'busy'].includes(p.space) ||
     ![p.x, p.y, p.z, p.yaw].every(Number.isFinite) ||
     Math.abs(p.y) > 200 ||
     Math.abs(p.yaw) > 7 ||
@@ -96,6 +100,9 @@ function validate(p: Packet): Packet | undefined {
     return
   return {
     ...p,
+    seat: readSeat(p.seat),
+    look: Number.isInteger(p.look) && p.look! >= 0 && p.look! < 6 ? p.look : undefined,
+    pose: p.pose === 'read' || p.pose === 'dance' ? p.pose : undefined,
     riding: p.space === 'campus' && p.riding === true,
     name: clean(p.name, 20),
     place: clean(p.place, 48),

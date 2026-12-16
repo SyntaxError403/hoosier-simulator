@@ -4,6 +4,7 @@ import { TennisGame, targetScore, type Aim } from './tennisGame'
 import { matchBall, tennisPlayer } from './tennisPlayers'
 import { woodlawn, type Court } from './tennisSite'
 import './tennis.css'
+import { recordScore } from './journalScore'
 
 export function createTennis(
   scene: T.Scene,
@@ -141,7 +142,9 @@ export function createTennis(
   }
   function update(dt: number, reduced: boolean) {
     if (paused) dt = 0
+    const wasOver = game.phase === 'over'
     game.advance(dt)
+    if (!wasOver && game.phase === 'over') recordScore('tennis', game.you)
     human(game, dt)
     cpu(game, dt)
     ball(game, dt, reduced)

@@ -1,3 +1,5 @@
+import {match} from './tableMatch'
+import {recordScore} from './journalScore'
 import * as T from 'three/webgpu'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { clamp, level } from './site'
@@ -57,7 +59,10 @@ export function cornhole(root: T.Group) {
   ui.hidden = true
   ui.innerHTML =
     '<span id="bagScore" aria-live="polite">Cornhole · Hold C or press here</span><span class="charge"><i></i></span>'
-  document.body.append(ui)
+  const play=document.createElement('button')
+  play.hidden=true
+  play.id='pairBags'
+  document.body.append(ui,play)
   const score = ui.querySelector('span')!,
     bar = ui.querySelector('i')!
   const start = new T.Vector3(),
@@ -69,6 +74,21 @@ export function cornhole(root: T.Group) {
     points = 0,
     count = 0,
     landing = ''
+  let online=false, seen=0, scoreline='', opponentPoints=0
+  function resetGame(){
+    count=points=opponentPoints=seen=held=0
+    landing=scoreline=''
+    bag.visible=false
+    flight=-1
+    bar.style.transform='scaleX(0)'
+  }
+  play.onclick=()=>{
+    resetGame()
+    online=!online
+    if(online)match.start('bags')
+    else match.clear()
+    score.textContent=online?match.notice:'Cornhole · Hold C or press here'
+  }
   const cancel = () => {
     held = 0
     bar.style.transform = 'scaleX(0)'
@@ -78,40 +98,55 @@ export function cornhole(root: T.Group) {
   const power = () => 1 - Math.abs((((performance.now() - held) / 1110) % 2) - 1)
   function begin() {
     if (!ready() || held || flight >= 0) return
+    if(online&&(!match.turn||seen!==match.moves.length||seen>=8))return
     if (count === 4) {
       points = count = 0
     }
     held = performance.now()
     score.textContent = 'Release in the gold zone'
   }
+  function land(dx:number,dz:number,other=false) {
+      start.copy(player)
+      start.y -= 0.63
+      start.x += other ? -.4 : .2
+      end.copy(target)
+      end.z += dz
+      end.x += dx
+      end.y = level(end.x, end.z) + 0.046
+      flight = 0
+      const good = Math.abs(end.x - X) < 0.33 && Math.abs(end.z - Z) < 0.61
+      const ace = good && Math.hypot(end.x - target.x, end.z - target.z) < 0.098
+      if (good) end.y = target.y + 0.025 + (target.z - end.z) * 0.182
+      const value = ace ? 3 : good ? 1 : 0
+      if(other)opponentPoints+=value
+      else {points+=value;count++}
+      landing = ace ? 'In the hole! +3' : good ? 'On the board +1' : 'Miss'
+      if (online) {
+        const done=seen===8
+        const next=done?(points===opponentPoints?'Draw':points>opponentPoints?'You win!':'You lose'):match.turn?'Your throw':'Their throw'
+        scoreline='You '+points+' – '+opponentPoints+' '+match.opponent+' · '+next
+        landing+=' · '+scoreline
+        if(done)recordScore('bags',points)
+      }else{
+        landing+=' · '+points+' pts · '+count+'/4'
+        if(count===4){
+          landing+=' · Play again'
+          recordScore('bags',points)
+        }
+      }
+      bag.material=other?red:cream
+      bag.visible = true
+      score.textContent = online? (other?match.opponent:'You')+' · Throw '+seen+'/8':'Bag '+count+' of 4'
+  }
   function toss() {
     if (held && ready()) {
       const deviation = power() - 0.72
-      start.copy(player)
-      start.y -= 0.63
-      end.copy(target)
-      end.z -= deviation * 4.1
-      const dx = target.x - start.x,
-        dz = target.z - start.z
-      end.x += clamp((dx * view.z - dz * view.x) * 0.14, -0.85, 0.85)
-      end.y = level(end.x, end.z) + 0.046
-      flight = 0
-      count++
-      const good = Math.abs(end.x - X) < 0.33 && Math.abs(end.z - Z) < 0.61
-      const ace = good && Math.hypot(end.z - target.z, end.x - X) < 0.098
-      if (good) end.y = target.y + 0.025 + (target.z - end.z) * 0.182
-      const value = ace ? 3 : good ? 1 : 0
-      points += value
-      landing =
-        (ace ? 'In the hole! +3' : good ? 'On the board +1' : 'Miss') +
-        ' · ' +
-        points +
-        ' pts · ' +
-        count +
-        '/4'
-      if (count === 4) landing += ' · Play again'
-      bag.visible = true
-      score.textContent = 'Bag ' + count + ' of 4'
+      const dx=clamp(((target.x-player.x)*view.z-(target.z-player.z)*view.x)*.14,-.85,.85)
+      const dz=-deviation*4.1
+      if(online){
+        // Encode a landing to the nearest 2mm across and 5mm down the board.
+        match.play((Math.round(dx*500)+500)*1000+Math.round(dz*200)+300)
+      }else land(dx,dz)
     }
     cancel()
   }
@@ -137,6 +172,26 @@ export function cornhole(root: T.Group) {
     if (!eligible && held) cancel()
     if (eligible && ui.hidden) score.textContent = 'Cornhole · Hold C or press here'
     ui.hidden = !eligible
+    play.hidden = !eligible || !match.connected
+    if (online && (!eligible || match.seat?.kind!=='bags')) {
+      if(match.seat?.kind==='bags')match.clear()
+      resetGame()
+      online=false
+      score.textContent=match.notice||'Cornhole · Hold C or press here'
+    }
+    const label=online?'Leave match':'Play online'
+    if(play.textContent!==label)play.textContent=label
+    if(online && flight<0 && !held){
+      if (seen<match.moves.length) {
+        const value=match.moves[seen]
+        const other=seen%2!==match.side
+        seen++
+        land((Math.floor(value/1000)-500)/500,(value%1000-300)/200,other)
+      } else {
+        const state=scoreline || (match.playing?(match.turn?'Your throw · Hold C':match.opponent+' throws first'):match.notice)
+        if(score.textContent!==state)score.textContent=state
+      }
+    }
     if (held) bar.style.transform = 'scaleX(' + power() + ')'
     if (flight >= 0) {
       flight += Math.min(0.1, (now - last) * 0.001)

@@ -1,0 +1,56 @@
+#photoTools {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  width: max-content;
+  max-width: 96vw;
+  gap: 8px;
+  padding: 8px;
+  background: #19130de0;
+  border: 1px solid #ffffff42;
+  border-radius: 14px;
+}
+#photoTools[hidden],
+.posing > :is(header, aside, button, a, #hint, #pad) {
+  display: none !important;
+}
+#photoTools select {
+  margin: 0;
+  max-width: 175px;
+  color: #211811;
+  background: #fff7e7;
+  padding: 10px 6px;
+  border-radius: 6px;
+}
+#savePhoto {
+  background: #8d1429;
+  color: white;
+}
+#poseBench {
+  position: fixed;
+  right: 18px;
+  top: 100px;
+  background: #231e18e0;
+  color: white;
+}
+#openPhoto {
+  margin: 0 0 10px;
+  width: 100%;
+}
+#openPhoto:disabled {
+  opacity: 0.56;
+}
+@media (max-width: 610px) {
+  #photoTools {
+    font-size: 12px;
+    bottom: 36px;
+  }
+  #photoTools button {
+    padding: 7px;
+  }
+}

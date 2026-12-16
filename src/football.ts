@@ -134,6 +134,7 @@ export function football(scene: T.Object3D) {
   const a = new T.MeshLambertNodeMaterial()
   const point = positionWorld.xz
   const fieldMap = markings()
+  a.userData.venueMap = fieldMap
   a.colorNode = texture(fieldMap).rgb.mul(texture(m.lawn.map!, point.div(2.4)).g.mul(1.03).add(0.26))
   a.normalNode = normalMap(texture(m.lawn.normalMap!, point.div(2.4)).xyz)
   const mesh = new T.Mesh(new T.PlaneGeometry(74, 148).rotateX(-Math.PI / 2), a)

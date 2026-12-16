@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu'
+import { recordScore } from './journalScore'
 import { randomSource } from './site'
 
 // Local coordinates of the directory cap and the five globes in pubGround.
@@ -368,6 +369,7 @@ export function lemons(group: T.Group) {
         land(p, yaw)
         flying.visible = false
         made++
+        recordScore('lemons', made)
         show('On the post!', true)
       }
       return

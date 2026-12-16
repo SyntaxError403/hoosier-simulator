@@ -1029,7 +1029,7 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
     route(model, points, start, speed, color, false, stop, false, { kind: 'scooter' })
   }
   const seating = [
-    ...readingBenches,
+    ...readingBenches.filter((_,i)=>i%2===0),
     ...crescentSeats().filter((_, i) => i % 3 === 0),
     [gateX - 2.51, -533.98, Math.PI / 2, 0.533],
     [gateX + 2.51, -533.98, -Math.PI / 2, 0.533],

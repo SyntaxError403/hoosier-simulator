@@ -64,7 +64,9 @@ export class ResourceBudget {
       this.slow = this.stable = 0
       return
     }
-    const recovered = pressure < 0.82 && heapRatio < 0.58 && fps >= (this.tier === 2 ? 28 : 39)
+    // A steady full view already fills ~90% of the desktop budget. Leave
+    // room for the larger color buffers without making recovery unreachable.
+    const recovered = pressure < 0.94 && heapRatio < 0.58 && fps >= (this.tier === 2 ? 28 : 39)
     this.stable = recovered && this.tier > 0 ? this.stable + 1 : 0
     if (this.stable >= 15) {
       this.tier--

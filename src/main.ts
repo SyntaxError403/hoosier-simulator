@@ -1,3 +1,13 @@
+import {portrait} from './portrait'
+import {busRide} from './campusBus'
+import {busPins} from './busStops'
+import { upstairsOrder } from './upstairsOrder'
+import { trades, demoTick } from './trades'
+import { makeCampusRoom } from './campusRooms'
+import { makeNicks } from './nicks'
+import { match } from './tableMatch'
+import { journal } from './journal'
+import { tradePins } from './tradesSite'
 import { courtAt, tennisView, woodlawn } from './tennisSite'
 import { woodlawnCourts } from './woodlawn'
 import { createTennis } from './tennis'
@@ -22,6 +32,7 @@ import { tenthStreet } from './tenth'
 import { kelley } from './kelley'
 import { oneill } from './oneill'
 import './style.css'
+import { textureResidency } from './textureResidency'
 import { profiles, pixelRatio, safeStart } from './resources'
 import { budget, renderMeter, watchPower } from './resourcePanel'
 import { PlazaAudio } from './audio'
@@ -36,6 +47,7 @@ import { landmarks } from './landmarks'
 import { focusRay, partition, focusGroup } from './focus'
 import { fetchLight, applyLight } from './transfer'
 import { openMap } from './map'
+import { clearGuide } from './mapGuide'
 import { auditoriumView, loadWorld, landing, walkLift, districtName, type MapData } from './world'
 import { streamedWorld } from './districts'
 import { stadium } from './stadium'
@@ -56,7 +68,7 @@ import { armstrong } from './armstrong'
 import { race } from './race'
 import { sprintUI } from './sprintUI'
 import { track } from './track'
-import { pubX, pubY, pubZ, onDeck, stairHeight, deckHeight } from './pubSite'
+import { pubX, pubY, pubZ, barViews, onDeck, stairHeight, deckHeight } from './pubSite'
 import { pub } from './pub'
 import type { createHoops } from './hoops'
 import { vonView, doorX, doorZ, threshold } from './vonlee'
@@ -116,6 +128,7 @@ cameras.push(
   museumView,
   auditoriumView,
   westView, northView, globeView, stairView,
+  ...barViews,
 )
 
 const get = <U extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as U
@@ -139,23 +152,65 @@ let stopped = false,
 const dayTime = get<HTMLSelectElement>('dayTime')
 dayTime.value = params.get('time') || 'afternoon'
 if (!dayTime.value) dayTime.value = 'afternoon'
-const bounceScale = () => (dayTime.value === 'afternoon' ? 1 : 0.65)
+const bounceScale = () => atmosphere.bounceScale()
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(64, 1, 0.06, 376)
 const focus = focusRay(scene)
 let atmosphere: ReturnType<typeof daylight>
 let baked = false
 let renderer: T.WebGPURenderer
+let residency: ReturnType<typeof textureResidency>
 let homes:ReturnType<typeof housing>
 let data: MapData, stream: ReturnType<typeof streamedWorld>
 let upstairs = false
 let hallDoor: ReturnType<typeof pub>['hall'] | undefined
+let orderTick: ReturnType<typeof upstairsOrder>|undefined
 let lemonsTick: ((dt: number, camera: T.PerspectiveCamera, upper: boolean) => void) | undefined
 let hoops: ReturnType<typeof createHoops> | undefined
 type Office = ReturnType<typeof import('./innovates').buildInnovates>
 let office: Office | undefined, loadingOffice: Promise<void> | undefined
 let ballantineY:number|undefined
 let officeY: number | undefined
+const checkIn=journal()
+const photo = portrait(scene, canvas, settings, reset, () =>
+  outdoors() && !scooters?.active && !atTailgate(x, z) && !courtAt(x, z)
+)
+const nicksView=[-184.51,-6.7,0,9]
+type RoomID = 'nicks'|'union'|'dorm'
+const roomNames = { nicks:'Nick’s English Hut',union:'Indiana Memorial Union',dorm:'McNutt Quadrangle' }
+type Interior = {scene:T.Scene; allowed:(x:number,z:number)=>boolean; update:(dt:number,camera:T.PerspectiveCamera,still:boolean)=>void; leave:()=>void}
+const rooms = new Map<RoomID,Interior>()
+let nicks:ReturnType<typeof makeNicks>|undefined
+let room:Interior|undefined, roomID:RoomID|undefined
+let localX=0,localZ=0,returnYaw=0,returnPitch=0
+function roomDoor():RoomID|undefined {
+  if(!outdoors())return
+  if(Math.abs(x-206.84)<4.3 && z>=-200 && z< -158)return 'union'
+  if(Math.hypot(x-640,z+1100)<22)return 'dorm'
+  if(Math.abs(x+184.51)<5 && z>=-13 && z< -3.8)return 'nicks'
+}
+function closeRoom(){
+  if(!room)return
+  room.leave()
+  room=roomID=undefined
+  heading=returnYaw;pitch=returnPitch
+  lastLocation=0
+  pose()
+}
+function openRoom(key:RoomID){
+  reset()
+  hide()
+  if(!rooms.has(key)){
+    if(key==='nicks')rooms.set(key,nicks=makeNicks(sound))
+    else rooms.set(key,makeCampusRoom(key))
+  }
+  if(!rooms.has(key))return
+  roomID=key;room=rooms.get(key)
+  returnYaw=heading;returnPitch=pitch
+  localX=localZ=heading=0
+  pitch=-.07;lastLocation=0
+  pose()
+}
 const shell = new T.Group()
 function atOffice() {
   return (
@@ -229,10 +284,13 @@ async function loadHall() {
 let name = '',
   lastLocation = 0
 function jump(u: number, v: number, yaw = 0, tilt = 4) {
+  clearGuide()
   if (stairHeight(u, v) > 0) {
     u = pubX - 13.12
     v = pubZ + 10.17
   }
+  const bar = barViews.find(p => p[0] === u && p[1] === v)
+  if (bar) return shot(cameras.indexOf(bar) + 1)
   if (inside(u, v, hallFootprint)) {
     shot(9)
     return
@@ -247,7 +305,7 @@ let tour:ReturnType<typeof tours>|undefined
 let tennis: ReturnType<typeof createTennis> | undefined
 let scooters: ReturnType<typeof scooterFleet> | undefined
 function outdoors() {
-  return !inHall && !upstairs && officeY === undefined && ballantineY === undefined &&
+  return !busRide.active && !room && !inHall && !upstairs && officeY === undefined && ballantineY === undefined &&
     !inMarathon(x,z) && !tennis?.active && !sprint.game && !kicks?.active && !tour?.active && stairHeight(x,z) < 0
 }
 function rideable(u: number, v: number) {
@@ -281,10 +339,12 @@ function locationLabel(t: number) {
   lastLocation = t
   tourEntry.hidden=!!tour?.active||!atPickup(x,z)
   const lot = atTailgate(x, z)
+  if(!lot&&match.seat?.kind==='bags')match.clear()
   document.body.classList.toggle('in-red-lot', lot)
   const shops = x > -97 && x < -58 && Math.abs(z) < 10 && Math.cos(heading) < -0.25
   const court = courtAt(x,z)
-  const n = court || courtAt(x,z,2.7) ? 'Woodlawn Tennis Courts' : inMarathon(x,z) ? 'IU Dance Marathon' :
+  const door=roomDoor()
+  const n = roomID ? roomNames[roomID] : door ? roomNames[door] : court || courtAt(x,z,2.7) ? 'Woodlawn Tennis Courts' : inMarathon(x,z) ? 'IU Dance Marathon' :
     parties.some(p=>Math.hypot(p.x-x,p.z-z)<6) ? 'House party' :
     ballantineY!==undefined ? 'Ballantine Hall' :
     officeY !== undefined
@@ -342,12 +402,17 @@ function locationLabel(t: number) {
                   : inside
                     ? 'Return to south entrance'
                     : 'Enter the field'
+  if(roomID||door){
+    portal.hidden=false
+    portal.textContent=roomID ? 'Go outside · E' : 'Enter '+(door==='nicks'?'Nick’s':door==='union'?'IMU bowling':'McNutt')+' · E'
+  }
+  checkIn(n,x,z)
   inBowl = inside
   const entrance = Math.hypot(x - 76.45, z + 1457) <= 25
   kickEntry.hidden = !inside && !entrance
   if (!kickEntry.hidden) kickEntry.textContent = inside ? 'Kick field goals · F' : 'Red Lot tailgate · T'
   if (n === name) {
-    if (n==='Woodlawn Tennis Courts' || n==='Ballantine Hall' || officeY !== undefined || n === 'IU Innovates') {
+    if (roomID || door || n==='Woodlawn Tennis Courts' || n==='Ballantine Hall' || officeY !== undefined || n === 'IU Innovates') {
       const sub = get('subtitle')
       const description = subtitle(n)
       if (sub.textContent !== description) sub.textContent = description
@@ -364,6 +429,10 @@ function locationLabel(t: number) {
 }
 
 function subtitle(place: string) {
+  if(place===roomNames.nicks)return roomID?'Front room · Sink the Biz':'423 E Kirkwood Avenue'
+  if(place===roomNames.union)return roomID?'Bowl on lane 6 · Billiards behind you':'Indiana Memorial Union · 7th Street'
+  if(place===roomNames.dorm&&roomID)return 'Dining atrium · Double room behind you'
+  if(tradePins.some(p=>p.name===place))return 'Trades District · Bloomington'
   if (place === 'Woodlawn Tennis Courts') {
     const court = courtAt(x,z)
     return court ? 'Court '+court.id+' · Singles' : 'Woodlawn Avenue · Outdoor tennis'
@@ -483,19 +552,24 @@ function pose() {
   const height =
     ballantineY!==undefined?ballantineY:officeY !== undefined ? threshold() + officeY : inHall ? 0 : upstairs ? pubY + deckHeight : footHeight(x, z)
   const lift = scooters?.active ? .15 : reduced.checked ? 0 : .012 * Math.sin(steps * 8.1)
-  camera.position.set(x, height + 1.65 + lift, z)
+  if(room)camera.position.set(localX,1.65+lift,localZ)
+  else camera.position.set(x, height + 1.65 + lift, z)
   camera.rotation.set(pitch, -heading, 0, 'YXZ')
 }
 function shot(id: number) {
+  clearGuide()
+  if(photo.active)photo.leave()
+  closeRoom()
   tennis?.close()
   scooters?.park(x, z, heading)
   tour?.cancel()
+  busRide.cancel()
   lastView = cameras[id - 1] ? id : 2
   if (sprint.game) sprint.close()
   if (kicks?.active) kicks.close()
   preRace = undefined
   hoops?.close()
-  upstairs = id === 12 || id === 16 || (id >= 25 && id <= 32)
+  upstairs = id === 12 || id === 16 || (id >= 25 && id <= 32) || (id>=74 && id<=76)
   inHall = id === 9
   const p = cameras[id - 1] || cameras[1]
   ballantineY=id===72||id===73?ballantineStep(p[0],p[1])??undefined:undefined
@@ -508,6 +582,7 @@ function shot(id: number) {
   steps = 0
   lastLocation = 0
   pose()
+  orderTick?.(0, camera, upstairs)
 }
 function resize() {
   if (stopped || !innerWidth || !innerHeight) return
@@ -565,6 +640,7 @@ function diagnostics() {
       reason: budget.reason,
       safeStart,
       released,
+      textureReleases: residency.released,
     },
     ray: focus.stats(),
     stream: stream.stats(),
@@ -574,6 +650,7 @@ function diagnostics() {
     p95: +(frame[Math.floor(0.95 * frame.length)] || 0).toFixed(2),
     position: camera.position.toArray(),
     inHall,
+    roomID,
     upstairs,
     loadingHall,
     officeY,
@@ -588,6 +665,7 @@ function diagnostics() {
   }
 }
 function reset() {
+  nicks?.cancel()
   scooters?.drive.stop()
   tennis?.pause()
   sprint.pause()
@@ -601,16 +679,25 @@ function hide() {
 }
 let groupFrame:ReturnType<typeof groups>|undefined
 function groupSpot():Spot{
- const busy=!!(tennis?.active||kicks?.active||sprint.game||tour?.active)
+ const busy=!!(busRide.active||tennis?.active||kicks?.active||sprint.game||tour?.active)
  return {
-   x:+x.toFixed(2),z:+z.toFixed(2),y:+(camera.position.y-(scooters?.active ? 1.8 : 1.65)).toFixed(1),
+   seat:match.seat,
+   x:+(room?localX:x).toFixed(2),z:+(room?localZ:z).toFixed(2),y:room?0:+(camera.position.y-(scooters?.active ? 1.8 : 1.65)).toFixed(1),
    riding:scooters?.active || undefined,
    yaw:+(heading%(2*Math.PI)).toFixed(2),
-   space:busy?'busy':inHall?'hall':officeY!==undefined?'office':upstairs?'pub':'campus',
-   place:tennis?.active?'Woodlawn · Tennis':tour?.active?'Tour · '+tour.name:busy?(sprint.game?'Little 500 race':'Field goals'):officeY!==undefined?subtitle(name):name
+   look:photo.look,
+   ...(photo.active ? photo.spot(x,footHeight(x,z),z,Math.atan2(Math.sin(heading),Math.cos(heading))) : {}),
+   space:roomID??(busy?'busy':inHall?'hall':officeY!==undefined?'office':upstairs?'pub':'campus'),
+   place:busRide.active?'Campus bus':tennis?.active?'Woodlawn · Tennis':tour?.active?'Tour · '+tour.name:busy?(sprint.game?'Little 500 race':'Field goals'):officeY!==undefined?subtitle(name):name
  }
 }
 function meetPlayer(p:Member){
+ if(p.space==='nicks'||p.space==='union'||p.space==='dorm'){
+   const view=p.space==='nicks'?nicksView:p.space==='union'?cameras[20]:destination('BL439')!
+   jump(view[0],view[1],view[2],view[3])
+   openRoom(p.space)
+   return
+ }
  if(p.space==='office'){
    const floor=p.y-threshold()
    shot(firstOfficeView+(floor>7.4?2:floor>2.7?1:0))
@@ -633,6 +720,11 @@ function meetPlayer(p:Member){
  }
 }
 function destination(id:string | undefined) {
+  if(id==='BUS')return busPins[0].view
+  if(id==='NICKS')return nicksView
+  if(id==='FORGE')return tradePins[2].view
+  if(id==='KILN')return tradePins[3].view
+  if(id==='MILL')return tradePins[0].view
   if(id==='TENNIS')return tennisView
   if(id==='IUDM'||id==='BL602') return marathonView
   if(id==='SCOOTER') return pickupSites[0].view
@@ -640,7 +732,7 @@ function destination(id:string | undefined) {
   return homes.sites.find(h=>h.codes.includes(id||''))?.view
 }
 function events() {
-  groupFrame=groups(groupSpot,meetPlayer,reset,()=>!tennis?.active&&!sprint.game&&!kicks?.active&&!stopped)
+  groupFrame=groups(groupSpot,meetPlayer,reset,()=>!photo.active&&!nicks?.seated&&!tennis?.active&&!sprint.game&&!kicks?.active&&!stopped)
   watchPower(() => {
     resize()
     meter()
@@ -674,6 +766,9 @@ function events() {
   portal.onclick = () => {
     if (scooters?.active) return
     reset()
+    if(room)return closeRoom()
+    const door=roomDoor()
+    if(door)return openRoom(door)
     const court = courtAt(x,z)
     if (court) {
       hide()
@@ -726,6 +821,19 @@ function events() {
   window.addEventListener('blur', reset)
   document.addEventListener('keydown', (e) => {
     if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
+    if(photo.active){
+      if(e.target===get('outfit')&&e.code!=='Escape')return
+      if((e.code==='KeyV'||e.code==='Escape')&&!e.repeat)photo.leave()
+      return
+    }
+    if(e.code==='KeyV'&&!e.repeat&&outdoors()){photo.toggle();return}
+    if(roomID==='nicks' && nicks?.key(e))return
+    if(busRide.active){
+      if(!e.repeat&&(e.code==='KeyQ'||e.code==='Escape'))busRide.stepOff()
+      if(e.code==='ArrowLeft'||e.code==='ArrowRight')keys.add(e.code)
+      return
+    }
+    if(e.code==='KeyQ'&&!e.repeat&&outdoors()&&!scooters?.active){busRide.board();return}
     if(tour?.active){
       if(!e.repeat&&(e.code==='KeyE'||e.code==='Escape'))tour.stepOff()
       if(e.code==='ArrowLeft'||e.code==='ArrowRight')keys.add(e.code)
@@ -771,7 +879,7 @@ function events() {
   })
   document.addEventListener('keyup', (e) => keys.delete(e.code))
   canvas.onpointerdown = (e) => {
-    if (tennis?.active || sprint.game || kicks?.active) return
+    if (nicks?.seated || tennis?.active || sprint.game || kicks?.active) return
     drag = e.pointerId
     mx = e.clientX
     my = e.clientY
@@ -781,7 +889,8 @@ function events() {
   canvas.onpointermove = (e) => {
     if (e.pointerId !== drag) return
     const factor = 2.05 / Math.min(innerWidth, innerHeight)
-    if(tour?.active)tour.lookAround((mx-e.clientX)*factor,(e.clientY-my)*factor)
+    if(busRide.active)busRide.lookAround((mx-e.clientX)*factor,(e.clientY-my)*factor)
+    else if(tour?.active)tour.lookAround((mx-e.clientX)*factor,(e.clientY-my)*factor)
     else {
       heading -= (e.clientX - mx) * factor
       pitch = clamp(pitch + (e.clientY - my) * factor, -1.47, 1.47)
@@ -872,10 +981,21 @@ function events() {
   scan.onclose = () => scan.querySelector('iframe')?.remove()
 }
 function walk(f: number, r: number, dt: number) {
+  if(nicks?.seated)return 0
   const fast = keys.has('ShiftLeft') || keys.has('ShiftRight')
-  const s = (dt * (ballantineY!==undefined?(fast?5.1:3.2):fast ? 10 : 6.48)) / Math.max(1, Math.hypot(f, r))
+  const s = (dt * (room ? (fast ? 3.7 : 2.1) : ballantineY!==undefined?(fast?5.1:3.2):fast ? 10 : 6.48)) / Math.max(1, Math.hypot(f, r))
   const dx = (Math.sin(heading) * f + Math.cos(heading) * r) * s,
     dz = (-Math.cos(heading) * f + Math.sin(heading) * r) * s
+  if(room){
+    const ox=localX,oz=localZ,n=Math.ceil(Math.hypot(dx,dz)/.08)
+    for(let i=0;i<n;i++){
+      if(room.allowed(localX+dx/n,localZ))localX+=dx/n
+      if(room.allowed(localX,localZ+dz/n))localZ+=dz/n
+    }
+    const gait=Math.hypot(localX-ox,localZ-oz)/1.61
+    steps+=gait
+    return gait
+  }
   const ox = x,
     oz = z
   // Take short collision steps even when a frame stalls during a sprint.
@@ -922,8 +1042,11 @@ function walk(f: number, r: number, dt: number) {
 }
 const inspection = (east: number, south: number, angle: number, tilt: number) => {
   tour?.cancel()
+  busRide.cancel()
   const indoor = inHall && courtWalkable(east, south)
   if (!indoor && !walkable(east, south)) return false
+  if(photo.active)photo.leave()
+  closeRoom()
   tennis?.close()
   scooters?.park(x, z, heading)
   ballantineY=onApproach(east,south)?ballantineStep(east,south)??undefined:undefined
@@ -956,6 +1079,7 @@ function watchBuffers(root: T.Object3D, visible: boolean) {
 }
 function retireBuffers(force = false) {
   const now = performance.now()
+  residency.sweep(budget.tier > 0 || allocation().graphicsMB > budget.softMB * .94, force)
   for (const [root, at] of inactive) {
     if (!force && now - at < (budget.tier ? 1000 : 4500)) continue
     inactive.delete(root)
@@ -1021,7 +1145,8 @@ function frame(t: number) {
   last = t
   const rider = sprint.update(dt, camera)
   let walked = 0
-  const ride=tour?.update(dt,camera,Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft')))
+  const steering=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))
+  const ride=busRide.update(dt,camera,steering,outdoors()&&!scooters?.active,x,z,jump,reset) ?? tour?.update(dt,camera,steering)
   if(ride){
     x=ride.x;z=ride.z;heading=ride.heading;pitch=ride.pitch
   }else if (kicks?.active) kicks.update(dt, camera)
@@ -1052,14 +1177,25 @@ function frame(t: number) {
     }
     pose()
   }
-  scooters?.update(camera, outdoors(), reduced.checked)
-  sound.move(x, z, walked, inHall, scooters?.drive.speed)
+  photo.update(dt, camera, x, z, heading, reduced.checked)
+  scooters?.update(camera, outdoors()&&!photo.active, reduced.checked)
+  sound.move(x, z, walked, inHall, scooters?.drive.speed, !!room)
   camera.updateMatrixWorld()
   locationLabel(t)
-  groupFrame?.(dt,(inHall&&hall)||scene,budget.tier===2)
+  demoTick(x,z,outdoors() && !scooters?.active,jump,reset)
+  groupFrame?.(dt,room?.scene||(inHall&&hall)||scene,budget.tier===2)
+  orderTick?.(dt,camera,upstairs&&!room&&!inHall)
   lemonsTick?.(dt, camera, upstairs && !inHall)
   hallDoor?.tick(dt, reduced.checked)
   hoops?.update(dt, inHall, reduced.checked, get('audio').textContent === 'Sound on')
+  if(room){
+    sound.vehicles(undefined,x,z,heading)
+    if(stream.stats().resident){stream.clear();shadowDirty=true}
+    room.update(dt,camera,reduced.checked)
+    renderer.toneMappingExposure=Number(exposure.value)
+    renderer.render(room.scene,camera)
+    return
+  }
   if (inHall) {
     sound.vehicles(undefined, x, z, heading)
     const beer=get('beerPong')
@@ -1079,7 +1215,12 @@ function frame(t: number) {
   updateStadium()
   if (spectators && Math.hypot(x - 76, z + 1593) < 376) spectators(reduced.checked ? 0 : dt, camera)
   atmosphere.position.copy(camera.position)
-  atmosphere.advance(reduced.checked ? 0 : dt, camera)
+  const sheltered = officeY !== undefined || upstairs || ballantineY !== undefined ||
+    inMarathon(x, z) || name === 'The Mill · Event hall' || busRide.active
+  if (atmosphere.advance(reduced.checked ? 0 : dt, camera, sheltered)) {
+    crowdSun.value.copy(sunDirection.value)
+    bounce.value = get<HTMLInputElement>('gi').checked ? bounceScale() : 0
+  }
   if (stream(camera, focus(camera, t), budget.tier, officeY !== undefined)) shadowDirty = true
   renderer.toneMappingExposure = Number(exposure.value) * (inBowl ? 0.86 : 1.035)
   updateLighting()
@@ -1087,6 +1228,7 @@ function frame(t: number) {
   const traffic = tick?.(reduced.checked ? 0 : dt, camera, budget.tier, interior)
   sound.vehicles(interior || upstairs || ballantineY !== undefined ? undefined : traffic, x, z, heading)
   renderer.render(scene, camera)
+  photo.capture()
 }
 async function init() {
   loading(7,'Setting up the view…')
@@ -1113,6 +1255,7 @@ async function init() {
     } else previousError(error)
   }
   await renderer.init()
+  residency = textureResidency(renderer)
   const useHDR = hdr && isWebGPU()
   renderer.outputColorSpace = useHDR ? T.LinearSRGBColorSpace : T.SRGBColorSpace
   renderer.toneMapping = useHDR ? T.NoToneMapping : outdoorColor(renderer)
@@ -1183,6 +1326,7 @@ async function init() {
     root.position.set(pubX, pubY, pubZ)
     root.rotation.y = Math.PI
     const result = pub(root)
+    orderTick=upstairsOrder(root,sound)
     lemonsTick = result.toss
     hallDoor = result.hall
     return result.update
@@ -1191,6 +1335,7 @@ async function init() {
     register(zone, 0, () => {
       for (const [bx, bz, yaw] of readingBenches) if (bx < -33 === (zone !== 0)) seat(bx, bz, yaw)
     })
+  register(-927,-657,trades)
   register(120, 0, woodline)
   register(134, -34, crescent)
   register(263, -125, union)
@@ -1242,7 +1387,7 @@ async function init() {
     for (const item of destinations) {
       const { root } = item
       const distance = Math.hypot(x - item.x, z - item.z)
-      const range = item.housing ? (budget.tier===2 ? 248:345):item.setup === museum ? 369 : item.setup === woodline ? 244 : 175
+      const range = item.housing ? (budget.tier===2 ? 248:345):item.setup === trades ? 340 : item.setup === museum ? 369 : item.setup === woodline ? 244 : 175
       const indoor = officeY !== undefined && !(officeY === second && z > doorZ - 4.8)
       const show = distance < (indoor ? 55 : range)
       if (item.built) watchBuffers(root, show)
@@ -1308,7 +1453,7 @@ async function init() {
   loading(56,'Adding limestone, brick and sky…')
   const [hdrMap, blueSky] = await maps
   scene.environment = skyRadiance(hdrMap)
-  atmosphere = daylight(blueSky, scene, sun, skyLight)
+  atmosphere = daylight(blueSky, scene, sun, skyLight, m)
   function applyTime() {
     atmosphere.align(dayTime.value)
     crowdSun.value.copy(sunDirection.value)
@@ -1389,7 +1534,8 @@ async function init() {
     Object.assign(window, {
       walkStudy: {
         scene,
-        venue: () => (inHall ? hall : scene),
+        venue: () => room?.scene ?? (inHall ? hall : scene),
+        biz:()=>nicks?.snapshot(),
         jump,
         diagnostics,
         hoops: () => hoops?.snapshot(),

@@ -4,6 +4,7 @@ import { clamp, level } from './site'
 import { parties, tableView, type Party } from './eventSites'
 import { printedCard } from './campusPeople'
 import './pong.css'
+import { recordScore } from './journalScore'
 
 const white = 0xf8f4e8,
   red = 0xb51a2a,
@@ -242,6 +243,7 @@ export function beerPong(jump: (...args: number[]) => void) {
             g.score++
           }
           g.ball.visible = false
+          if (g.shots === 10 || g.score === 6) recordScore('pong', g.score)
           message =
             g.score === 6
               ? 'Cleared! · Play again'

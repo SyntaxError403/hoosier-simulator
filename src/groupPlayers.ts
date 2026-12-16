@@ -1,10 +1,11 @@
+import {dancePose} from './dancers'
 import * as T from 'three/webgpu'
 import { studentRig, contactTexture, silhouette } from './life'
 import { gait } from './gait'
 import { activity } from './studentActivities'
 import type { Member, Spot } from './groupNetwork'
 
-function avatar(index: number) {
+export function avatar(index: number,self=false) {
   const actor = new T.Group()
   actor.name = 'Group visitor'
   const canvas = document.createElement('canvas')
@@ -22,6 +23,7 @@ function avatar(index: number) {
     new T.MeshBasicMaterial({ map: contactTexture(), depthWrite: false, transparent: true, opacity: 0.72 }),
   )
   patch.position.y = 0.025
+  tag.visible=!self
   actor.add(tag, patch)
   let pose: ReturnType<typeof gait> | undefined, shadow: ReturnType<typeof silhouette> | undefined
   // Bind a second pose only for slots that actually see a rider. Keep
@@ -62,11 +64,30 @@ function avatar(index: number) {
     .catch(() => {
       console.warn('Could not load visitor model')
     })
+  const poses = new Map<string,{root:T.Group,tick?:(dt:number)=>void}>()
+  function gesture(kind:'dance'|'read') {
+    const existing = poses.get(kind)
+    if(existing)return existing
+    const root=new T.Group()
+    const entry:{root:T.Group,tick?:(dt:number)=>void}={root}
+    poses.set(kind,entry)
+    void studentRig(index+1).then(({model})=>{
+      root.add(model)
+      if(kind==='dance')entry.tick=dancePose(model,index+1)
+      else {
+        const read=activity(root,model,'book',index+1)
+        entry.tick=dt=>read(dt,0)
+      }
+      actor.add(root)
+    }).catch(()=>console.warn('Could not load pose'))
+    return entry
+  }
   const goal = new T.Vector3()
   let identity = '',
     display = ''
   return {
     actor,
+    look:(index+1)%6,
     get id() {
       return identity
     },
@@ -97,7 +118,7 @@ function avatar(index: number) {
         ctx.fillText(p.name, 268, 67, w - 64)
         map.needsUpdate = true
       }
-      const k = first ? 1 : 1 - Math.exp(-dt * 10)
+      const k = first || self ? 1 : 1 - Math.exp(-dt * 10)
       const delta = Math.PI - p.yaw - actor.rotation.y
       const angle = Math.atan2(Math.sin(delta), Math.cos(delta)) * k
       const moved = first ? 0 : k * actor.position.distanceTo(goal)
@@ -109,13 +130,16 @@ function avatar(index: number) {
       tag.position.y = 1.96 + 0.17 * scale
       if (p.riding && !requested) prepareRider()
       rider.visible = !!(p.riding && cycle)
-      if (walking) walking.visible = !rider.visible
+      const action=p.pose&&!rider.visible ? gesture(p.pose) : undefined
+      for(const item of poses.values())item.root.visible=item===action
+      action?.tick?.(dt)
+      if (walking) walking.visible = !rider.visible && !action?.tick
       if (rider.visible) {
         wheelDistance += moved
         cycle?.(dt, wheelDistance, Math.min(1, moved / Math.max(0.001, dt * 6)))
       } else pose?.(dt, travel, travel / Math.max(0.001, dt), first ? 0 : angle)
       patch.scale.set(rider.visible ? 0.55 : 1, rider.visible ? 1.25 : 1, 1)
-      shadow?.(dt, !rider.visible && p.space === 'campus' ? d * d : 1e5)
+      shadow?.(dt, !action && !rider.visible && p.space === 'campus' ? d * d : 1e5)
       riderShadow?.(dt, rider.visible ? d * d : 1e5)
     },
   }
@@ -137,11 +161,11 @@ export function visitors() {
       .filter(({ d }) => d > 0.95 && d < 68)
       .sort((a, b) => a.d - b.d)
       .slice(0, compact ? 3 : 6)
-    for (const rig of pool) if (rig.id && !nearby.some(({ p }) => rig.id === p.id)) rig.hide()
+    for (const rig of pool) if (rig.id && !nearby.some(({ p }) => rig.id === p.id && (p.look === undefined || rig.look === p.look))) rig.hide()
     for (const { p, d } of nearby) {
-      let rig = pool.find((a) => a.id === p.id) ?? pool.find((a) => !a.id)
+      let rig = pool.find((a) => a.id === p.id) ?? pool.find((a) => !a.id && (p.look===undefined||a.look===p.look))
       if (!rig) {
-        rig = avatar(pool.length)
+        rig = avatar(p.look===undefined?pool.length:(p.look+5)%6)
         pool.push(rig)
       }
       rig.update(dt, p, scene, d)
