@@ -32,9 +32,6 @@ try {
   await p.screenshot({ path: dir + 'map.jpg', quality: 88 })
   for (const [query, place] of [
     ['Wells Library', 'Wells Library'],
-    ['FIJI', 'IU Phil'],
-    ['LeBron', 'IU Phil'],
-    ['MrBeast', 'IU Phil'],
     ['bike race', 'Armstrong'],
     ['Little Five', 'Armstrong'],
     ['hoops', 'Assembly Hall'],
@@ -50,6 +47,9 @@ try {
     assert.match(await results.first().innerText(), new RegExp(place))
     if (query === 'Wells Library') assert.equal(await results.count(), 1)
   }
+  await input.fill('MrBeast')
+  assert.equal(await results.count(), 0, 'the FIJI statues stay hidden from ordinary map search')
+  await input.fill('The Mill')
   await p.click('#mapWalk')
   await results.first().click()
   await p.locator('#mapBearing').waitFor()

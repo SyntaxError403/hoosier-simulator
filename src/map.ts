@@ -1,4 +1,3 @@
-import { philView } from './fijiSite'
 import { balloonView } from './balloon'
 import { shopPins } from './shopSites'
 import { walnutPins } from './walnutSite'
@@ -79,8 +78,6 @@ const landmarks: Pin[] = [
     view: [35.2, -1.13, 82, 2],
     alias: 'Woodland paths Dunns Woods',
   },
-  { name: 'IU Phil statue · FIJI', label: 'IU Phil', get view() { return philView() },
-    alias: 'LeBron James MrBeast Mr Beast 431 N Woodlawn Avenue 431 North Woodlawn Avenue statues' },
   { name: 'Herman Wells statue', view: [212.2, -12.2, 45, -14], alias: 'handshake luck bench Herman B Wells Plaza' },
   { name: 'Rose Well House', view: [184.5, 11.8, 84, 8], alias: 'Dunn Woods' },
   { name: 'Kirkwood Observatory', view: [65.7, 100.8, 313, 11], alias: 'Daniel Kirkwood' },
