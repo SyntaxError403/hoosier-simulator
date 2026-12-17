@@ -111,10 +111,7 @@ export function barLife(id: string, scene: T.Scene, camera: T.PerspectiveCamera,
   })
 }
 
-// Freeze a posed copy for the sidewalk queue. Each outfit shares geometry and
-// draw calls across the line, without a skeleton update per waiting patron.
-async function standing(id: number) {
-  const { model } = await studentRig(id)
+function idle(model: T.Object3D, id: number) {
   const { sides, bone } = chains(model)
   for (const { arm, side: s } of sides) {
     const folded = id % 3 === 0,
@@ -129,6 +126,32 @@ async function standing(id: number) {
     )
   }
   bone('head').rotateY(0.23 * Math.sin(id * 4))
+  const head = bone('head'),
+    spine = bone('chest'),
+    forearm = bone(id % 2 ? 'forearm_R' : 'forearm_L')
+  const rest = head.quaternion.clone(),
+    chest = spine.quaternion.clone(),
+    elbow = forearm.quaternion.clone()
+  let t = id * 2.71
+  return (dt: number) => {
+    t += dt * (0.89 + 0.06 * (id % 4))
+    const talking = Math.max(0, Math.sin(t * 0.91))
+    head.quaternion.copy(rest)
+    head.rotateY(0.17 * Math.sin(1.27 * t))
+    head.rotateX(0.04 * Math.sin(t * 2) + talking * 0.055 * Math.sin(t * 6.2))
+    spine.quaternion.copy(chest)
+    spine.rotateZ(0.032 * Math.sin(t * 1.72))
+    spine.rotateY(0.065 * Math.sin(t * 0.83))
+    forearm.quaternion.copy(elbow)
+    forearm.rotateX(talking * 0.18 * Math.sin(t * 3.2))
+  }
+}
+
+// Freeze a posed copy for the sidewalk queue. Each outfit shares geometry and
+// draw calls across the line, without a skeleton update per waiting patron.
+async function standing(id: number) {
+  const { model } = await studentRig(id)
+  idle(model, id)(0)
   model.updateMatrixWorld(true)
   const parts: { geometry: T.BufferGeometry; material: T.Material | T.Material[] }[] = []
   model.traverse((mesh) => {
@@ -153,6 +176,7 @@ async function standing(id: number) {
 }
 const models = new Map<number, ReturnType<typeof standing>>()
 export function sidewalkCrowd(root: T.Group, dunn: boolean) {
+  const deck: Seat[] = []
   const points: Seat[] = [],
     rnd = randomSource(502)
   function wait(x: number, z: number, a: number, y = level(x, z) + walkLift(x, z)) {
@@ -167,10 +191,10 @@ export function sidewalkCrowd(root: T.Group, dunn: boolean) {
       wait(-134.68 + (rnd() - 0.5) * 0.55, z, pi + (rnd() - 0.5) * (i % 3 ? 1 : 2.8))
     }
     const y = level(-125, 45) + 0.048
-    wait(-122.12, 51.03, pi, y + 0.62)
+    deck.push([-122.12, y + 0.62, 51.03, pi])
     for (const x of [-130.4, -127.4, -124.5]) {
-      wait(x, 44.23, 0.4, y)
-      wait(x + 0.42, 45.24, -2.8, y)
+      const z = 44.15 + rnd() * 0.6
+      deck.push([x, y, z, 0.43], [x + 0.45, y, z + 1.14, -2.81])
     }
   } else {
     for (const z of [125, 133]) {
@@ -219,13 +243,47 @@ export function sidewalkCrowd(root: T.Group, dunn: boolean) {
       busy = false
     }
   }
-  return (_dt: number, camera?: T.PerspectiveCamera) => {
+  const actors: { body: T.Group; move: (dt: number) => void }[] = []
+  let guest = 0
+  async function arrive(i: number) {
+    busy = true
+    try {
+      const [x, y, z, a] = deck[i],
+        id = [4, 2, 3, 5, 0, 7, 6][i]
+      const { model } = await studentRig(id)
+      const body = new T.Group(),
+        move = idle(model, id)
+      body.position.set(x, y, z)
+      body.rotation.y = a
+      body.add(model)
+      crowd.add(body)
+      actors.push({ body, move })
+    } catch (err) {
+      console.warn('Deck patron unavailable', err)
+    } finally {
+      busy = false
+    }
+  }
+  return (dt: number, camera?: T.PerspectiveCamera) => {
     if (!camera) return
     const { x, z } = camera.position
     crowd.visible = Math.hypot(x + (dunn ? 132 : 688), z - (dunn ? 24 : 140)) < (small ? 47 : 82)
     if (crowd.visible)
       for (const p of ready)
         chatter(p, camera, p[0], p[1] + 2.04, p[2], dunn ? (p[2] > 39 ? 'kok' : 'queue') : 'kirkwood')
-    if (crowd.visible && !busy && next < count) void build(next++)
+    if (!crowd.visible) return
+    const nearby = dunn && Math.hypot(x + 126, z - 46) < (small ? 21 : 35)
+    if (!busy) {
+      if (nearby && guest < deck.length) void arrive(guest++)
+      else if (next < count) void build(next++)
+    }
+    for (const { body, move } of actors) {
+      const p = body.position
+      body.visible = nearby && camera.position.distanceToSquared(p) > 1.06
+      if (body.visible) {
+        if (dt) move(dt)
+        chatter(body, camera, p.x, p.y + 1.96, p.z, 'kok')
+      }
+    }
   }
 }

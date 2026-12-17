@@ -10,7 +10,7 @@ import { gait, pedestrian, stepPedestrian, gatePath } from '../src/gait.ts'
 globalThis.self = globalThis
 globalThis.createImageBitmap = async () => ({ width: 1, height: 1 })
 
-for (const name of ['hoodie', 'hiker']) {
+for (const name of ['hoodie', 'hiker', 'campus-0', 'campus-1', 'campus-2', 'campus-3']) {
   const bytes = await fs.readFile(new URL('../public/life/' + name + '.glb', import.meta.url))
   const { scene, animations } = await new GLTFLoader().parseAsync(new Uint8Array(bytes).buffer, '')
   const actor = new T.Group()

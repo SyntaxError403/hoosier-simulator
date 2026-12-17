@@ -18,6 +18,11 @@ FIJI lawn statues (life/fiji.glb) are original, fictional monuments made for thi
 Bronze portrait texture created with OpenAI’s built-in image generator from a supplied
 IU Phil reference and descriptions of LeBron James and MrBeast. No endorsement implied.
 
+Campus student bodies, hair, clothing and skin textures adapted from MakeHuman CC0 system assets
+https://github.com/makehumancommunity/makehuman | https://creativecommons.org/publicdomain/zero/1.0/
+Generated with Ara 3D Gen (MIT), revision 3d78dcad462feeeb64db7fe667a7c34105a10a45
+https://github.com/gustavtk/3d-gen-TU | Retargeted to the Tevy skeletons below.
+
 Rigged characters from Tevy (CC0) | https://tevy.dev/models/
 Hiker, Casual Walker, Cyclist. Repacked and adapted for the simulation.
 Vehicles from Mint (CC0) | https://mint.gg/free-3d-models/

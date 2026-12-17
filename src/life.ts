@@ -344,11 +344,18 @@ export function silhouette(
 
 // All clips, materials and textures are loaded independently of the first frame.
 // A route is an open passage, or a loop through a plaza and back on a parallel path.
-const assets = new Map<Asset, ReturnType<GLTFLoader['loadAsync']>>()
+const assets = new Map<string, ReturnType<GLTFLoader['loadAsync']>>()
 const kits = new Map<string, T.Texture>()
-function loadAsset(asset:Asset) {
-  if (!assets.has(asset)) {
-    const model = new GLTFLoader().loadAsync('/life/'+asset+'.glb').then(gltf => {
+function loadAsset(asset:Asset, variant=0) {
+  const human=asset==='hoodie'||asset==='hiker'
+  const key=human?'campus-'+((asset==='hiker'?1:0)+(Math.abs(variant)%2)*2):asset
+  if (!assets.has(key)) {
+    const loader = new GLTFLoader()
+    const model = loader.loadAsync('/life/'+key+'.glb').catch(error => {
+      if (!human) throw error
+      console.warn('Falling back to original student', key, error)
+      return loader.loadAsync('/life/'+asset+'.glb')
+    }).then(gltf => {
       // Downsample each shared map once, before any student or car clones
       // it and before the first GPU upload. GLTF color space stays intact.
       if (phone) gltf.scene.traverse(obj => {
@@ -357,8 +364,9 @@ function loadAsset(asset:Asset) {
         for (const m of materials) {
           for (const map of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.aoMap]) {
             const img = map?.image as HTMLImageElement | ImageBitmap | undefined
-            if (!map || !img || Math.max(img.width, img.height) <= 512) continue
-            const scale = 512 / Math.max(img.width,img.height)
+            const limit = human ? 1024 : 512
+            if (!map || !img || Math.max(img.width, img.height) <= limit) continue
+            const scale = limit / Math.max(img.width,img.height)
             const canvas = document.createElement('canvas')
             canvas.width = Math.max(1,Math.round(img.width*scale))
             canvas.height = Math.max(1,Math.round(img.height*scale))
@@ -372,13 +380,13 @@ function loadAsset(asset:Asset) {
       })
       return gltf
     })
-    assets.set(asset, model)
+    assets.set(key, model)
   }
-  return assets.get(asset)!
+  return assets.get(key)!
 }
 export async function studentRig(index:number){
   const asset=index%2?'hoodie':'hiker'
-  const gltf=await loadAsset(asset)
+  const gltf=await loadAsset(asset, Math.floor(index/2))
   const model=clone(gltf.scene)
   dress(model,asset,index)
   model.traverse(o=>{
@@ -386,10 +394,35 @@ export async function studentRig(index:number){
   })
   return {model,clip:gltf.animations[0]}
 }
+// Variants share the rig, index, UVs, normals and texture. Only shirt tint differs.
+const outfits=new WeakMap<T.BufferGeometry,T.BufferGeometry[]>()
+function campusOutfit(source:T.BufferGeometry,index:number){
+  let variants=outfits.get(source)
+  if(!variants)outfits.set(source,variants=[])
+  const slot=Math.floor(Math.abs(index)/4)%3
+  if(variants[slot])return variants[slot]
+  const g=new T.BufferGeometry()
+  g.setIndex(source.index)
+  g.attributes={...source.attributes}
+  const {position,color}=source.attributes
+  const tint=new T.Color([0xe65051,0xfff7e8,0x779db7][slot])
+  const shade=color.clone()
+  for(let i=0;i<color.count;i++){
+    const shirt=color.getX(i)<.999 && position.getY(i)>.97
+    if(shirt)shade.setXYZ(i,tint.r,tint.g,tint.b)
+    else shade.setXYZ(i,1,1,1)
+  }
+  g.setAttribute('color',shade)
+  return variants[slot]=g
+}
 function dress(model:T.Object3D,asset:Asset,index:number){
   model.traverse((m) => {
     if (!(m instanceof T.Mesh)) return
     if (!(m instanceof T.SkinnedMesh)) return
+    if ((m.material as T.Material).name === 'Campus portrait') {
+      m.geometry=campusOutfit(m.geometry,index)
+      return
+    }
     const style = person(m)
     const mat = (m.material as T.MeshStandardMaterial).clone()
     const key = asset + (index % 3)
@@ -474,7 +507,7 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
       waited = offset > stop,
       pace = 1
     const start = () => {
-      loadAsset(asset)
+      loadAsset(asset, Math.floor(index/2))
         .then((gltf) => {
           const actor = new T.Group(),
             model = clone(gltf.scene),
