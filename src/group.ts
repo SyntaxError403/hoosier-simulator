@@ -48,6 +48,7 @@ export function groups(
     send = $<HTMLButtonElement>('sendChat')
   const render = visitors(),
     muted = new Set<string>(),
+    horseListeners = new Set<(packet: unknown) => void>(),
     world = empty(),
     party = empty()
   let invite = readInvite(),
@@ -233,6 +234,7 @@ export function groups(
         if (muted.has(p.id)) return
         line(r, p.name === name ? p.name + ' · ' + p.id.slice(0, 4) : p.name, text)
       },
+      game(packet) { for (const listener of horseListeners) listener(packet) },
     })
     refresh()
   }
@@ -388,6 +390,14 @@ export function groups(
   }
   return {
     update,
+    horseTransport: () => ({
+      playerId: world.channel?.id,
+      send: (packet: unknown) => world.channel?.game(packet) ?? Promise.resolve(false),
+      subscribe: (listener: (packet: unknown) => void) => {
+        horseListeners.add(listener)
+        return () => horseListeners.delete(listener)
+      },
+    }),
     profile: () => ({ name, online: !solo && world.status === 'online' }),
     worldPlayers: () => world.status === 'online' ? world.channel?.peers.values() : undefined,
   }

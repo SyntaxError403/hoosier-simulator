@@ -3,7 +3,7 @@ import { poolAt } from './poolSite'
 import { readSeat, type Seat } from './tableMatch'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 
-const spaces = ['nicks', 'union', 'dorm', 'media', 'wright', 'read', 'vid', 'bluebird', 'brothers', 'yogis', 'taco', 'sports', 'alley', 'cellar', 'campus', 'office', 'hall', 'pub', 'busy'] as const
+const spaces = ['nicks', 'union', 'dorm', 'media', 'wright', 'read', 'vid', 'bluebird', 'brothers', 'yogis', 'taco', 'sports', 'srsc', 'alley', 'cellar', 'campus', 'office', 'hall', 'pub', 'busy'] as const
 export type Spot = {
   x: number
   y: number
@@ -166,6 +166,7 @@ type Hooks = {
   status: (s: Status) => void
   refresh: () => void
   chat: (member: Member, text: string) => void
+  game?: (packet: unknown) => void
 }
 export const realtimeConfigured = !!(
   import.meta.env.VITE_SUPABASE_URL &&
@@ -409,6 +410,9 @@ export function connect(invite: string, name: () => string, h: Hooks) {
       .on('broadcast', { event: 'group' }, (msg) => {
         void receive(msg.payload?.body)
       })
+    .on('broadcast', { event: 'horse' }, (msg) => {
+      if (!invite) h.game?.(msg.payload?.packet)
+    })
       .subscribe((status) => {
         if (closed) return
         online = status === 'SUBSCRIBED'
@@ -435,7 +439,14 @@ export function connect(invite: string, name: () => string, h: Hooks) {
     if (!closed) h.status('unavailable')
   })
   return {
+    id,
     peers,
+    game(packet: unknown) {
+      if (!channel || !online || closed || invite) return Promise.resolve(false)
+      try {
+        return channel.send({ type: 'broadcast', event: 'horse', payload: { packet } }).then((result) => result === 'ok').catch(() => false)
+      } catch { return Promise.resolve(false) }
+    },
     rename: () => send('move'),
     turn: () => {
       // Announce an open or vacated seat to the world. Once paired,

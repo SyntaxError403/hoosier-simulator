@@ -161,7 +161,10 @@ export function streetProps(scene: T.Scene, data: MapData) {
         const key = `${Math.round(point.x)},${Math.round(point.z)}`
         if (seenStop.has(key)) break
         seenStop.add(key)
-        stops.push({ ...point, yaw: Math.atan2(ux, uz) + Math.PI })
+        // The sign faces vehicles approaching the controlled vertex. Plane +Z
+        // points toward the approach; keep the back opaque to avoid mirrored
+        // STOP text when viewed from the far side of the post.
+        stops.push({ ...point, yaw: Math.atan2(ux, uz) })
         break
       }
     }
@@ -174,7 +177,7 @@ export function streetProps(scene: T.Scene, data: MapData) {
   const lampBase = new T.CylinderGeometry(0.18, 0.235, 0.24, 16)
   const collar = new T.CylinderGeometry(0.104, 0.12, 0.15, 14)
   const arm = new T.TubeGeometry(new T.CatmullRomCurve3([
-    new T.Vector3(0, 0, 0), new T.Vector3(0.36, 0, 0), new T.Vector3(0.56, 0.08, 0), new T.Vector3(0.67, 0.26, 0),
+    new T.Vector3(0, 0, 0), new T.Vector3(0.34, 0.02, 0), new T.Vector3(0.55, 0.15, 0), new T.Vector3(0.67, 0.27, 0),
   ]), 8, 0.045, 8, false)
   const shade = new T.CylinderGeometry(0.17, 0.21, 0.14, 16)
   const glass = new T.SphereGeometry(0.135, 12, 10)
@@ -182,8 +185,8 @@ export function streetProps(scene: T.Scene, data: MapData) {
   batch(group, lampBase, black, lamps, new T.Vector3(0, 0.12, 0))
   batch(group, collar, black, lamps, new T.Vector3(0, 4.95, 0))
   batch(group, arm, black, lamps, new T.Vector3(0, 4.98, 0))
-  batch(group, shade, black, lamps, new T.Vector3(0.67, 5.15, 0), new T.Vector3(1, 0.65, 1))
-  batch(group, glass, globe, lamps, new T.Vector3(0.67, 5.04, 0), new T.Vector3(0.8, 0.78, 0.8))
+  batch(group, shade, black, lamps, new T.Vector3(0.67, 5.24, 0), new T.Vector3(1, 0.65, 1))
+  batch(group, glass, globe, lamps, new T.Vector3(0.67, 5.13, 0), new T.Vector3(0.8, 0.78, 0.8))
 
   const canBody = new T.CylinderGeometry(0.27, 0.235, 0.78, 20, 1)
   const canLid = new T.CylinderGeometry(0.3, 0.27, 0.075, 20)
@@ -193,15 +196,15 @@ export function streetProps(scene: T.Scene, data: MapData) {
   batch(group, canLid, black, bins, new T.Vector3(0, 0.84, 0))
   batch(group, canBand, binDark, bins, new T.Vector3(0, 0.63, 0))
 
-  const signMaterial = new T.MeshStandardMaterial({ map: stopTexture(), roughness: 0.69, metalness: 0.03, side: T.DoubleSide, transparent: true, alphaTest: 0.45 })
+  const signMaterial = new T.MeshStandardMaterial({ map: stopTexture(), roughness: 0.69, metalness: 0.03, side: T.FrontSide, transparent: true, alphaTest: 0.45 })
   const postGeo = new T.CylinderGeometry(0.035, 0.055, 2.7, 10)
   const signGeo = new T.PlaneGeometry(0.55, 0.55)
-  batch(group, postGeo, galvanized, stops, new T.Vector3(0, 1.35, 0))
-  batch(group, signGeo, signMaterial, stops, new T.Vector3(0, 2.25, 0.02), new T.Vector3(1, 1, 1))
+  batch(group, postGeo, galvanized, stops, new T.Vector3(0, 1.35, -0.07))
+  batch(group, signGeo, signMaterial, stops, new T.Vector3(0, 2.25, 0.035), new T.Vector3(1, 1, 1))
   // Tiny amber reflector stud and a narrow border give the octagon a visible
   // edge at normal roaming distances without adding point lights.
   const reflector = new T.SphereGeometry(0.035, 8, 6)
-  batch(group, reflector, new T.MeshBasicMaterial({ color: 0xffcc59 }), stops, new T.Vector3(0.215, 2.02, 0.04))
+  batch(group, reflector, new T.MeshBasicMaterial({ color: 0xffcc59 }), stops, new T.Vector3(0.215, 2.02, 0.055))
 
   const counts = { lamps: lamps.length, bins: bins.length, stops: stops.length }
   group.userData.streetProps = counts
