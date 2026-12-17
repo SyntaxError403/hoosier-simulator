@@ -134,12 +134,38 @@ export function barOrder(sound: PlazaAudio) {
     0,
     garnish,
   ).rotation.set(0, 0, -1.21)
+  // A small ruby shot nested in a short amber tumbler.
+  const vegas = new T.Group()
+  vegas.name = 'Vegas Bomb'
+  cup.add(vegas)
+  const amber = new T.MeshStandardMaterial({
+    color: 0xff9a1c,
+    roughness: 0.16,
+    transparent: true,
+    opacity: 0.73,
+  })
+  const ruby = new T.MeshStandardMaterial({ color: 0xb81837, roughness: 0.22 })
+  add(new T.CylinderGeometry(0.047, 0.039, 0.108, 32, 1, true), plastic, 0, 0.054, 0, vegas)
+  add(new T.CylinderGeometry(0.044, 0.038, 0.076, 32), amber, 0, 0.046, 0, vegas)
+  add(new T.CylinderGeometry(0.039, 0.039, 0.008, 32), clear, 0, 0.004, 0, vegas)
+  add(new T.TorusGeometry(0.047, 0.002, 8, 32).rotateX(Math.PI / 2), clear, 0, 0.108, 0, vegas)
+  const shot = new T.Group()
+  vegas.add(shot)
+  shot.rotation.z = -0.23
+  add(new T.CylinderGeometry(0.023, 0.016, 0.071, 24, 1, true), plastic, 0, 0, 0, shot)
+  add(new T.CylinderGeometry(0.021, 0.015, 0.059, 24), ruby, 0, 0, 0, shot)
+  add(new T.TorusGeometry(0.023, 0.002, 6, 24).rotateX(Math.PI / 2), clear, 0, 0.036, 0, shot)
   const button = document.createElement('button')
   button.id = 'orderAMF'
   button.hidden = true
-  button.style.cssText =
-    'position:fixed;right:clamp(14px,2vw,28px);bottom:118px;background:#123e61ed;color:#ecfaff;border-color:#89dfff99;touch-action:manipulation'
-  document.body.append(button)
+  const bomb = document.createElement('button')
+  bomb.id = 'orderVegas'
+  bomb.textContent = 'Vegas Bomb · Shift + O'
+  bomb.hidden = true
+  const controls = document.createElement('div')
+  controls.id = 'drinkOrders'
+  controls.append(button, bomb)
+  document.body.append(controls)
   const point = new T.Vector3(),
     local = new T.Vector3()
   let venue: string | undefined
@@ -148,10 +174,15 @@ export function barOrder(sound: PlazaAudio) {
     near = false,
     age = 0,
     available = false
-  function action() {
+  function action(orderVegas = false) {
     if (!available || button.hidden || document.querySelector('dialog[open],#groupPanel:not([hidden])'))
       return
     if (stage === 'idle' && near) {
+      const branded = venue === 'kok' || venue === 'yard'
+      glass.visible = !orderVegas && !branded
+      kok.visible = !orderVegas && branded
+      vegas.visible = orderVegas
+      shot.position.y = 0.073
       servingHeight = point.y
       cup.position.copy(point)
       cup.rotation.set(0, Math.atan2(cameraPosition.x - point.x, cameraPosition.z - point.z), 0)
@@ -161,7 +192,10 @@ export function barOrder(sound: PlazaAudio) {
     } else if (stage === 'served') stage = 'carry'
     else stage = 'idle'
   }
-  button.onclick = action
+  button.onclick = () => action()
+  bomb.onclick = () => {
+    if (stage === 'idle') action(true)
+  }
   document.addEventListener('keydown', (e) => {
     if (
       !(e.target instanceof HTMLElement && e.target.matches('input,textarea,[contenteditable]')) &&
@@ -171,7 +205,7 @@ export function barOrder(sound: PlazaAudio) {
       !e.metaKey &&
       !e.altKey
     )
-      action()
+      action(e.shiftKey)
   })
   const cameraPosition = new T.Vector3()
   return (dt: number, camera: T.PerspectiveCamera, scene: T.Scene, id?: string) => {
@@ -180,7 +214,7 @@ export function barOrder(sound: PlazaAudio) {
       venue = id
       stage = 'idle'
       cup.removeFromParent()
-      button.hidden = true
+      bomb.hidden = button.hidden = true
       available = false
       if (item) {
         const branded = id === 'kok' || id === 'yard'
@@ -189,10 +223,8 @@ export function barOrder(sound: PlazaAudio) {
           tray.cup(0, 0, 0, 0)
           tray.finish()
         }
-        glass.visible = !branded
         foam.visible = id === 'nicks' || id === 'yogis'
         garnish.visible = !foam.visible
-        kok.visible = branded
         liquid.color.setHex(item.color)
         liquid.emissive.setHex(item.color)
         liquid.emissiveIntensity = id === 'pub' ? 0.74 : 0.12
@@ -227,6 +259,7 @@ export function barOrder(sound: PlazaAudio) {
     cup.visible = stage !== 'idle'
     if (stage === 'served') {
       age += dt
+      if (vegas.visible) shot.position.y = 0.073 + 0.115 * Math.max(0, 1 - age * 2.5) ** 2
       cup.position.y = servingHeight + 0.145 * Math.max(0, 1 - age * 3) ** 2
     }
     if (stage === 'carry') {
@@ -238,10 +271,13 @@ export function barOrder(sound: PlazaAudio) {
       cup.quaternion.copy(camera.quaternion)
     }
     button.hidden = stage === 'idle' && !near
+    bomb.hidden = stage !== 'idle' || !near
     const label =
       stage === 'idle'
         ? 'Order ' + item.name + ' · O'
-        : (stage === 'served' ? 'Pick up ' : 'Put away ') + (id === 'pub' ? 'AMF' : 'drink') + ' · O'
+        : (stage === 'served' ? 'Pick up ' : 'Put away ') +
+          (vegas.visible ? 'Vegas Bomb' : id === 'pub' ? 'AMF' : 'drink') +
+          ' · O'
     if (label !== button.textContent) button.textContent = label
   }
 }

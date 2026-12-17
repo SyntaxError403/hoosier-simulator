@@ -273,6 +273,7 @@ function closeRoom(){
   if (roomID === 'vid') pool?.leave()
   room.leave()
   room=roomID=undefined
+  orderTick(0, camera, scene)
   heading=returnYaw;pitch=returnPitch
   lastLocation=0
   pose()

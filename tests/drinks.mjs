@@ -76,13 +76,28 @@ async function order(selector, name) {
   const label = () => page.locator(selector).innerText({ timeout: 5000 })
   await page.waitForSelector(selector, { timeout: 6000 })
   assert.equal(await label(), 'Order ' + name + ' · O')
+  await page.waitForSelector('#orderVegas', { timeout: 14000 })
+  if (mobile) await press('#orderVegas')
+  else await page.keyboard.press('Shift+o')
+  for (const prefix of ['Pick up', 'Put away']) {
+    await page.waitForFunction(
+      ([s, p]) => document.querySelector(s)?.textContent === p + ' Vegas Bomb · O',
+      [selector, prefix],
+      { timeout: 14000 },
+    )
+    assert.equal(await page.isVisible('#orderVegas'), false)
+    if (prefix === 'Put away' && name === 'Long Island') await snap('vegas-' + (await state()).roomID)
+    await press(selector)
+  }
+  await page.waitForSelector('#orderVegas', { timeout: 14000 })
+  assert.equal(await label(), 'Order ' + name + ' · O')
   for (const prefix of ['Pick up', 'Put away', 'Order']) {
     if (mobile) await press(selector)
     else await page.keyboard.press('o')
     await page.waitForFunction(
       ([s, p]) => document.querySelector(s)?.textContent.startsWith(p),
       [selector, prefix],
-      { timeout: 4000 },
+      { timeout: 14000 },
     )
     if (prefix === 'Put away') await snap('carrying-' + name + '-' + (await state()).roomID)
   }

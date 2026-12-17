@@ -519,9 +519,30 @@ header b {
   body #tennis .tennis-serve {bottom: max(5px,env(safe-area-inset-bottom))}
 }
 
-body:has(:is(#playPool, #alleyPlay, #cadePlay, #sitBiz):not([hidden])) #orderDrink {
-  bottom: calc(174px + env(safe-area-inset-bottom)) !important;
+#drinkOrders {
+  position: fixed;
+  right: max(14px, 2vw, env(safe-area-inset-right));
+  bottom: 118px;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: flex-end;
+  gap: 6px;
+  z-index: 2;
 }
-body:has(dialog[open], #groupPanel:not([hidden])) :is(#orderDrink, #orderAMF) {
-  display: none;
+#drinkOrders button {
+  background: #123e61ed;
+  color: #ecfaff;
+  border-color: #89dfff99;
+  touch-action: manipulation;
+  min-height: 44px;
 }
+#drinkOrders #orderVegas {
+  background: #652331f5;
+  color: #fff4df;
+  border-color: #ffcd8199;
+}
+#drinkOrders button:hover {filter: brightness(1.2)}
+body:has(:is(#playPool, #alleyPlay, #cadePlay, #sitBiz):not([hidden])) #drinkOrders:has(#orderDrink) {
+  bottom: calc(174px + env(safe-area-inset-bottom));
+}
+body:has(dialog[open], #groupPanel:not([hidden])) #drinkOrders {display: none}
