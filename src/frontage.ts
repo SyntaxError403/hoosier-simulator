@@ -131,9 +131,9 @@ export function streetWall(
       part(iron, x, ground + 0.27, 0.18, 0.141, 0.118)
     }
   }
-  function fixture(x: number, y: number) {
-    part(iron, x, y, 0.205, 0.18, 0.44, 0.147)
-    part(0xffdda0, x, y + 0.071, 0.22, 0.126, 0.266)
+  function fixture(x: number, y: number, depth = 0.205) {
+    part(iron, x, y, depth, 0.18, 0.44, 0.147)
+    part(0xffdda0, x, y + 0.071, depth + 0.015, 0.126, 0.266)
   }
   function lettering(text: string, x: number, y: number, d: number, w: number, h: number) {
     if (!text) return
@@ -216,7 +216,7 @@ export function streetWall(
         fixture(u + 0.04, y + 1.36)
       } else if (style === 2) {
         if (top + 0.87 < eave) lettering(label, x, top + 0.35, 0.398, Math.min(6.1, len - 0.33), 0.463)
-        else lettering(label, x, top - 0.601, 0.205, Math.min(4.1, len - 0.46), 0.37)
+        else lettering(label, x, top - 0.601, 0.302, Math.min(4.1, len - 0.46), 0.37)
         for (const s of [-1, 1]) fixture(x + s * (w / 2 + 0.26), y + 1.59)
       } else {
         const lip = style === 3 ? 0.94 : 0.73
@@ -224,9 +224,10 @@ export function streetWall(
         for (const s of [-1, 1]) {
           const u = x + s * (w / 2 + 0.25)
           strip(trim, u - 0.111, 0.222, y, h + 0.21, 0.33, 0.36, 0.97)
-          fixture(u, y + 1.53)
+          fixture(u, y + 1.32, 0.466)
         }
-        lettering(label, x, top - 0.57, 0.199, Math.min(4.86, len - 0.45), 0.42)
+        // A wide nameplate spans both projecting stone pilasters (0.36 m).
+        lettering(label, x, top - 0.57, 0.404, Math.min(4.86, len - 0.45), 0.42)
       }
       return
     }
