@@ -4,6 +4,7 @@ import { level, walkable } from './site'
 import { walkLift, type MapData, type Road } from './world'
 
 type Placement = { x: number; z: number; yaw: number }
+const clusterSize = 448
 const dummy = new T.Object3D()
 const offset = new T.Matrix4()
 
@@ -32,7 +33,7 @@ function batch(
   if (!placements.length) return
   const tiles = new Map<string, Placement[]>()
   for (const p of placements) {
-    const key = `${Math.floor(p.x / 224)},${Math.floor(p.z / 224)}`
+    const key = `${Math.floor(p.x / clusterSize)},${Math.floor(p.z / clusterSize)}`
     let tile = tiles.get(key)
     if (!tile) tiles.set(key, (tile = []))
     tile.push(p)
@@ -111,31 +112,6 @@ function stopTexture() {
   return texture
 }
 
-function intersections(roads: Road[]) {
-  const nodes = new Map<string, { x: number; z: number; half: number; dirs: [number, number][] }>()
-  for (const road of roads) {
-    if (footway(road.type) || road.p.length < 2) continue
-    for (let i = 0; i < road.p.length; i++) {
-      const [x, z] = road.p[i]
-      const key = `${Math.round(x * 2)},${Math.round(z * 2)}`
-      let node = nodes.get(key)
-      if (!node) nodes.set(key, (node = { x, z, half: width(road) * 0.5, dirs: [] }))
-      else node.half = Math.max(node.half, width(road) * 0.5)
-      for (const j of [i - 1, i + 1]) {
-        if (j < 0 || j >= road.p.length) continue
-        const dx = road.p[j][0] - x, dz = road.p[j][1] - z, d = Math.hypot(dx, dz)
-        if (d > 0.2) node.dirs.push([dx / d, dz / d])
-      }
-    }
-  }
-  return [...nodes.values()].filter((node) => {
-    if (node.dirs.length < 3) return false
-    const unique: [number, number][] = []
-    for (const dir of node.dirs) if (!unique.some((v) => v[0] * dir[0] + v[1] * dir[1] > 0.94)) unique.push(dir)
-    return unique.length >= 3
-  })
-}
-
 export function streetProps(scene: T.Scene, data: MapData) {
   const group = new T.Group()
   group.name = 'Mapped street furniture'
@@ -166,17 +142,28 @@ export function streetProps(scene: T.Scene, data: MapData) {
     }
   })
 
-  for (const node of intersections(data.roads)) {
-    const dir = node.dirs[0]
-    const nx = -dir[1], nz = dir[0]
-    for (const side of [-1, 1]) {
-      const point = sidewalkPoint(node.x, node.z, nx * side, nz * side, node.half, 0.55)
-      if (!point) continue
-      const key = `${Math.round(point.x)},${Math.round(point.z)}`
-      if (seenStop.has(key)) continue
-      seenStop.add(key)
-      stops.push({ ...point, yaw: Math.atan2(dir[0], dir[1]) + Math.PI })
-      break
+  // Stop-sign controls are surveyed per road vertex. Signals (kind 2) and
+  // uncontrolled intersections must not acquire invented stop signs.
+  for (const [roadIndex, , controls] of data.links ?? []) {
+    const road = data.roads[roadIndex]
+    if (!road || footway(road.type) || road.p.length < 2) continue
+    for (const [index, kind] of controls) {
+      if (kind !== 1 || !road.p[index]) continue
+      const [x, z] = road.p[index]
+      const before = road.p[Math.max(0, index - 1)]
+      const after = road.p[Math.min(road.p.length - 1, index + 1)]
+      const dx = after[0] - before[0], dz = after[1] - before[1], len = Math.hypot(dx, dz)
+      if (len < 0.01) continue
+      const ux = dx / len, uz = dz / len, nx = -uz, nz = ux
+      for (const side of [-1, 1]) {
+        const point = sidewalkPoint(x, z, nx * side, nz * side, width(road) * 0.5, 0.55)
+        if (!point) continue
+        const key = `${Math.round(point.x)},${Math.round(point.z)}`
+        if (seenStop.has(key)) break
+        seenStop.add(key)
+        stops.push({ ...point, yaw: Math.atan2(ux, uz) + Math.PI })
+        break
+      }
     }
   }
 
@@ -216,5 +203,7 @@ export function streetProps(scene: T.Scene, data: MapData) {
   const reflector = new T.SphereGeometry(0.035, 8, 6)
   batch(group, reflector, new T.MeshBasicMaterial({ color: 0xffcc59 }), stops, new T.Vector3(0.215, 2.02, 0.04))
 
-  return { lamps: lamps.length, bins: bins.length, stops: stops.length }
+  const counts = { lamps: lamps.length, bins: bins.length, stops: stops.length }
+  group.userData.streetProps = counts
+  return counts
 }

@@ -96,6 +96,11 @@ try {
   await page.waitForFunction(() => window.walkStudy && document.getElementById('boot').hidden, null, {
     timeout: 75000,
   })
+  const props = await page.evaluate(() =>
+    walkStudy.scene.getObjectByName('Mapped street furniture')?.userData.streetProps,
+  )
+  assert(props && props.lamps > 0 && props.bins > 0 && props.stops > 0, 'mapped street furniture is missing')
+  console.log('Street props', props)
   async function jump(x, z, yaw, pitch) {
     await page.evaluate((a) => walkStudy.jump(...a), [x, z, yaw, pitch])
     await page.waitForTimeout(800)
