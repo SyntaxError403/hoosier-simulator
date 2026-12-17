@@ -159,13 +159,6 @@
   nav {
     gap: 4px;
   }
-  #menu {
-    font-size: 0;
-  }
-  #menu:after {
-    content: 'Views';
-    font-size: 12px;
-  }
   header b {
     max-width: 36vw;
   }
