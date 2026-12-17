@@ -1,3 +1,4 @@
+import { balloon, flights, atBalloon } from './balloon'
 import * as T from 'three/webgpu'
 import { clamp, level } from './site'
 import { stops, driveCurve, type Stop } from './vehicleRoutes'
@@ -12,6 +13,19 @@ export function tours(
 ) {
   const $ = (id: string) => document.getElementById(id)!
   const menu = $('tourPicker') as HTMLDialogElement
+  const aircraft = balloon(scene)
+  let flight: ReturnType<typeof aircraft.launch> | undefined
+  let air = false
+  const entry = $('tourEntry')
+  const entryIcon = entry.firstElementChild!
+  const airIcon = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  airIcon.setAttribute('viewBox', '0 0 24 24')
+  airIcon.setAttribute('width', '22')
+  airIcon.setAttribute('height', '22')
+  airIcon.setAttribute('aria-hidden', 'true')
+  airIcon.innerHTML =
+    '<path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" d="M9 17c-1-3-5-5-5-9a8 7 0 0 1 16 0c0 4-4 6-5 9H9Zm2 0C6 6 12 1 12 1s6 5 1 16M9 20h6v2H9z"/>'
+  const entryText = entry.lastChild!
   const cart = cartModel(),
     spin = vehicleMotion(cart, false)
   scene.add(cart)
@@ -37,6 +51,7 @@ export function tours(
   function cancel() {
     if (!path) return
     path = undefined
+    flight = undefined
     reset()
     document.body.classList.remove('on-tour')
     $('tourBar').hidden = true
@@ -49,6 +64,10 @@ export function tours(
   }
   function stepOff() {
     if (!path) return
+    if (flight) {
+      finish()
+      return
+    }
     // Exit on the verge to the right of travel.
     const u = point.x + 3.45 * Math.cos(yaw),
       v = point.z + 3.45 * Math.sin(yaw)
@@ -64,28 +83,49 @@ export function tours(
     if (menu.open) menu.close()
     reset()
     path = driveCurve(stop.path)
-    length = path.getLength()
+    if (air) flight = aircraft.launch(stop)
+    length = flight?.duration ?? path.getLength()
     speed = distance = look = 0
-    pitch = -0.086
+    pitch = air ? -0.046 : -0.086
     paused = false
     rate = 1
     controls()
+    $('tourBar').setAttribute('aria-label', air ? 'Balloon flight' : 'Golf cart tour')
+    $('tourExit').textContent = air ? 'Return' : 'Step off'
+    $('tourArrive').textContent = air ? 'Land' : 'Arrive'
     $('tourDestination').textContent = stop.name
     $('tourBar').hidden = false
     $('tourEntry').hidden = true
     document.body.classList.add('on-tour')
     $('view').focus({ preventScroll: true })
   }
-  for (const d of stops) {
-    const button = document.createElement('button'),
-      desc = document.createElement('small')
-    button.textContent = d.name
-    desc.textContent = d.via
-    button.append(desc)
-    button.onclick = () => start(d)
-    $('tourStops').append(button)
+  function offer(x: number, z: number, canBoard: boolean) {
+    const near = atBalloon(x, z)
+    entry.hidden = !!path || !canBoard || !(near || atPickup(x, z))
+    if (!entry.hidden && air !== near) {
+      air = near
+      entry.firstElementChild!.replaceWith(air ? airIcon : entryIcon)
+      entryText.textContent = air ? 'Balloon flight · E' : 'Golf cart tour · E'
+    }
+  }
+  function destinations() {
+    $('tourTitle').textContent = air ? 'Dunn Meadow flights' : 'Golf cart tours'
+    menu.querySelector('p')!.textContent = air
+      ? 'Choose a scenic loop. Drag to look around the basket. Land to skip to the descent, or Return to go straight back to the meadow.'
+      : 'Depart from Sample Gates. Drag to look around as your guide drives. Step off anywhere along the way.'
+    $('tourStops').replaceChildren()
+    for (const d of air ? flights : stops) {
+      const button = document.createElement('button'),
+        desc = document.createElement('small')
+      button.textContent = d.name
+      desc.textContent = d.via
+      button.append(desc)
+      button.onclick = () => start(d)
+      $('tourStops').append(button)
+    }
   }
   $('tourEntry').onclick = () => {
+    destinations()
     reset()
     menu.showModal()
   }
@@ -99,22 +139,48 @@ export function tours(
     controls()
   }
   $('tourExit').onclick = stepOff
-  $('tourArrive').onclick = finish
+  $('tourArrive').onclick = () => {
+    if (!flight) return finish()
+    distance = Math.max(distance, flight.descent)
+    paused = false
+    controls()
+  }
   $('tourLook').onclick = () => {
     look = 0
-    pitch = -0.086
+    pitch = flight ? -0.046 : -0.086
   }
   const progress = $('tourProgress') as HTMLProgressElement
   const label = $('tourDistance')
   function lookAround(dx: number, dy: number) {
+    if (flight) {
+      look += dx
+      pitch = clamp(pitch + dy, -1.31, 1.77)
+      return
+    }
     look = clamp(look + dx, -2.13, 2.13)
     pitch = clamp(pitch + dy, -0.65, 0.65)
   }
   function update(dt: number, camera: T.PerspectiveCamera, turn: number) {
+    if (!flight) aircraft.idle(camera, dt)
     if (!path) {
       const d = cart.position.distanceTo(camera.position)
       cart.visible = d < 80 && d > 1.36
       return
+    }
+    if (flight) {
+      cart.visible = false
+      const elapsed = paused ? 0 : dt * rate
+      distance += elapsed
+      if (distance >= length) {
+        finish()
+        return
+      }
+      lookAround(turn * dt * 1.65, 0)
+      const sample = flight.sample(distance, camera, look, pitch, elapsed)
+      progress.value = distance / length
+      const altitude = sample.altitude + ' m up'
+      if (label.textContent !== altitude) label.textContent = altitude
+      return sample
     }
     cart.visible = true
     const track = path
@@ -157,6 +223,10 @@ export function tours(
     return { x: eye.x, z: eye.z, heading: yaw + look, pitch: camera.rotation.x }
   }
   return {
+    offer,
+    get flying() {
+      return !!flight
+    },
     cancel,
     update,
     lookAround,

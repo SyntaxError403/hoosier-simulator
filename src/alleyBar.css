@@ -1,0 +1,288 @@
+#alleyPlay {
+  position: fixed;
+  z-index: 2;
+  bottom: max(88px, calc(78px + env(safe-area-inset-bottom)));
+  right: max(22px, env(safe-area-inset-right));
+  min-height: 44px;
+  background: #194538;
+  color: #fff0c7;
+  font-weight: 650;
+}
+#alleyPlay:hover,
+#alleyPlay:focus-visible {
+  background: #286450;
+}
+body:has(#groupPanel:not([hidden])) #alleyPlay,
+#alleyPlay[hidden],
+#alleyTicket [hidden] {
+  display: none;
+}
+#alleyTicket {
+  --ink: #0c4437;
+  --red: #a72427;
+  --paper: #fff2d4;
+  padding: 13px 13px 9px;
+  background:
+    repeating-linear-gradient(87deg, #b385470a 0 1px, transparent 2px 4px),
+    linear-gradient(120deg, #ffe7bc, var(--paper) 52%, #fbe8ba);
+  color: var(--ink);
+  border-radius: 4px;
+  border: 0;
+  width: min(390px, 94vw);
+  max-height: 94dvh;
+  overflow-y: auto;
+  text-align: center;
+  font:
+    600 15px/1.25 'Avenir Next',
+    Arial,
+    sans-serif;
+  box-shadow: 0 25px 90px #12060070;
+}
+#alleyTicket::backdrop {
+  background: #130c09a3;
+  backdrop-filter: blur(5px);
+}
+#alleyTicket .tabFrame {
+  border: 4px double;
+  padding: 18px 16px 10px;
+}
+#alleyTicket .tabHouse {
+  font:
+    800 15px/1.15 Georgia,
+    serif;
+  letter-spacing: 0.1em;
+}
+#alleyTicket h2 {
+  font:
+    italic 900 79px/0.95 Georgia,
+    serif;
+  letter-spacing: -0.07em;
+  color: var(--red);
+  text-shadow:
+    1px 2px var(--paper),
+    2px 3px var(--ink);
+}
+#alleyTicket h2 span {
+  font: 26px Georgia;
+  vertical-align: middle;
+  color: var(--ink);
+  margin: 0 25px;
+  text-shadow: none;
+}
+#alleyTicket .tabStreet {
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  padding-block: 6px 12px;
+  border-bottom: 1px solid;
+}
+#alleyTicket button {
+  backdrop-filter: none;
+  touch-action: manipulation;
+}
+#alleyTicket button:focus-visible {
+  outline: 3px solid #1a62ac;
+  outline-offset: 1px;
+}
+#alleyTicket .tabExit {
+  position: absolute;
+  right: 17px;
+  top: 17px;
+  color: var(--ink);
+  font:
+    400 26px/1 Arial,
+    sans-serif;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+#alleyTicket .tabExit:hover {
+  color: var(--red);
+}
+#alleyTicket p {
+  font-size: 14px;
+  margin: 13px 0 16px;
+}
+#alleyTicket strong {
+  color: var(--red);
+}
+#alleyTicket .tabRow {
+  display: grid;
+  gap: 8px;
+}
+#alleyTicket .tabStrip {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  border: 1px dashed #8c7650;
+  border-radius: 3px;
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  padding: 0;
+  height: clamp(44px, 6.2dvh, 58px);
+  overflow: hidden;
+  align-items: center;
+  text-align: center;
+  cursor: pointer;
+  color: var(--ink);
+  background: #fff9e2;
+  box-shadow: inset 0 2px 5px #5033112b;
+}
+#alleyTicket .tabNumber {
+  font:
+    bold 29px/1 'Courier New',
+    monospace;
+  letter-spacing: 0.18em;
+}
+#alleyTicket .tabStrip.tabHit {
+  color: var(--red);
+  background: #ffe3a0;
+}
+#alleyTicket .tabStrip.tabHit .tabNumber::after {
+  content: '✦';
+  position: absolute;
+  right: 6%;
+  font-size: 22px;
+  top: calc(50% - 11px);
+}
+#alleyTicket .tabStrip:disabled {
+  opacity: 1;
+  cursor: default;
+}
+#alleyTicket .tabFlap {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 15px;
+  background:
+    repeating-linear-gradient(125deg, #fff5dd0e 0 2px, transparent 2px 6px),
+    linear-gradient(90deg, #1a503a, #134639 64%, #266147);
+  color: var(--paper);
+  transition: transform 0.32s cubic-bezier(0.7, 0, 0.18, 1);
+}
+#alleyTicket .tabFlap b {
+  font:
+    900 16px/1 Georgia,
+    serif;
+  letter-spacing: 0.15em;
+}
+#alleyTicket .tabFlap i {
+  font:
+    700 15px 'Courier New',
+    monospace;
+}
+#alleyTicket .tabFlap span {
+  color: #f0cd7d;
+  font:
+    700 21px Arial,
+    sans-serif;
+}
+#alleyTicket .tabStrip:not(:disabled):hover .tabFlap {
+  transform: translateX(4%);
+}
+#alleyTicket .tabStrip:disabled .tabFlap {
+  transform: translateX(102%);
+}
+#alleyTicket .tabResult {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+#alleyTicket .tabAgain {
+  background: var(--red);
+  color: #fff5df;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 6px 11px;
+  border-radius: 4px;
+}
+#alleyTicket .tabAgain:hover {
+  background: #751422;
+}
+#alleyTicket .tabStamp {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 9px 6px 2px;
+  font-size: 12px;
+}
+#alleyTicket .tabSerial {
+  font:
+    700 13px/1 'Courier New',
+    monospace;
+  letter-spacing: 0.06em;
+  color: var(--red);
+}
+#alleyTicket.tabStill .tabFlap {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #alleyTicket .tabFlap {
+    transition: none;
+  }
+}
+@media (pointer: coarse) {
+  #alleyPlay {
+    bottom: max(117px, calc(108px + env(safe-area-inset-bottom)));
+    right: max(12px, env(safe-area-inset-right));
+  }
+  #alleyPlay span {
+    display: none;
+  }
+}
+@media (max-height: 620px) {
+  #alleyTicket .tabFrame {
+    padding: 10px 12px 4px;
+  }
+  #alleyTicket h2 {
+    font-size: 48px;
+  }
+  #alleyTicket .tabStreet {
+    display: none;
+  }
+  #alleyTicket p {
+    margin: 10px auto;
+  }
+  #alleyTicket .tabRow {
+    gap: 5px;
+  }
+}
+@media (max-height: 475px) and (min-width: 560px) {
+  #alleyTicket {
+    width: min(635px, 94vw);
+  }
+  #alleyTicket .tabFrame {
+    display: grid;
+    grid-template-columns: 40% 57%;
+    column-gap: 3%;
+    align-content: center;
+  }
+  #alleyTicket .tabHouse {
+    margin-top: 15px;
+  }
+  #alleyTicket .tabExit {
+    left: 16px;
+    top: 12px;
+  }
+  #alleyTicket h2 {
+    font-size: 53px;
+  }
+  #alleyTicket h2 span {
+    margin: 0 16px;
+  }
+  #alleyTicket .tabRow {
+    grid-column: 2;
+    grid-row: 1 / 5;
+  }
+  #alleyTicket .tabResult {
+    flex-wrap: wrap;
+  }
+}

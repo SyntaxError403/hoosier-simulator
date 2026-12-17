@@ -1,0 +1,113 @@
+.vid-check:not([open]) {
+  display: none;
+}
+.vid-check {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  max-width: none;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #100c0cce;
+  color: #fff0d3;
+  backdrop-filter: blur(7px);
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+}
+.vid-check-card {
+  width: min(430px, 100%);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 26px;
+  background: #251c19;
+  border: 1px solid #bd945b;
+  border-radius: 12px;
+  box-shadow: 0 20px 90px #000;
+}
+.vid-check small {
+  color: #ebbc78;
+  letter-spacing: 0.16em;
+}
+.vid-check h2 {
+  font:
+    32px Georgia,
+    serif;
+  margin: 12px 0;
+}
+.vid-prop {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 8px;
+  background: #e0d4ad;
+  color: #203b39;
+  border-radius: 10px;
+  padding: 22px;
+  margin: 20px 0;
+  border: 3px double #39716b;
+  transform: rotate(-2deg);
+}
+.vid-prop strong {
+  font-size: 22px;
+}
+.vid-prop span {
+  font-size: 12px;
+  letter-spacing: 0.05em;
+}
+.vid-prop i {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, #45e8c080, transparent);
+  height: 40%;
+}
+.scanning .vid-prop i {
+  display: block;
+  animation: vid-scan 1.4s linear infinite;
+}
+.vid-status {
+  min-height: 3em;
+  color: #f5d49b;
+}
+.vid-check progress {
+  width: 100%;
+  accent-color: #72dcb6;
+}
+.vid-note {
+  font-size: 12px;
+  opacity: 0.7;
+}
+.vid-check button {
+  width: 100%;
+  padding: 13px;
+  background: #e3b16e;
+  color: #251c19;
+  border: 0;
+  border-radius: 5px;
+  font: 700 16px system-ui;
+  cursor: pointer;
+}
+.vid-check button:disabled {
+  opacity: 0.5;
+}
+@keyframes vid-scan {
+  from {
+    top: -40%;
+  }
+  to {
+    top: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scanning .vid-prop i {
+    animation: none;
+    top: 30%;
+  }
+}

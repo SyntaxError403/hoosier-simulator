@@ -2,6 +2,8 @@
 // The first two view coordinates stay outside the GIS collision polygons.
 export const walnutNames = {
   vid: 'Video Saloon',
+  alley: 'Alley Bar',
+  cellar: 'The Root Cellar',
   bluebird: 'The Bluebird',
   brothers: 'Brothers Bar & Grill',
   yogis: 'Yogi’s Bar & Grill',
@@ -20,6 +22,26 @@ type Stop = {
   inside: string
 }
 const stops: Stop[] = [
+  {
+    id: 'alley',
+    label: 'Alley Bar',
+    alias: 'The Alley Bar 13s thirteen pull tabs Gentry',
+    view: [-764.7, -4.85, 351, 10],
+    door: [-764.35, -13.1],
+    side: -1,
+    street: '210 W Kirkwood Avenue',
+    inside: '13’s · Pull tabs at the bar',
+  },
+  {
+    id: 'cellar',
+    label: 'Root Cellar',
+    alias: 'Roots Root Cellar FARM Bloomington DJ dancing basement',
+    view: [-558.45, 2.6, 187, 12],
+    door: [-558.43, 10.56],
+    side: 1,
+    street: '108 E Kirkwood Avenue',
+    inside: 'Downstairs · DJ & dance floor',
+  },
   {
     id: 'vid',
     label: 'The Vid',
@@ -87,6 +109,11 @@ export const walnutPins = stops.map((p) => ({
   alias: p.alias + ' ' + p.street,
 }))
 export function walnutDoor(x: number, z: number) {
+  if (x < -779 || x > -548 || z < -305 || z > 14) return
+  if (Math.abs(z) < 18)
+    return walnutPins.find(
+      (p) => (p.id === 'alley' || p.id === 'cellar') && Math.hypot(x - p.door[0], z - p.door[1]) < 9.55,
+    )?.id
   if (x < -643 || x > -590 || z < -305 || z > -168) return
   if (Math.hypot(x + 616.1, z + 294.8) < 9.6) return 'sports'
   return walnutPins.find(({ door: [u, v] }) => Math.hypot(x - u, z - v) < 9.6)?.id

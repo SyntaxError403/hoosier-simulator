@@ -1,3 +1,4 @@
+import { attachStreets, type StreetData, type Front, type Link } from './streetData'
 import { studioWalls, studioTrees } from './studioSite'
 import { inFootballBowl } from './sideline'
 import { tradeShell, tradesAccess, tradeName, millHeight, tradePavement } from './tradesSite'
@@ -18,8 +19,9 @@ import { inside, level, field, setLand, walkable, clamp } from './site'
 
 export type Poly = number[][]
 export type Road = { p: Poly; name: string; type: string }
-type Building = Road & { h?: number; holes?: Poly[]; floors?: number; source?: string; code?: string }
+export type Building = Road & { front?: Front; h?: number; holes?: Poly[]; floors?: number; source?: string; code?: string }
 export type MapData = {
+  links?: Link[]
   parking?: Parking
   surfaces: Map<number, Surfaces>
   roads: Road[]
@@ -47,6 +49,9 @@ export type District = {
 export const districts = new Map<number, District>()
 export const auditoriumView = [673.4, -213, 84, 12]
 const custom = [
+  [-769.67,-762.69,-25.81,-13.08], // Alley Bar beyond the larger shared GIS shell
+  [-566.55,-562.06,9.39,11.2],[-557.44,-552.95,9.39,11.2], // FARM patio rails
+  [109.81,112.19,-195.07,-192.93], // Dunn Meadow balloon basket
   // Copy shop sign, storefronts, patio and East Studio sculpture.
   [-139.85,-139.3,-577.45,-574.9],[-134.45,-120.56,-587.02,-586.18],
   [-708.63,-701.39,126.89,132.56],[-702.56,-701.42,121.9,137.55],[-673.5,-669.68,141.6,160.6],
@@ -135,6 +140,8 @@ function index(p: Poly, pad: number, put: (d: District) => void) {
     for (let j = Math.max(-26, z0); j <= Math.min(7, z1); j++) put(region(i, j))
 }
 export async function loadWorld(withParking = true) {
+  const streets = fetch('/streets.json',{signal: AbortSignal.timeout?.(8000)}).then(r => r.json() as Promise<StreetData>)
+    .catch(error => { console.warn('Street survey unavailable', error); return undefined })
   const lots = withParking ? fetch('/parking.bin').then(r => r.arrayBuffer()).then(readParking)
     .catch(error => { console.warn('Campus parking unavailable', error); return undefined }) : undefined
   const [data, heights, vector, walks]: [MapData, ArrayBuffer, ArrayBuffer, ArrayBuffer] = await Promise.all([
@@ -144,6 +151,7 @@ export async function loadWorld(withParking = true) {
     fetch('/walks.bin').then((r) => r.arrayBuffer()),
   ])
   if (heights.byteLength !== 1088 * 896 * 2) throw Error('Invalid height grid')
+  attachStreets(data, await streets)
   data.surfaces = readSurfaces(vector, unit)
   tradePavement(data.surfaces, unit)
   for (const [key, s] of data.surfaces) {

@@ -2,10 +2,11 @@ import * as T from 'three/webgpu'
 import { level } from './site'
 import { carModels, type Parking, type Stall } from './parkingData'
 import { patrol } from './patrol'
+import type { RoadTraffic } from './roadTraffic'
 import type { WalkerFactory } from './campusPeople'
 
 type Draw = { mesh: T.InstancedMesh; limit: number }
-type Vehicle = { lod: Draw[]; fit: T.Matrix4 }
+type Vehicle = { lod: Draw[]; rolling: Draw[]; fit: T.Matrix4 }
 type Candidate = { stall: Stall; d: number }
 
 // Keep the painted body colours but vary the finishes of the neutral cars.
@@ -26,19 +27,26 @@ export function parkedCars(
   scene.add(root)
   const officer = patrol(create, root)
   const batches: Draw[] = []
-  function batch(name: string, geo: T.BufferGeometry, mat: T.Material, limit: number) {
+  const moving: Draw[] = []
+  const fleet = new T.Group()
+  fleet.name = 'Street traffic'
+  root.add(fleet)
+  function batch(name: string, geo: T.BufferGeometry, mat: T.Material, limit: number, mobile = false) {
     const mesh = new T.InstancedMesh(geo, mat, limit)
     mesh.name = name
     mesh.frustumCulled = false // The candidate list already uses the current camera.
     mesh.visible = false
     mesh.count = 0
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    root.add(mesh)
+    const layer = mobile ? fleet : root
+    layer.add(mesh)
     const draw = { mesh, limit }
-    batches.push(draw)
+    if (mobile) moving.push(draw)
+    else batches.push(draw)
     return draw
   }
   const contact = batch('Tyre contact', contactGeo, contactMat, 470)
+  const tyres = batch('Street contact', contactGeo, contactMat, 32, true)
   const models: (Vehicle | undefined)[] = []
   let loading = false
   const previous = new T.Vector3(Infinity, 0, 0),
@@ -75,7 +83,14 @@ export function parkedCars(
           draw.mesh.receiveShadow = true
           return draw
         })
-        models[id] = { lod, fit }
+        // Moving instances share the parked models' geometry, materials and
+        // LODs, but don't invalidate the cached static shadow map every frame.
+        const rolling = geometry.map((g, k) => {
+          const draw = batch(key + ' · street ' + k, g, source.material, 32, true)
+          draw.mesh.receiveShadow = true
+          return draw
+        })
+        models[id] = { lod, fit, rolling }
         lastTier = -1
         shadows()
       } catch (err) {
@@ -90,9 +105,71 @@ export function parkedCars(
     tint = new T.Color()
   const m = new T.Matrix4(),
     dir = new T.Vector3()
-  return (cam: T.PerspectiveCamera, frustum: T.Frustum, tier: number, indoors: boolean, dt: number) => {
+  function place(
+    draw: Draw,
+    contact: Draw,
+    model: Vehicle,
+    x: number,
+    z: number,
+    fx: number,
+    fz: number,
+    length: number,
+    id: number,
+    seed: number,
+  ) {
+    const h = (l: number, w: number) => level(x + l * fx + w * fz, z + l * fz - w * fx)
+    const front = h(1.45, 0),
+      back = h(-1.45, 0)
+    transform.rotation.set(
+      Math.atan2(back - front, 2.9),
+      Math.atan2(fx, fz),
+      Math.atan2(h(0, 0.88) - h(0, -0.88), 1.76),
+      'YXZ',
+    )
+    transform.position.set(x, (front + back) * 0.5 - 0.008, z)
+    transform.scale.setScalar(length)
+    transform.updateMatrix()
+    const mesh = draw.mesh
+    mesh.setMatrixAt(mesh.count, m.multiplyMatrices(transform.matrix, model.fit))
+    mesh.setColorAt(mesh.count++, tint.setHex((id < 2 ? neutrals : colors)[(seed >>> 6) % 8]))
+    transform.scale.set(3.5, 1, length * 1.47)
+    transform.position.y += 0.049
+    transform.updateMatrix()
+    contact.mesh.setMatrixAt(contact.mesh.count++, transform.matrix)
+  }
+  function publish(batches: Draw[]) {
+    for (const { mesh } of batches) {
+      mesh.visible = mesh.count > 0
+      if (!mesh.visible) continue
+      mesh.instanceMatrix.needsUpdate = true
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    }
+  }
+  return (
+    cam: T.PerspectiveCamera,
+    frustum: T.Frustum,
+    tier: number,
+    indoors: boolean,
+    dt: number,
+    cars?: RoadTraffic['active'],
+  ) => {
     root.visible = !indoors
     const eye = cam.position
+    if (cars && !indoors) {
+      if (cars.length && !loading) populate()
+      for (const { mesh } of moving) mesh.count = 0
+      for (const c of cars) {
+        const model = models[c.model]
+        if (!model || tyres.mesh.count >= tyres.limit) continue
+        const { x, z } = c.p
+        sphere.center.set(x, level(x, z) + 0.86, z)
+        if (!frustum.intersectsSphere(sphere)) continue
+        const d = eye.distanceToSquared(sphere.center)
+        const k = d < [24, 18, 13][tier] ** 2 ? 0 : d < [71, 54, 40][tier] ** 2 ? 1 : 2
+        place(model.rolling[k], tyres, model, x, z, c.dir.x, c.dir.z, c.length, c.model, c.seed)
+      }
+      publish(moving)
+    }
     cam.getWorldDirection(dir)
     const reuse = tier === lastTier && previous.distanceToSquared(eye) < 0.64 && forward.dot(dir) > 0.9994
     if (indoors || reuse) {
@@ -145,33 +222,10 @@ export function parkedCars(
       const draw = model.lod[k]
       if (draw.mesh.count >= draw.limit) continue
       const { x, z, fx, fz, length } = c
-      const h = (l: number, w: number) => level(x + l * fx + w * fz, z + l * fz - w * fx)
-      const front = h(1.45, 0),
-        back = h(-1.45, 0)
-      transform.rotation.set(
-        Math.atan2(back - front, 2.9),
-        c.yaw,
-        Math.atan2(h(0, 0.88) - h(0, -0.88), 1.76),
-        'YXZ',
-      )
-      transform.position.set(x, (front + back) * 0.5 - 0.008, z)
-      transform.scale.setScalar(length)
-      transform.updateMatrix()
-      const mesh = draw.mesh
-      mesh.setMatrixAt(mesh.count, m.multiplyMatrices(transform.matrix, model.fit))
+      place(draw, contact, model, x, z, fx, fz, length, c.model, c.seed)
       if (d < 26 ** 2) officer.notice(c, model.lod[0].mesh.geometry, m)
-      mesh.setColorAt(mesh.count++, tint.setHex((c.model < 2 ? neutrals : colors)[(c.seed >> 6) % 8]))
-      transform.scale.set(3.5, 1, length * 1.47)
-      transform.position.y += 0.049
-      transform.updateMatrix()
-      contact.mesh.setMatrixAt(contact.mesh.count++, transform.matrix)
     }
     officer.tickets.instanceMatrix.needsUpdate = true
-    for (const { mesh } of batches) {
-      mesh.visible = mesh.count > 0
-      if (!mesh.visible) continue
-      mesh.instanceMatrix.needsUpdate = true
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
-    }
+    publish(batches)
   }
 }

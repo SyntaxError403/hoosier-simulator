@@ -110,6 +110,9 @@ try {
     await p.click('#groupButton')
     await p.waitForFunction(() => document.querySelector('#groupStatus').textContent.startsWith('Online'))
     await p.click('#closeGroup')
+    await walk(p,0,-9.62)
+    await p.click('.vid-check button')
+    await p.getByRole('button',{name:'Enter the Vid',exact:true}).click()
     await walk(p, 0, -17.1)
     console.log('Player', i + 1, 'upstairs')
   }

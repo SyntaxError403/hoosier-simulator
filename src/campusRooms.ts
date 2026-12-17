@@ -1,3 +1,5 @@
+import { alleyBar } from './alleyBar'
+import { rootCellar } from './rootCellar'
 import { kilroysSports } from './kilroysSports'
 import { videoSaloon } from './videoSaloon'
 import { bluebird } from './bluebird'
@@ -11,9 +13,11 @@ import { mediaSchool } from './mediaSchool'
 import { wrightDining } from './wrightDining'
 import { readHall } from './readHall'
 
-export function makeCampusRoom(kind: 'union' | 'dorm' | 'media' | 'wright' | 'read' | WalnutID) {
+export function makeCampusRoom(kind: 'union' | 'dorm' | 'media' | 'wright' | 'read' | WalnutID, onEject:()=>void) {
+  if (kind === 'alley') return alleyBar()
+  if (kind === 'cellar') return rootCellar()
   if (kind === 'sports') return kilroysSports()
-  if (kind === 'vid') return videoSaloon()
+  if (kind === 'vid') return videoSaloon(onEject)
   if (kind === 'bluebird') return bluebird()
   if (kind === 'brothers') return brothers()
   if (kind === 'yogis') return yogis()

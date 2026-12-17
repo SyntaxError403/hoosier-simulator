@@ -35,6 +35,10 @@ The live site connects you automatically. Your display name, avatar location and
 
 ### On Kirkwood
 
+Walk into [Alley Bar](https://iu-sim.vercel.app/?place=ALLEY) and go to the counter. Press **F** or tap **Play 13’s** to pull five tabs. Look for numbers ending in 13. The free game has no stakes or prizes. It's inspired by [the bar’s tradition](https://alleybarbloomington.com/).
+
+At [The Root Cellar](https://iu-sim.vercel.app/?place=CELLAR), follow the stairs down to the DJ booth. Press **V** on the dance floor to dance or take a photo. The bar and dance floor draw on [FARM’s photos](https://www.farm-bloomington.com/root-cellar/). The entrance and interior layouts are approximate.
+
 Enter [Nick’s English Hut](https://iu-sim.vercel.app/?place=NICKS) to play the house, share a screen with a friend, or join an online match. Take turns pouring into the floating glass. If you sink it, your opponent gets a point. First to two wins. Select Stand up to leave the table. The front room and bucket are interpretations of [the pub photos](https://www.nicksenglishhut.com/gallery) and [the original kit](https://www.nicksenglishhut.com/store/p/sink-the-biz-package). The virtual game adapts the [local tradition](https://www.idsnews.com/article/2025/04/column-iu-activities-before-graduation-nicks-english-hut-iu-cinema-eskenazi-little-500) with its own timing and scoring.
 
 Visit the [Upstairs terrace](https://iu-sim.vercel.app/?view=74) or [scoreboard bar](https://iu-sim.vercel.app/?view=75) and use the order button at the counter. The blue AMF is a virtual prop you can carry around the pub.
@@ -53,6 +57,8 @@ Use the map to arrive outside each door and press **E** or tap **Enter**. The li
 | [Kilroy’s Sports](https://iu-sim.vercel.app/?place=SPORTS) | From 319 N Walnut take the inside stairs on the left for the Jungle, or go right past the main bar to the Atrium. Use **V** or **Dance & photo** on either dance floor. The fenced outdoor staircase is decorative. | [Street](https://www.idsnews.com/multimedia/67a6214f-52f4-4bd1-ab33-1680f7c38e16), [aerial](https://www.visitbloomington.com/listing/kilroys-sports-bar/82/), [Jungle](https://www.kilroyssports.com/bottle-service), [Atrium](https://www.lineleap.com/venues/kilroys-sports) |
 
 #### Pool with friends
+
+At the top of the Vid stairs, present the fictional game ID and wait for Mike to check it. The game never requests real documents or camera access. Mike occasionally sends you outside. He lets you through on your next visit after another check.
 
 Stand within 3 meters of the same table and press **B** or tap the table prompt. Online players can practice until someone joins. Choose **Play solo** to close the seat or **Open seat** to invite another player. When a second player joins, a fresh rack starts and you alternate shots. Each object ball earns one point. First to eight wins, or the higher score after 40 shots wins. Equal scores at the limit are a draw. Both players must request a rematch, and the break alternates. Leaving or losing a connection restores the practice rack.
 
@@ -73,6 +79,8 @@ These nine stops open outdoors. Search the map by name, or search **Jordan Squar
 | [Serendipity](https://iu-sim.vercel.app/?place=SERENDIPITY) and [Mr. Copy](https://iu-sim.vercel.app/?place=MRCOPY) | The stair entrance at [201 S College](https://www.serendipitymartini.com/contact.html) and the [print shop](https://copysales.com/) at Tenth and Dunn use estimated façade details. |
 
 ### Around campus
+
+At [Dunn Meadow](https://iu-sim.vercel.app/?place=BALLOON), press **E** or tap **Balloon flight** to pick a scenic loop. Drag to look around, change speed, or pause for the view. **Land** skips ahead to the descent. **Return** takes you straight back to the meadow. Watch students playing catch, soccer and flying disc on the lawn.
 
 * [Read Hall](https://iu-sim.vercel.app/?place=READ) opens on the dance floor. Switch on sound for music. Press **V** or tap **Dance & photo** to join the dancers, change outfits and save a picture. Choose **Done** to walk again. Turn around to visit the double room.
 * [Wright Dining Hall](https://iu-sim.vercel.app/?place=WRIGHT) has seven serving stations on your left and a window gallery on your right. Three cross aisles connect them.
@@ -137,6 +145,23 @@ Run `npm run test:phone` against the preview for a touch walkthrough in mobile C
 Vercel serves the built files from its CDN. Supabase Realtime carries the world roster, chat and game events. Fast movement updates go to nearby areas or the current interior. Areas with over 16 viewers split those updates into smaller groups. Players outside your group still appear in the world roster with less frequent position updates. Invites keep their own encrypted chat.
 
 The optional build setting `VITE_REALTIME_MOTION_BUDGET` targets 64 movement events per second across a world by default, counting senders and estimated recipients. Under load, players receive fewer position updates. Chat and table turns bypass this timer. This client-side estimate cannot enforce a server quota. Check [Realtime limits](https://supabase.com/docs/guides/realtime/limits) and monitor connections, joins and event rates across all deployments sharing the project before raising it. `node tests/motion-zones.mjs` simulates routing locally without sending any network traffic.
+
+## Street review
+
+The checked-in survey works offline. The game uses mapped entrances where available, then ranks walls by their orientation to streets, proximity to paths and clearance from neighbors. Facade details are inferred from the building type and a stable parcel seed. Business labels use mapped names. Authored landmark fronts take precedence.
+
+Run `node tests/streets.mjs` to write `reports/streets/coverage.json`. It lists frontages, candidate camera views and motor segments by street. To inspect a street in the production renderer, run `npm run build`, then `npm run preview -- --port 4190`. In a second terminal, use the following commands.
+
+```sh
+npm run review:street
+npm run review:street -- "North Dunn Street" 12
+npm run review:street -- "North Dunn Street" 12 12
+npm run test:streets
+```
+
+Omit the count to capture all available views on a named street. The optional last number skips earlier views. Screenshots go under `reports/streets/` by street and building index. Some viewpoints may be obscured by vegetation, signs or passing traffic.
+
+To rebake `public/streets.json`, run `python3 scripts/streets.py` with Shapely 2, pyproj and the four matching OSM map extracts under `assets/campus/-86*.json`. Raw inputs are local to the map build. Road and entrance indices must match `public/campus.json`. Cars follow the resulting directed network, respecting mapped access, one-way tags and intersection controls. Traffic is simulated near each viewer, with a smaller pool on phones. Service spurs, parking aisles, gated ways and walking paths are excluded. See the [OpenStreetMap attribution](public/credits.txt).
 
 ## About the reconstruction
 
