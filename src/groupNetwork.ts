@@ -1,4 +1,5 @@
 import { crowdRoutes, rosterDelay, motionDelay, movementZone, watchedZones, motionZones } from './motionZones'
+import { poolAt } from './poolSite'
 import { readSeat, type Seat } from './tableMatch'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 
@@ -107,6 +108,8 @@ function validate(p: Packet, presence = false): Packet | undefined {
     (p.type === 'chat' && (typeof p.text !== 'string' || !clean(p.text, 280)))
   )
     return
+  const seat = readSeat(p.seat)
+  const wrongTable = seat?.kind === 'pool' && (p.space !== 'vid' || poolAt(p.x,p.y,p.z) !== seat.table)
   return {
     type: p.type,
     id: p.id,
@@ -117,7 +120,7 @@ function validate(p: Packet, presence = false): Packet | undefined {
     z: p.z,
     yaw: p.yaw,
     space: p.space,
-    seat: readSeat(p.seat),
+    seat: wrongTable ? undefined : seat,
     look: Number.isInteger(p.look) && p.look! >= 0 && p.look! < 6 ? p.look : undefined,
     pose: p.pose === 'read' || p.pose === 'dance' ? p.pose : undefined,
     riding: p.space === 'campus' && p.riding === true,
@@ -342,6 +345,8 @@ export function connect(invite: string, name: () => string, h: Hooks) {
           published?.name !== name() ||
           published?.seat?.token !== spot.seat?.token ||
           published?.seat?.against !== spot.seat?.against ||
+          published?.seat?.round !== spot.seat?.round ||
+          published?.seat?.ready !== spot.seat?.ready ||
           published?.seat?.moves.length !== spot.seat?.moves.length)
       )
         void track()

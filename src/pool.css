@@ -110,3 +110,47 @@ body:has(#groupPanel:not([hidden])) #playPool,
 .poolControls label {
   margin: 0;
 }
+#playPool:disabled {
+  background: #171c20db;
+}
+#poolTable [hidden] {
+  display: none;
+}
+.poolTop > div {
+  min-width: 0;
+  flex: 1;
+}
+.poolTop button {
+  flex: none;
+}
+#poolCount {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#poolTable #poolPair {
+  background: #13362e;
+}
+#poolTable button:disabled {
+  opacity: 0.65;
+}
+@media (max-width: 510px), (max-height: 510px) {
+  #poolCount {
+    font-size: 12px;
+  }
+  .poolTop {
+    gap: 5px;
+  }
+  .poolTop strong {
+    font-size: 16px;
+  }
+  .poolControls output {
+    display: block;
+    max-width: 94vw;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

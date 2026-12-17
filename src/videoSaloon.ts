@@ -5,9 +5,8 @@ import { sunglasses } from './people'
 import { parts } from './streetParts'
 import { studentRig } from './life'
 import { phone } from './resources'
+import { vidTables } from './poolSite'
 
-// Local metres, playing cloth level. The playable balls are owned by the pool game.
-export const vidTable = { x: 0, y: 4.82, z: -19 }
 const pi = Math.PI
 const sides = [-1, 1]
 const ground = 4,
@@ -463,7 +462,7 @@ export function videoSaloon() {
         c.fillText('MIKE', 26, 43)
         c.fillStyle = '#fff4dd'
         c.font = '34px Georgia'
-        c.fillText('Table one’s open. You break!', 26, 98, 460)
+        c.fillText('Grab a table. You break!', 26, 98, 460)
       }),
       transparent: true,
       depthWrite: false,
@@ -571,9 +570,8 @@ export function videoSaloon() {
   const cloth = rug(0x32ac90, 3, 5)
   const pocket = finish(0x090808)
   const sign = [neon('Lager', '#fd1736'), neon('LIGHT', '#244fff'), neon('Pilsner', '#ff991f')]
-  const balls = [0xf4cc21, 0x2e519a, 0xc12519, 0x7726bb, 0xf58021, 0x286140, 0x7e1622, 0x111017]
   function table(x: number, z: number, n: number) {
-    const y = vidTable.y
+    const y = vidTables[n-1].y
     k.block(x, z, 1.61, 2.88)
     k.shade(x, z, 3.73, 5.08, 4.012)
     for (const s of sides) k.shade(x, z + s * 0.93, 2.94, 3.21, 4.009)
@@ -623,12 +621,6 @@ export function videoSaloon() {
       k.point(x, 6.61, z, 14, 4, 0xe3fbff)
       return
     }
-    for (let i = 0; i < 10; i++) {
-      const u = x + (random() - 0.5) * 0.965,
-        v = z - 1.06 + i * 0.22
-      k.add(new T.SphereGeometry(0.0286, 12, 8), i ? balls[i % 8] : 0xfff6e2, u, y + 0.0286, v)
-      k.shade(u, v, 0.115, 0.113, y + 0.001)
-    }
     for (const s of sides) {
       k.bar(iron, [x, 6.55, z + s * 0.48], [x, ceiling, z + s * 0.48], 0.012)
       k.box(n % 2 ? vinyl : 0x254289, x, 6.42, z + s * 0.722, 0.69, 0.288, 0.031)
@@ -639,8 +631,7 @@ export function videoSaloon() {
     k.box(iron, x, 6.576, z, 0.361, 0.046, 1.484)
     k.box(k.lamp, x, 6.277, z, 0.676, 0.033, 1.443)
   }
-  let tableIndex = 1
-  for (const z of [-19, -24.67]) for (const x of [0, -4.14, 4.14]) table(x, z, tableIndex++)
+  vidTables.forEach(({x,z},i)=>table(x,z,i+1))
   k.point(0, 6.29, -24.67, 16, 7, 0xdefff7)
   for (const s of sides) {
     k.point(s * 4.14, 6.29, -21.7, 21, 8, 0xe4fffe)

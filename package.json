@@ -38,6 +38,7 @@
     "test:phone": "node tests/phone.mjs",
     "test:media": "node tests/media-school.mjs && node tests/media-school.mjs mobile",
     "test:interiors": "node tests/interiors.mjs && node tests/interiors.mjs mobile",
+    "test:pool": "node tests/pool.mjs && node tests/pool-online.mjs",
     "test:walnut": "node tests/walnut.mjs && node tests/walnut.mjs mobile",
     "test:share": "node tests/share.mjs"
   },

@@ -27,7 +27,7 @@ const stops: Stop[] = [
     side: -1,
     door: [-633, -209.15],
     street: '105 W 7th Street',
-    inside: 'Pool room · Table one',
+    inside: 'Pool room · Six tables',
   },
   {
     id: 'brothers',

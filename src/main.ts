@@ -1370,7 +1370,7 @@ function frame(t: number) {
     sound.vehicles(undefined,x,z,heading)
     if(stream.stats().resident){stream.clear();shadowDirty=true}
     room.update(dt,camera,reduced.checked)
-    if (roomID === 'vid') pool?.update(dt,localX,localY,localZ)
+    if (roomID === 'vid') pool?.update(dt,localX,localY,localZ,groupFrame?.worldPlayers())
     renderer.toneMappingExposure=Number(exposure.value)
     renderer.render(room.scene,camera)
     photo.capture()
@@ -1795,6 +1795,7 @@ async function init() {
         scene,
         venue: () => room?.scene ?? (inHall ? hall : scene),
         biz:()=>nicks?.snapshot(),
+        pool:()=>pool?.snapshot(),
         jump,
         diagnostics,
         hoops: () => hoops?.snapshot(),

@@ -16,7 +16,7 @@ Start at Sample Gates in Bloomington, Indiana. Take a cart tour, head down Kirkw
 | Take a photo or change outfits | V while outside, then choose an outfit, pose and save a photo |
 | Play Sink the Biz | Enter Nick’s with E, sit with B and hold Space to pour. Release to stop. |
 | Order a blue AMF at Upstairs | O at the counter to order, pick up or put away your cup |
-| Play pool at the Vid | E to enter, walk upstairs past Mike, then press B at table one. Drag to aim, adjust power and tap Shoot or press Space. |
+| Play pool at the Vid | E to enter, walk upstairs past Mike, then press B at any of the six tables. Drag to aim, adjust power and tap Shoot or press Space. |
 | Bowl at the Union | E to enter, then hold Space and release to roll |
 | Try Demo Day | B at the Mill, Forge, Kiln or Von Lee |
 | Ride or park a scooter | R or tap the scooter button |
@@ -45,13 +45,15 @@ Use the map to arrive outside each door and press **E** or tap **Enter**. The li
 
 | Walkthrough | What to look for | Photo references |
 | --- | --- | --- |
-| [Video Saloon](https://iu-sim.vercel.app/?place=VID) | Climb the stairs past the desk on the left. Walk straight to table one under the billiards sign. | [Entrance](https://blog.jimgrey.net/2022/01/31/first-impression-plustek-opticfilm-8200i-se-film-scanner/), [bar](https://img02.restaurantguru.com/cc68-Video-Saloon-design.jpg), [pool hall](https://img02.restaurantguru.com/ce31-Video-Saloon-Bloomington-interior.jpg) |
+| [Video Saloon](https://iu-sim.vercel.app/?place=VID) | Climb the stairs past the desk on the left. Choose any pool table for practice or a match. | [Entrance](https://blog.jimgrey.net/2022/01/31/first-impression-plustek-opticfilm-8200i-se-film-scanner/), [bar](https://img02.restaurantguru.com/cc68-Video-Saloon-design.jpg), [pool hall](https://img02.restaurantguru.com/ce31-Video-Saloon-Bloomington-interior.jpg) |
 | [The Bluebird](https://iu-sim.vercel.app/?place=BLUEBIRD) | Follow the dance floor to the stage. Enable sound for the simulated DJ set. | [Marquee](https://www.idsnews.com/article/2024/10/local-live-music-in-bloomington-hall), [stage](https://bloomingtononline.com/business-directory/the-bluebird-nightclub/) |
 | [Brothers](https://iu-sim.vercel.app/?place=BROTHERS) | Take the stairs on the left to the mezzanine or follow the main floor to the sports screens. | [Front](https://www.brothersbar.com/bloomington), [interior](https://bloomingtononline.com/business-directory/brothers-bar-grill/) |
 | [Yogi’s](https://iu-sim.vercel.app/?place=YOGIS) | Look for the license plates, sports memorabilia and red pennants. | [Location](https://yogis.com/find-us/), [dining room](https://www.rubiconcm.com/yogis), [storefront](https://reardonpaint.com/commercial-painting/yogis-bloomington/) |
 | [Taco Bell](https://iu-sim.vercel.app/?place=TACO) | Visit the counter and booth seating at 309 N Walnut. | [Storefront and dining room](https://www.restaurantji.com/in/bloomington/taco-bell-/photos/) |
 
-**Table one** is a solo practice rack. Clear all 15 balls in as few shots as possible. Tap or drag on the cloth to aim. The circle previews first contact. On a keyboard use left and right arrows to aim, Shift for fine adjustment, up and down for power and Space to shoot. A scratch returns the cue ball to a free spot. Leave with **Esc** or **Leave table** and come back to the same rack during this visit. Re-rack starts over.
+**Pool with friends**. Stand within 3 meters of the same table and press **B** or tap the table prompt. Online players can practice until someone joins. Choose **Play solo** to close the seat or **Open seat** to invite another player. When a second player joins, a fresh rack starts and you alternate shots. Each object ball earns one point. First to eight wins, or the higher score after 40 shots wins. Equal scores at the limit are a draw. Both players must request a rematch, and the break alternates. Leaving or losing a connection restores the practice rack.
+
+**Practice**. Clear all 15 balls in as few shots as possible. Tap or drag on the cloth to aim. The circle previews first contact. On a keyboard use left and right arrows to aim, Shift for fine adjustment, up and down for power and Space to shoot. A scratch returns the cue ball to a free spot. Leave with **Esc** or **Leave table** and come back to the same rack during this visit. Re-rack starts over.
 
 ### Around campus
 

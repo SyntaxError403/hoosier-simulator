@@ -33,8 +33,10 @@ export class PoolRack {
   shoot(angle: number, power: number) {
     if (this.moving || !this.remaining || !Number.isFinite(angle + power)) return false
     const speed = 0.34 + 5.8 * Math.max(0, Math.min(1, power))
-    this.balls[0].vx = speed * Math.sin(angle)
-    this.balls[0].vz = -speed * Math.cos(angle)
+    // Quantize once at cue impact. Different engines can differ in the last
+    // bits of sin/cos, which can amplify through a tightly coupled break.
+    this.balls[0].vx = Math.round(speed * Math.sin(angle) * 1e9) / 1e9
+    this.balls[0].vz = Math.round(-speed * Math.cos(angle) * 1e9) / 1e9
     this.strokes++
     this.moving = true
     this.scratch = false
@@ -67,7 +69,7 @@ export class PoolRack {
         const x = Math.ceil(j / 2) * (j % 2 ? -0.066 : 0.066),
           z = 0.635 + i * 0.066
         if (z > zRail) break
-        if (this.balls.every((b) => b.down || Math.hypot(b.x - x, b.z - z) > diameter)) {
+        if (this.balls.every((b) => b.down || (b.x - x) ** 2 + (b.z - z) ** 2 > diameter ** 2)) {
           Object.assign(this.balls[0], ball(0, x, z))
           return
         }
@@ -100,7 +102,7 @@ export class PoolRack {
           b.z = Math.sign(b.z) * zRail
           b.vz = -Math.sign(b.z) * Math.abs(b.vz) * 0.79
         }
-        const speed = Math.hypot(b.vx, b.vz)
+        const speed = Math.sqrt(b.vx * b.vx + b.vz * b.vz)
         if (speed > 0) {
           const decay = Math.max(0, 1 - ((0.37 + 0.11 * speed) * step) / speed)
           b.vx *= decay
@@ -142,5 +144,34 @@ export class PoolRack {
       }
     }
     return impact
+  }
+}
+
+// Pack the direction and 3–100% power into one integer for a table turn.
+// Both sides, including the shooter, simulate the decoded value.
+export function packShot(angle: number, power: number) {
+  const turn = Math.round((angle / (2 * Math.PI)) * 65536) & 0xffff
+  return turn * 100 + Math.round(Math.min(100, Math.max(3, power * 100))) - 1
+}
+
+export class PoolDuel {
+  rack = new PoolRack()
+  scores = [0, 0]
+  private before = 15
+  advance(moves: readonly number[], limit: number) {
+    if (this.rack.moving || this.finished(limit) || this.rack.strokes >= moves.length) return false
+    const v = moves[this.rack.strokes]
+    this.before = this.rack.remaining
+    return this.rack.shoot((Math.floor(v / 100) * 2 * Math.PI) / 65536, ((v % 100) + 1) / 100)
+  }
+  tick(dt: number) {
+    const { rack } = this
+    if (!rack.moving) return 0
+    const impact = rack.tick(dt)
+    if (!rack.moving) this.scores[(rack.strokes - 1) % 2] += this.before - rack.remaining
+    return impact
+  }
+  finished(limit: number) {
+    return !this.rack.moving && (Math.max(...this.scores) >= 8 || this.rack.strokes >= limit)
   }
 }
