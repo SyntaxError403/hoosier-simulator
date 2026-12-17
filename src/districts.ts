@@ -78,6 +78,15 @@ function laneMask(x: number, z: number, d?: District) {
     for(let i=0;i<5;i++)ctx.fillRect(-625.09,-272.15+i*3.15,5.6,.14)
   }
   // Hardscape within the shop parcels. Keep the alley open to Fourth Street.
+  if (x < -147 && x+unit > -221 && z < 209 && z+unit > 170) {
+    ctx.fillStyle='#ef0000'
+    ctx.fillRect(-220.5,185.4,73.1,22.5)
+    ctx.fillStyle='#00ef00'
+    ctx.fillRect(-220.5,184.9,73.1,3.83)
+    ctx.fillStyle='#ffff00'
+    for(let i=0;i<=24;i++) for(const start of [188.8,199.8])
+      ctx.fillRect(-219.9+i*2.98,start,.092,4.65)
+  }
   if (copyLot) {
     ctx.fillStyle = '#ef0000'
     ctx.fillRect(-139.9, -599, 19.3, 23.9)

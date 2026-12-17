@@ -1,6 +1,9 @@
 // Street-side map arrivals and the corresponding first-person door triggers.
 // The first two view coordinates stay outside the GIS collision polygons.
 export const walnutNames = {
+  dagwoods: 'Dagwood’s Deli & Sub Shop',
+  gables: 'Gables Bagels',
+  buffalouies: 'BuffaLouie’s at the Gables',
   cade: 'The Cade',
   vid: 'Video Saloon',
   alley: 'Alley Bar',
@@ -23,6 +26,36 @@ type Stop = {
   inside: string
 }
 const stops: Stop[] = [
+  {
+    id: 'buffalouies',
+    label: 'BuffaLouie’s',
+    alias: 'Buffalosues Lewis Building wings Hoagy Buffa Louies',
+    view: [-32.1, 63.87, 270, 9],
+    door: [-35.31, 63.87],
+    side: -1,
+    street: '114 S Indiana Avenue',
+    inside: 'The Gables · Dining room',
+  },
+  {
+    id: 'dagwoods',
+    label: 'Dagwood’s',
+    alias: 'Dagwoods sandwiches subs deli',
+    view: [-32.1, 72.1, 270, 10],
+    door: [-35.2, 72.1],
+    side: -1,
+    street: '116 S Indiana Avenue',
+    inside: 'Deli · Order counter',
+  },
+  {
+    id: 'gables',
+    label: 'Gables Bagels',
+    alias: 'Colstone Square Plaza bagel breakfast Dunn Third Street',
+    view: [-154, 188.46, 0, 10],
+    door: [-153.96, 186.65],
+    side: 1,
+    street: '421 E 3rd Street · Suite 10',
+    inside: 'Colstone Square · Bagel counter',
+  },
   {
     id: 'alley',
     label: 'Alley Bar',
@@ -120,6 +153,11 @@ export const walnutPins = stops.map((p) => ({
   alias: p.alias + ' ' + p.street,
 }))
 export function walnutDoor(x: number, z: number) {
+  if (x > -35.35 && x < -27 && z > 60 && z < 76) {
+    if (Math.abs(z - 63.87) < 3.6) return 'buffalouies'
+    if (Math.abs(z - 72.1) < 3.55) return 'dagwoods'
+  }
+  if (z >= 186.5 && z < 193.1 && Math.abs(x + 153.96) < 3.2) return 'gables'
   if (x < -779 || x > -548 || z < -305 || z > 14) return
   if (Math.abs(z) < 18)
     return walnutPins.find(

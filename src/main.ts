@@ -3,6 +3,7 @@ import { alleyFront, cellarFront } from './kirkwoodBars'
 import { walnutNames, walnutPins, walnutDoor } from './walnutSite'
 import { shopAt, shopPins } from './shopSites'
 import { collegeFronts, mrCopy, jordanSquare } from './shopFronts'
+import { colstone, deliBlock } from './foodBlocks'
 import { srsc } from './srsc'
 import { walnutFronts } from './walnutFronts'
 import { poolTable } from './pool'
@@ -1650,6 +1651,8 @@ async function init() {
     })
   register(-927,-657,trades)
   register(1220,-790,root=>srsc(root,data.buildings.find(b=>b.code==='BL475')))
+  register(-184,186,colstone)
+  register(-35,84,deliBlock)
   register(-615,-220,walnutFronts)
   register(-766,-14,alleyFront)
   register(-560,11,cellarFront)
@@ -1714,7 +1717,7 @@ async function init() {
         continue
       }
       const distance = Math.hypot(x - item.x, z - item.z)
-      const range = item.housing ? (budget.tier===2 ? 248:345):item.setup === trades ? 340 : item.setup === museum ? 369 : item.setup === woodline ? 244 : 175
+      const range = item.housing ? (budget.tier===2 ? 248:345):item.setup === colstone ? 390 : item.setup === trades ? 340 : item.setup === museum ? 369 : item.setup === woodline ? 244 : 175
       const indoor = officeY !== undefined && !(officeY === second && z > doorZ - 4.8)
       // Do not build the pub interior and its patrons while spawning at
       // Sample Gates. The two sites are only 149 m apart.

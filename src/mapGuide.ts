@@ -11,6 +11,9 @@ export const searchKey = (s: string) =>
     .trim()
 
 const activities: Record<string, string> = {
+  'Dagwood’s Deli & Sub Shop': 'Enter · E   /   Deli counter',
+  'BuffaLouie’s at the Gables': 'Enter · E   /   Dining room & gallery',
+  'Gables Bagels': 'Enter · E   /   Colstone Square',
   'Video Saloon': 'Enter · E   /   Game ID check before pool',
   'The Root Cellar':'Enter · E   /   Dance downstairs · V',
   'Alley Bar':'Enter · E   /   Pull tabs at the bar · F',

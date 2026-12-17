@@ -1,3 +1,6 @@
+import { dagwoods } from './dagwoods'
+import { buffaLouies } from './buffaLouies'
+import { gablesBagels } from './gablesBagels'
 import { cade } from './cade'
 import { alleyBar } from './alleyBar'
 import { rootCellar } from './rootCellar'
@@ -15,6 +18,9 @@ import { wrightDining } from './wrightDining'
 import { readHall } from './readHall'
 
 export function makeCampusRoom(kind: 'union' | 'dorm' | 'media' | 'wright' | 'read' | WalnutID, onEject:()=>void) {
+  if (kind === 'dagwoods') return dagwoods()
+  if (kind === 'buffalouies') return buffaLouies()
+  if (kind === 'gables') return gablesBagels()
   if (kind === 'cade') return cade()
   if (kind === 'alley') return alleyBar()
   if (kind === 'cellar') return rootCellar()

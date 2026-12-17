@@ -38,6 +38,11 @@ export function readParking(raw: ArrayBuffer) {
   let i = 2
   for (let n = 0; n < words[1]; n++) stall(words[i++] / 10, words[i++] / 10, words[i++] / 10000, words[i++])
   // The small storefront lots lie outside the striped campus lot survey.
+  // Leave a clear approach to the bagel shop and the aisle through to Dunn.
+  for (const bay of [1, 3, 4, 6, 9, 12, 14, 15, 18, 19, 23])
+    stall(-218.41 + bay * 2.98, 191.34, bay % 3 ? Math.PI : 0, 31 + bay * 7)
+  for (const bay of [2, 5, 8, 13, 17, 20])
+    stall(-218.41 + bay * 2.98, 202.1, bay % 2 ? 0 : Math.PI, 49 + bay * 5)
   stall(-122.42, -582.96, Math.PI, 22)
   stall(-133.78, -582.96, 0, 32)
   stall(909.12, 259.99, Math.PI / 2, 17)

@@ -74,6 +74,11 @@ export function level(x: number, z: number) {
   const gate = grade(x, z) + curb(x, z) - 0.125 * smooth((x + 24.8) / 3.4)
   if (!relief || weight <= 0) return gate
   const ground = gate * (1 - weight) + elevation(x, z) * weight
+  // A continuous storefront apron across the two surveyed Colstone parcels.
+  if (x > -225 && x < -143 && z > 177 && z < 195) {
+    const flat = smooth(Math.min((x+225)/5,(-143-x)/4.5,(z-177)/7,(195-z)/6))
+    return ground + (1.57-ground)*flat
+  }
   if (Math.abs(x-woodlawn.x)<44 && Math.abs(z-woodlawn.z)<44) return tennisGround(x,z,ground)
   if (Math.abs(x-397)<27 && Math.abs(z+1814)<21) {
     const blend=smooth(Math.min((27-Math.abs(x-397))/3,(21-Math.abs(z+1814))/2.5))

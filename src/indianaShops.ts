@@ -1083,7 +1083,7 @@ function gables(brick: Mat, art: Art) {
 
 // The remaining GIS polygon extends south to Fourth Street. Its flat
 // plant deck and projecting dormers are independent of the restaurant.
-function lewis(brick: Mat, art: Art) {
+function lewis(brick: Mat) {
   const f = new Front(-35.217, level(-35.22, 85.445), 85.445)
   const len = 31.974,
     depth = 19.483
@@ -1116,19 +1116,8 @@ function lewis(brick: Mat, art: Art) {
     for (let j = 0; j < n; j++) {
       const u = width * ((j + 0.5) / n - 0.5)
       sash(face, u, 5.018, 0.006, 1.441, 1.853, white)
-      if (j !== Math.floor(n / 2) || face === other || face === rear) {
-        sash(face, u, 1.917, 0.006, 1.434, 1.837, white)
-        continue
-      }
-      for (const k of [-1, 1]) {
-        face.b(trim, u + k * 0.508, 1.228, 0.064, 1.024, 2.532, 0.131)
-        face.b(m.pane, u + k * 0.508, 1.331, 0.151, 0.906, 2.108, 0.073)
-        face.b(m.brass, u + k * 0.129, 1.132, 0.209, 0.036, 0.41, 0.041)
-        face.b(m.stone, u + k * 1.192, 1.316, 0.136, 0.302, 2.912, 0.391)
-      }
-      face.b(m.stone, u, 2.759, 0.224, 2.909, 0.237, 0.562)
-      face.b(bottle, u, 3.061, 0.14, 2.571, 0.412, 0.163)
-      art.decal(face, art.lewis, u, 3.061, 0.229, 2.47, 0.423)
+      // The Indiana and Fourth storefronts are dressed by deliBlock.
+      if (face === other || face === rear) sash(face, u, 1.917, 0.006, 1.434, 1.837, white)
     }
     if (face === rear || face === other) continue
     for (const u of face === f ? [-9.463, 0.461, 9.944] : [-4.681, 4.68]) {
@@ -1146,5 +1135,5 @@ export function indianaShops() {
   const art = artwork()
   coffeehouse(buff, art)
   gables(ivory, art)
-  lewis(earth, art)
+  lewis(earth)
 }
