@@ -4,6 +4,7 @@ import { buffaLouies } from './buffaLouies'
 import { gablesBagels } from './gablesBagels'
 import { cade } from './cade'
 import { alleyBar } from './alleyBar'
+import { clarkBasement } from './clarkBasement'
 import { rootCellar } from './rootCellar'
 import { kilroysSports } from './kilroysSports'
 import { videoSaloon } from './videoSaloon'
@@ -26,6 +27,7 @@ export function makeCampusRoom(kind: 'union' | 'dorm' | 'media' | 'wright' | 're
   if (kind === 'gables') return gablesBagels()
   if (kind === 'cade') return cade()
   if (kind === 'alley') return alleyBar()
+  if (kind === 'lsd') return clarkBasement()
   if (kind === 'cellar') return rootCellar()
   if (kind === 'sports') return kilroysSports()
   if (kind === 'vid') return videoSaloon(onEject)

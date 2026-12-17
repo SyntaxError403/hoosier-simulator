@@ -15,6 +15,7 @@ const activities: Record<string, string> = {
   'BuffaLouie’s at the Gables': 'Enter · E   /   Dining room & gallery',
   'Kilroy’s on Kirkwood': 'Enter · E   /   Bar & upstairs booths',
   'Gables Bagels': 'Enter · E   /   Colstone Square',
+  LSD: 'Enter · E   /   Basement',
   'Video Saloon': 'Enter · E   /   Game ID check before pool',
   'The Root Cellar':'Enter · E   /   Dance downstairs · V',
   'Alley Bar':'Enter · E   /   Pull tabs at the bar · F',

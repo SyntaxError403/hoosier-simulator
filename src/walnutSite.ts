@@ -6,6 +6,7 @@ export const walnutNames = {
   gables: 'Gables Bagels',
   buffalouies: 'BuffaLouie’s at the Gables',
   cade: 'The Cade',
+  lsd: 'LSD',
   vid: 'Video Saloon',
   alley: 'Alley Bar',
   cellar: 'The Root Cellar',
@@ -67,6 +68,16 @@ const stops: Stop[] = [
     side: 1,
     street: '421 E 3rd Street · Suite 10',
     inside: 'Colstone Square · Bagel counter',
+  },
+  {
+    id: 'lsd',
+    label: 'LSD',
+    alias: 'Green Acres basement ping pong 124 South Clark Street 124 S Clark St Bloomington IN 47408',
+    view: [1867, 48.6, 270, 5],
+    door: [1859.8, 46],
+    side: -1,
+    street: '124 S Clark Street',
+    inside: 'Basement',
   },
   {
     id: 'alley',
@@ -183,6 +194,7 @@ export function walnutDoor(x: number, z: number) {
   }
   if (z >= 186.5 && z < 193.1 && Math.abs(x + 153.96) < 3.2) return 'gables'
   if (x > -619.2 && x < -605 && Math.hypot(x + 618.86, z - 85.8) < 8.6) return 'attic'
+  if (x >= 1858.5 && x <= 1867.5 && z >= 44 && z <= 49.8) return 'lsd'
   if (x < -779 || x > -548 || z < -305 || z > 14) return
   if (Math.abs(z) < 18)
     return walnutPins.find(

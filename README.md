@@ -78,6 +78,12 @@ These nine stops open outdoors. Search the map by name, or search **Jordan Squar
 | [The Back Door](https://iu-sim.vercel.app/?place=BACKDOOR) | Look in the alley off Fourth for the [painted wall](https://guides.idsnews.com/happenings/venue/back-door) and [raised patio](https://www.pbs.org/newshour/arts/21-lesbian-bars-remain-in-the-america-owners-share-why-they-must-be-protected). |
 | [Serendipity](https://iu-sim.vercel.app/?place=SERENDIPITY) and [Mr. Copy](https://iu-sim.vercel.app/?place=MRCOPY) | The stair entrance at [201 S College](https://www.serendipitymartini.com/contact.html) and the [print shop](https://copysales.com/) at Tenth and Dunn use estimated façade details. |
 
+### South Clark Street
+
+Search **LSD** or **124 S Clark St** on the map to arrive at the front walk. Press **E** or tap **Enter LSD** to visit the basement. Turn around at the ping-pong table to see the DJ booth and climb the stairs on the right to the landing. Press **E** again to return outside. The [street-facing exterior](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=39.1660121,-86.5049697&heading=270) and basement use approximate dimensions. The entrance leads directly to the basement.
+
+Follow the driveway on the right of the house to the detached garage. The door is up and both bays are open to explore.
+
 ### Around campus
 
 At [Dunn Meadow](https://iu-sim.vercel.app/?place=BALLOON), press **E** or tap **Balloon flight** to pick a scenic loop. Drag to look around, change speed, or pause for the view. **Land** skips ahead to the descent. **Return** takes you straight back to the meadow. Watch students playing catch, soccer and flying disc on the lawn.

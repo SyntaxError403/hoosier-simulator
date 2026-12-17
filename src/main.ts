@@ -10,6 +10,7 @@ import { collegeFronts, mrCopy, jordanSquare } from './shopFronts'
 import { kokYard } from './kokYard'
 import { colstone, deliBlock } from './foodBlocks'
 import { srsc } from './srsc'
+import { clarkHouse } from './clarkHouse'
 import { walnutFronts } from './walnutFronts'
 import { atticFront } from './atticFront'
 import { poolTable } from './pool'
@@ -308,7 +309,7 @@ function openRoom(key:RoomID){
   }
   if (key === 'sports' && z < -288.4) localX = 12.8
   if (room && key === 'vid') pool ??= poolTable(room.scene, camera, sound, reset, pose)
-  pitch = key === 'media' ? .205 : key === 'cellar' ? -.28 : key === 'vid' ? .34 : key === 'sports' ? .045 : -.07
+  pitch = key === 'lsd' ? -.245 : key === 'media' ? .205 : key === 'cellar' ? -.28 : key === 'vid' ? .34 : key === 'sports' ? .045 : -.07
   lastLocation=0
   pose()
 }
@@ -1708,6 +1709,7 @@ async function init() {
   register(-339,86,root=>woodline(root,fourthTrees))
   register(-615,-220,walnutFronts)
   register(-619,86,atticFront)
+  register(1858.64,49.19,clarkHouse)
   register(-766,-14,alleyFront)
   register(-560,11,cellarFront)
   register(-682,144,collegeFronts)
