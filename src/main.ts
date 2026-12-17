@@ -28,6 +28,8 @@ import { danceMarathon } from './danceMarathon'
 import { gatherings } from './dancers'
 import { parties, inMarathon, marathonView, tableView } from './eventSites'
 import {ballantineStep,ballantineLabel,westView,northView,globeView,stairView,onApproach,entrance,top,storey,floorAt,centre} from './ballantineSite'
+import { bronzes, philView } from './fijiSite'
+import { fijiStatues } from './fijiStatues'
 import {housing} from './housing'
 import { museum } from './museum'
 import {museumView} from './museumSite'
@@ -154,6 +156,8 @@ const canvas = get<HTMLCanvasElement>('view'),
   settings = get<HTMLDialogElement>('settings'),
   scan = get<HTMLDialogElement>('scan')
 const params = new URLSearchParams(location.search)
+const directFiji = ['FIJI', 'IUPHIL'].includes((params.get('place') || '').toUpperCase())
+let revealFiji = directFiji
 if (import.meta.env.PROD && !params.has('study') && !params.has('studyRealm')) {
   inject({
     // Group invites carry a private token in the URL fragment.
@@ -871,11 +875,13 @@ function meetPlayer(p:Member){
  }
 }
 function destination(id:string | undefined) {
+  const code = id?.toUpperCase()
   const shop = shopPins.find(p => p.id === id?.toUpperCase())
   if (shop) return shop.view
   const interior = interiorShortcut(id)
   if (interior) return roomView(interior)
   if(id==='BALLOON'||id==='MEADOW')return balloonView
+  if (code === 'FIJI' || code === 'IUPHIL') return philView()
   if(id==='BUS')return busPins[0].view
   if(id==='NICKS')return nicksView
   if(id==='BL007')return franklinView
@@ -1061,7 +1067,14 @@ function events() {
     if (e.repeat) return
     if (e.code === 'KeyL') shot(13)
     if (e.code === 'KeyT') shot(67)
-    if (e.code === 'KeyP') shot(11)
+    if (e.code === 'KeyP') {
+      if (!e.repeat && outdoors() && Math.hypot(x - bronzes[0].x, z - bronzes[0].z) < 22) {
+        revealFiji = true
+        updatePlaces(0)
+        return
+      }
+      shot(11)
+    }
     if (/^[0-9]$/.test(e.key)) shot(Number(e.key) || 10)
   })
   document.addEventListener('keyup', (e) => keys.delete(e.code))
@@ -1605,12 +1618,13 @@ async function init() {
     tick?: ReturnType<typeof football>
     built?: boolean
     housing?: boolean
+    unlocked?: () => boolean
   }
   const destinations: Visit[] = []
-  const register = (x: number, z: number, setup: Visit['setup']) => {
+  const register = (x: number, z: number, setup: Visit['setup'], unlocked?: Visit['unlocked']) => {
     const root = new T.Group()
     scene.add(root)
-    destinations.push({ x, z, root, setup })
+    destinations.push({ x, z, root, setup, unlocked })
     return root
   }
   for(const h of homes.sites){
@@ -1680,6 +1694,7 @@ async function init() {
     }
   })
   register(woodlawn.x,woodlawn.z,(root)=>woodlawnCourts(root,()=>!!tennis?.active))
+  register(bronzes[0].x, bronzes[0].z, root => fijiStatues(root, () => { shadowDirty = true }), () => revealFiji)
   register(397,-1814,danceMarathon)
   const guests = gatherings(scene)
   const pong=beerPong(jump, () => groupFrame?.profile(), reset)
@@ -1692,6 +1707,10 @@ async function init() {
     let builtHouse=false
     for (const item of destinations) {
       const { root } = item
+      if (!item.built && item.unlocked && !item.unlocked()) {
+        root.visible = false
+        continue
+      }
       const distance = Math.hypot(x - item.x, z - item.z)
       const range = item.housing ? (budget.tier===2 ? 248:345):item.setup === trades ? 340 : item.setup === museum ? 369 : item.setup === woodline ? 244 : 175
       const indoor = officeY !== undefined && !(officeY === second && z > doorZ - 4.8)

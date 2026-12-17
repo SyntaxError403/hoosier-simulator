@@ -14,6 +14,10 @@ asphalt_02, brick_floor_02, concrete_floor_02, concrete_pavement_02, herringbone
 gravel_ground_01, plaster_grey_04, white_sandstone_blocks_02, red_bricks_04,
 kloofendal_48d_partly_cloudy_puresky
 
+FIJI lawn statues (life/fiji.glb) are original, fictional monuments made for this simulation.
+Bronze portrait texture created with OpenAI’s built-in image generator from a supplied
+IU Phil reference and descriptions of LeBron James and MrBeast. No endorsement implied.
+
 Rigged characters from Tevy (CC0) | https://tevy.dev/models/
 Hiker, Casual Walker, Cyclist. Repacked and adapted for the simulation.
 Vehicles from Mint (CC0) | https://mint.gg/free-3d-models/

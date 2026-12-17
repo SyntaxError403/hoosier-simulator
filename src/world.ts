@@ -1,4 +1,5 @@
 import { attachStreets, type StreetData, type Front, type Link } from './streetData'
+import { fijiBounds } from './fijiSite'
 import { studioWalls, studioTrees } from './studioSite'
 import { inFootballBowl } from './sideline'
 import { tradeShell, tradesAccess, tradeName, millHeight, tradePavement } from './tradesSite'
@@ -49,6 +50,7 @@ export type District = {
 export const districts = new Map<number, District>()
 export const auditoriumView = [673.4, -213, 84, 12]
 const custom = [
+  ...fijiBounds,
   [-769.67,-762.69,-25.81,-13.08], // Alley Bar beyond the larger shared GIS shell
   [-566.55,-562.06,9.39,11.2],[-557.44,-552.95,9.39,11.2], // FARM patio rails
   [109.81,112.19,-195.07,-192.93], // Dunn Meadow balloon basket
