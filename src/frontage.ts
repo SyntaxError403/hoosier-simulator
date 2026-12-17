@@ -86,6 +86,36 @@ export function streetSigns(buildings: Building[], sheet: Batch) {
 const paint = [0x334b43, 0x392d31, 0x204164, 0x754033, 0x5b3925, 0x30383f, 0x4c5052]
 const fabric = [0x275449, 0x823239, 0x243b5b, 0x985332, 0x535139, 0x24424a, 0x6a293e]
 
+const downtownSigns = [
+  { area: [-810, -748, -18, -7], name: 'The Tap', color: '#193e4a' },
+  { area: [-804, -785, -52, -20], name: 'Crazy Horse', color: '#6b2227' },
+  { area: [-764, -759, -29, -18], name: 'ALLEY BAR', color: '#36211d' },
+  { area: [-749, -731, -52, -13], name: 'Fountain Square', color: '#263948' },
+  { area: [-733, -708, -31, -12], name: 'Bloomington', color: '#394434' },
+  { area: [-708, -678, -39, -12], name: 'Kirkwood', color: '#283f4d' },
+  { area: [-681, -652, -31, -12], name: 'Downtown', color: '#612c2d' },
+  { area: [-654, -628, -31, -12], name: 'College Square', color: '#34463c' },
+  { area: [-630, -607, -32, -12], name: 'City Shops', color: '#514038' },
+  { area: [-806, -756, -69, -53], name: 'The Bishop', color: '#384651' },
+  { area: [-753, -728, -68, -54], name: 'Farm', color: '#314e3d' },
+  { area: [-724, -694, -67, -52], name: 'Village Deli', color: '#854129' },
+  { area: [-688, -657, -68, -53], name: 'Btown Diner', color: '#304856' },
+]
+
+function mappedStoreSign(q: Project, wood: Batch, sign: ReturnType<typeof streetSigns>,
+  b: Building, len: number, eave: number, seed: number) {
+  const [x, z] = b.p.reduce((a, p) => [a[0] + p[0] / b.p.length, a[1] + p[1] / b.p.length], [0, 0])
+  const found = downtownSigns.find(item => x >= item.area[0] && x <= item.area[1] && z >= item.area[2] && z <= item.area[3])
+  const name = found?.name ?? b.front?.[6]
+  if (!name || len < 3.2) return
+  const width = Math.min(len - 0.28, Math.max(1.5, name.length * 0.2))
+  const center = len * (0.44 + (seed % 13) / 100)
+  const y = Math.max(eave - 1.05, 3.2)
+  const bg = found?.color ?? '#' + paint[seed % paint.length].toString(16).padStart(6, '0')
+  wood.quad(q(center-width/2,y,0.31),q(center+width/2,y,0.31),q(center+width/2,y+.43,0.31),q(center-width/2,y+.43,0.31),.92)
+  sign.draw(q,name,center,y+.215,.329,width-.12,.32,bg)
+}
+
 // A fixed choice per parcel, independent of stream order, quality or lighting.
 export function variant(b: Building) {
   return Math.abs(Math.imul(Math.round(b.p[0][0] * 100), 7919) ^ Math.imul(Math.round(b.p[0][1] * 100), 4153))
@@ -103,6 +133,8 @@ export function streetWall(
   style: number,
   seed: number,
 ) {
+  if (b.front?.[6] || (b.p.some(([x,z])=>x > -820 && x < -590 && z > -85 && z < -4) && seed % 4 === 0))
+    mappedStoreSign(q,wood,sign,b,len,eave,seed)
   const accent = seed % paint.length,
     room = b.front?.[5] !== 0
   function part(
