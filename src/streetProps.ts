@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import { footway, width } from './paths'
+import { footway, roadDistance, width } from './paths'
 import { level, walkable } from './site'
 import { walkLift, type MapData, type Road } from './world'
 
@@ -55,6 +55,26 @@ function sidewalkPoint(x: number, z: number, nx: number, nz: number, half: numbe
     const px = x + nx * d,
       pz = z + nz * d
     if (walkable(px, pz)) return { x: px, z: pz }
+  }
+}
+
+function curbsideStopPoint(
+  x: number,
+  z: number,
+  nx: number,
+  nz: number,
+  half: number,
+  roads: Road[],
+) {
+  // Walkability alone includes the carriageway. At intersections, keep
+  // probing until the post clears every vehicle road, including the crossing
+  // street, then let the mapped sidewalk mask reject lawns and buildings.
+  for (const extra of [0.85, 1.55, 2.25, 3.1, 4.1, 5.3, 6.8]) {
+    const px = x + nx * (half + extra)
+    const pz = z + nz * (half + extra)
+    if (!walkable(px, pz)) continue
+    if (roads.some((road) => !footway(road.type) && roadDistance(px, pz, road) < 0.85)) continue
+    return { x: px, z: pz }
   }
 }
 
@@ -156,7 +176,7 @@ export function streetProps(scene: T.Scene, data: MapData) {
       if (len < 0.01) continue
       const ux = dx / len, uz = dz / len, nx = -uz, nz = ux
       for (const side of [-1, 1]) {
-        const point = sidewalkPoint(x, z, nx * side, nz * side, width(road) * 0.5, 0.55)
+        const point = curbsideStopPoint(x, z, nx * side, nz * side, width(road) * 0.5, data.roads)
         if (!point) continue
         const key = `${Math.round(point.x)},${Math.round(point.z)}`
         if (seenStop.has(key)) break
