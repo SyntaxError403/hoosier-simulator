@@ -60,6 +60,7 @@ import { openMap } from './map'
 import { clearGuide } from './mapGuide'
 import { auditoriumView, loadWorld, landing, walkLift, districtName, type MapData } from './world'
 import { streamedWorld } from './districts'
+import { streetProps } from './streetProps'
 import { stadium } from './stadium'
 import { football } from './football'
 import { createLiveFootball } from './liveFootball'
@@ -1722,6 +1723,7 @@ async function init() {
   if (loadingOffice) await loadingOffice
   if (stopped) return
   updatePlaces(0)
+  streetProps(scene, data)
   stream = streamedWorld(scene)
   camera.updateMatrixWorld()
   updateStadium()
