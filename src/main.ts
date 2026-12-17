@@ -89,6 +89,7 @@ import { traditions } from './traditions'
 import { wellsStatue } from './wellsStatue'
 import { onPlazaTrunk, onWellsBench, wellsSpot, wellsView } from './traditionSites'
 import { historic } from './historic'
+import { freePlay, pitches, soccerView } from './soccer'
 import { trackX, trackY, trackZ, trackAngle, trackView } from './trackSite'
 import { armstrong } from './armstrong'
 import { race } from './race'
@@ -207,6 +208,13 @@ if (!dayTime.value) dayTime.value = 'afternoon'
 const bounceScale = () => atmosphere.bounceScale()
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(64, 1, 0.06, 376)
+const soccer = freePlay(scene, (u,v,yaw) => {
+  x=u
+  z=v
+  heading=yaw
+  pitch=-.29
+  pose()
+})
 const focus = focusRay(scene)
 let atmosphere: ReturnType<typeof daylight>
 let baked = false
@@ -824,6 +832,7 @@ function diagnostics() {
   }
 }
 function reset() {
+  soccer.cancel()
   rituals?.cancel()
   nicks?.cancel()
   scooters?.drive.stop()
@@ -906,6 +915,7 @@ function destination(id:string | undefined) {
   if(id==='FORGE')return tradePins[2].view
   if(id==='KILN')return tradePins[3].view
   if(id==='MILL')return tradePins[0].view
+  if(code==='SOCCER')return soccerView
   if(id==='TENNIS')return tennisView
   if(id==='IUDM'||id==='BL602') return marathonView
   if(id==='SCOOTER') return pickupSites[0].view
@@ -1059,6 +1069,7 @@ function events() {
     }
     if (scooters?.active && (e.code === 'KeyE' || e.code === 'KeyF')) return
     if (scooters?.active && e.code === 'Space') e.preventDefault()
+    if (soccer.key(e)) return
     if (e.code === 'KeyF' && !e.repeat && inBowl) {
       kickEntry.click()
       return
@@ -1099,7 +1110,10 @@ function events() {
     }
     if (/^[0-9]$/.test(e.key)) shot(Number(e.key) || 10)
   })
-  document.addEventListener('keyup', (e) => keys.delete(e.code))
+  document.addEventListener('keyup', (e) => {
+    keys.delete(e.code)
+    if (e.code === 'KeyF') soccer.release()
+  })
   canvas.onpointerdown = (e) => {
     if (nicks?.seated || tennis?.active || sprint.game || kicks?.active) return
     if (drag !== -1) return
@@ -1438,6 +1452,7 @@ function frame(t: number) {
     }
     pose()
   }
+  soccer.update(dt,x,z,heading,outdoors() && !scooters?.active && !photo.active)
   if (photo.active) liveGame?.freeLook()
   const tracking = liveGame?.update(camera, dt, inFootballBowl(x,z) && !kicks?.active && !room && !inHall &&
     !sprint.game && !tennis?.active && !busRide.active && !tour?.active, reduced.checked, heading, pitch)
@@ -1722,6 +1737,7 @@ async function init() {
       shadowDirty = true
     }),
   )
+  for (const field of pitches) register(field.x, field.z, field.draw)
   register(trackX, trackZ, (root) => {
     root.name = 'Little 500'
     root.position.set(trackX, trackY, trackZ)

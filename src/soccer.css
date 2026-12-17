@@ -1,0 +1,56 @@
+#soccer:not([hidden]) {
+  position: fixed;
+  bottom: max(78px, calc(env(safe-area-inset-bottom) + 66px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  background: #14241ff0;
+  border-radius: 13px;
+  white-space: nowrap;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#soccer output {
+  padding: 0 8px;
+}
+#soccer button {
+  touch-action: none;
+  min-height: 44px;
+}
+#soccer button:first-of-type {
+  background: #98223a;
+  color: white;
+  min-width: 142px;
+}
+@media (max-width: 700px), (pointer: coarse) {
+  #soccer:not([hidden]) {
+    left: auto;
+    right: 10px;
+    transform: none;
+    font-size: 13px;
+  }
+  #soccer button {
+    padding: 6px 9px;
+  }
+  #soccer output {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    background: #14241ff0;
+    border-radius: 6px;
+  }
+  #soccer button:first-of-type {
+    min-width: 115px;
+  }
+}
+@media (pointer: coarse) {
+  body:has(#portal:not([hidden])) #soccer:not([hidden]) {
+    bottom: max(120px, calc(env(safe-area-inset-bottom) + 108px));
+  }
+}

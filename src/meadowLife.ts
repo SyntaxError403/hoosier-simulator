@@ -174,7 +174,11 @@ function athlete(model: T.Object3D, game: Game, second: boolean): Update {
   }
 }
 
-function equipment(parent: T.Group, game: Game) {
+export function soccerBall(parent: T.Object3D) {
+  return equipment(parent, play('soccer'))
+}
+
+function equipment(parent: T.Object3D, game: Game) {
   const obj = new T.Group()
   obj.name = game.disc ? 'Flying disc' : game.soccer ? 'Soccer ball' : 'Football'
   const p = parts(obj, trim)
