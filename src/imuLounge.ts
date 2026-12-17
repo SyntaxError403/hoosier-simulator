@@ -7,47 +7,11 @@ import { uniform, smoothstep, uv, vec2, vec3, texture } from 'three/tsl'
 import { trident } from './arenaFloor'
 
 const pi = Math.PI
-export const stairX = 8.45
-const base = 3.6,
-  center = 14,
-  entrance = 12.4
 const plaster = 0xe9ebee,
   umber = 0x493126,
   oak = 0x785038,
   cream = 0xf4dcaf
 const brass = finish(0xb48949, 0.34, 0.37)
-
-function stairs(k: RoomKit) {
-  const x = stairX
-  k.label('SOUTH LOUNGE   ↑', x, 2.86, 4.509, 2.48, 0.339, pi)
-  k.box(umber, 1.296, 2.139, -3.624, 1.108, 0.183, 0.044)
-  for (const offset of [-0.44, 0.44])
-    k.bar(brass, [1.296 + offset, 2.2, -3.628], [1.296 + offset, 2.315, -3.628], 0.007)
-  k.label('SOUTH LOUNGE   →', 1.296, 2.139, -3.594, 1.077, 0.156, 0, '#5b1e25', '#fff3d8', 'bold 62px Arial')
-  k.box(plaster, x, 6.83, 8.5, 3, 0.16, 7.8)
-  k.box(plaster, x, 5, 4.66, 3, 3.6, 0.14)
-  k.box(oak, x, -0.07, 4.8, 2.8, 0.14, 0.4)
-  k.box(oak, x, base - 0.1, 12, 2.8, 0.2, 0.8)
-  for (const d of [-1, 1]) {
-    k.box(plaster, x + d * 1.47, 3.36, 8.5, 0.14, 6.9, 7.8)
-    const a = x + 1.26 * d
-    k.bar(umber, [a, 1.03, 5], [a, base + 1.03, 11.6], 0.043)
-    for (let i = 0; i < 6; i++) {
-      const y = 1.02 + (i * base) / 5,
-        z = 5 + i * 1.32
-      k.bar(brass, [a, y, z], [a + d * 0.14, y - 0.09, z], 0.022)
-      if (i % 2) k.box(k.lamp, a + 0.115 * d, y - 0.52, z, 0.06, 0.08, 0.25)
-    }
-  }
-  for (let i = 0; i < 22; i++) {
-    const h = ((i + 1) * base) / 22,
-      z = 5.15 + i * 0.3
-    k.box(0xb5a997, x, h - 0.105, z, 2.8, 0.21, 0.3)
-    k.box(0x913446, x, h - 0.096, z - 0.006, 1.83, 0.2, 0.304)
-    k.box(brass, x, h - 0.011, z - 0.151, 2.79, 0.034, 0.042)
-  }
-  for (const z of [6.4, 10.3]) k.box(k.lamp, x, 6.727, z, 0.81, 0.04, 0.18)
-}
 
 function parquet() {
   const rand = seeded(55)
@@ -425,7 +389,7 @@ function fixtures(k: RoomKit) {
   panel(1.925, 0, 12.15, 0)
   k.box(plaster, -5.55, 4.391, -0.07, 2.8, 3.22, 0.17)
   k.label(
-    'BOWLING   ·   BILLIARDS   ↓',
+    'BOOKSTORE  ·  STARBUCKS  ·  ESCALATORS',
     -5.55,
     3.037,
     0.073,
@@ -572,13 +536,15 @@ function paintings(k: RoomKit) {
   }
 }
 
-export function southLounge(hall: RoomKit) {
-  stairs(hall)
+// The South Lounge in its own frame: 16 m wide (x ±8), 18 m deep (z 0…18),
+// the doorway in the north wall at x −5.55 and the fireplace at the south
+// end. Placed by the IMU interior on the first floor.
+export function southLounge(parent: T.Object3D, x: number, y: number, z: number, lights: RoomKit) {
   let lounge: RoomKit | undefined
   const upper = new T.Group()
-  upper.position.set(center, base, entrance)
+  upper.position.set(x, y, z)
   upper.name = 'Indiana Memorial Union · South Lounge'
-  hall.scene.add(upper)
+  parent.add(upper)
   let animate: ((time: number) => void) | undefined
   let clock = 0
   function furnish() {
@@ -591,29 +557,21 @@ export function southLounge(hall: RoomKit) {
     animate = fire(k)
     animate(0)
     k.done()
-    // Reuse the Union's ambient lighting. Only the room meshes transfer.
     upper.add(...k.scene.children.filter((c) => c instanceof T.Mesh))
     lounge = k
     return k
   }
-  const hearth = hall.point(center, base + 0.72, entrance + 16.62, 4.7, 5, 0xff8733)
-  hall.point(center + 6.88, base + 3.46, entrance + 10.47, 11.8, 8, 0xdcf0ff)
-  function height(x: number, z: number) {
-    if (z < 4.27) return
-    const stair = Math.abs(x - stairX) < 1.047
-    if (z < entrance + 0.31) {
-      if (!stair) return
-      return base * T.MathUtils.clamp((z - 5) / 6.6, 0, 1)
-    }
-    const u = x - center,
-      v = z - entrance
-    if (Math.abs(u) > 7.64 || v > 17.607 || !furnish().clear(u, v)) return
-    return base
+  const hearth = lights.point(x, y + 0.72, z + 16.62, 4.7, 5, 0xff8733)
+  lights.point(x + 6.88, y + 3.46, z + 10.47, 11.8, 8, 0xdcf0ff)
+  // Walkable in lounge coordinates, past the doorway threshold.
+  function inside(u: number, v: number) {
+    if (v < -0.4 || v > 17.607 || Math.abs(u) > 7.64) return false
+    if (v < 0.2) return Math.abs(u + 5.55) < 1.15
+    return furnish().clear(u, v)
   }
   function update(dt: number, camera: T.PerspectiveCamera, still: boolean) {
     const p = camera.position
-    // From the lane, both the header and the stair rise mask this room.
-    upper.visible = p.z > -1 && p.x > 5.65
+    upper.visible = Math.abs(p.y - 1.65 - y) < 2.5 && Math.abs(p.x - x) < 40 && Math.abs(p.z - z) < 40
     if (!upper.visible) return
     furnish()
     if (still) return
@@ -621,5 +579,5 @@ export function southLounge(hall: RoomKit) {
     animate?.(clock)
     hearth.intensity = 4.71 + 0.41 * Math.sin(clock * 13) + 0.242 * Math.sin(clock * 21.7)
   }
-  return { height, update }
+  return { inside, update, furnish }
 }

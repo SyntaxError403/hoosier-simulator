@@ -4,7 +4,6 @@ import { trident } from './arenaFloor'
 import { RoomKit, paint, finish, glowing, wood, rug, seeded } from './campusFurniture'
 import { rack } from './tenPin'
 import { bowling } from './bowling'
-import { southLounge, stairX } from './imuLounge'
 
 const pi = Math.PI
 const width = 1.68
@@ -17,15 +16,16 @@ const ivory = 0xf3eee3
 
 // Reflected pinsetters on the varnished maple. Intersect the camera's reflected
 // eye ray with the actual masking wall so the tridents move with the viewer.
-function maple(mask: T.CanvasTexture) {
+// The hall may sit translated inside a larger scene: (ox, oz) is its origin.
+function maple(mask: T.CanvasTexture, ox: number, oz: number) {
   const finish = wood(0xedbe80, 13, 0.31, 3, 7)
   const m = new T.MeshStandardNodeMaterial()
   m.map = finish.map
   m.color.copy(finish.color)
   m.roughness = 0.34
   const ray = positionWorld.sub(cameraPosition)
-  const t = positionWorld.z.add(23.89).div(ray.z.negate().max(0.01))
-  const x = positionWorld.x.add(ray.x.mul(t))
+  const t = positionWorld.z.sub(oz).add(23.89).div(ray.z.negate().max(0.01))
+  const x = positionWorld.x.sub(ox).add(ray.x.mul(t))
   const y = cameraPosition.y.mul(t)
   const coords = vec2(
     x
@@ -230,7 +230,10 @@ function poolHall(k: RoomKit) {
   k.point(2.3, 2.2, 11.4, 5.6, 4, 0xff8141)
 }
 
-export function unionRoom() {
+// Bowling & Billiards, built in its own frame (lanes toward −z, foul line at
+// z −4.55) and placed by the IMU interior at (ox, oz) on the main level. The
+// east wall opens at z −1.6…1.6 onto the food court.
+export function bowlingHall(ox: number, oz: number) {
   const k = new RoomKit('Indiana Memorial Union · Bowling & Billiards', true)
   const { black, lamp, scene } = k
   const rand = seeded(1968)
@@ -245,13 +248,21 @@ export function unionRoom() {
   k.flat(rug(0x73504a, 18, 4), 0.84, 0, 3, 21.52, 3.2, 0, -pi / 2)
   k.flat(wood(0xffda99, 19, 0.49, 17, 3), 0.84, 0, -1.575, 21.52, 5.95, 0, -pi / 2)
   for (const s of [-1, 1]) {
-    k.box(walls, 0.84 + s * 10.835, 1.6, -10.17, 0.15, 3.23, 29.7)
-    k.box(stripe, 0.84 + s * 10.735, 1.62, -10.17, 0.075, 0.33, 29.7)
-    k.box(black, 0.84 + s * 10.735, 0.14, -10.17, 0.075, 0.28, 29.7)
+    // The east wall leaves a doorway at z −1.6…1.6 to the food court.
+    const runs = s > 0 ? [[-25.02, -1.6], [1.6, 4.68]] : [[-25.02, 4.68]]
+    for (const [a, b] of runs) {
+      const c = (a + b) / 2,
+        n = b - a
+      k.box(walls, 0.84 + s * 10.835, 1.6, c, 0.15, 3.23, n)
+      k.box(stripe, 0.84 + s * 10.735, 1.62, c, 0.075, 0.33, n)
+      k.box(black, 0.84 + s * 10.735, 0.14, c, 0.075, 0.28, n)
+    }
+    if (s > 0) {
+      k.box(0x5a3424, 0.84 + s * 10.835, 2.55, 0, 0.2, 0.3, 3.4)
+      k.label('FOOD COURT   ›', right - 0.12, 2.25, 0, 2.6, 0.34, -pi / 2)
+    }
     const x = s > 0 ? right : left
-    const edge = s > 0 ? stairX - 1.4 : x
-    k.box(walls, (edge + 1.85 * s) / 2, 1.4, back, Math.abs(edge) - 1.85, 2.78, 0.16)
-    if (s > 0) k.box(walls, (x + stairX + 1.4) / 2, 1.4, back, x - stairX - 1.4, 2.78, 0.16)
+    k.box(walls, (x + 1.85 * s) / 2, 1.4, back, Math.abs(x) - 1.85, 2.78, 0.16)
     k.label('INDIANA MEMORIAL UNION', s * 4.37, 1.7, back - 0.083, 3.84, 0.51, pi)
     for (let j = 0; j < 5; j++) {
       const z = -2 - j * 4.6
@@ -289,7 +300,7 @@ export function unionRoom() {
     trident(c, w * 0.5, h * 0.5, 205, '#fff8e9')
   })
   const tridents = new T.MeshBasicMaterial({ map: mask })
-  const lane = maple(mask)
+  const lane = maple(mask, ox, oz)
   const strip = paint(256, 256, (c, w, h) => {
     const g = c.createLinearGradient(0, 0, w, 0)
     g.addColorStop(0, '#fff5c300')
@@ -386,9 +397,14 @@ export function unionRoom() {
     k.point(x, 2.66, -19.34, 8, 11)
   }
   poolHall(k)
-  const lounge = southLounge(k)
   k.done()
-  const game = bowling(scene, pins, line, activeDisplay.set)
+  // Hand the meshes, pins and lamps to a group placed in the IMU; the IMU
+  // supplies the ambient light.
+  const group = new T.Group()
+  group.name = scene.name
+  group.position.set(ox, 0, oz)
+  group.add(...scene.children.filter((c) => !(c instanceof T.DirectionalLight || c instanceof T.HemisphereLight)))
+  const game = bowling(group as unknown as T.Scene, pins, line, activeDisplay.set)
   function allowed(x: number, z: number) {
     return (
       z > line + 0.23 &&
@@ -401,13 +417,17 @@ export function unionRoom() {
       k.clear(x, z)
     )
   }
-  function step(x: number, z: number) {
-    if (allowed(x, z)) return 0
-    return lounge.height(x, z)
+  // The bowling game reads the camera in the hall's own frame.
+  const local = new T.Vector3()
+  const view = {
+    position: local,
+    getWorldDirection: (v: T.Vector3) => cameraRef!.getWorldDirection(v),
   }
-  function update(dt: number, camera: T.PerspectiveCamera, still: boolean) {
-    game.update(dt, camera)
-    lounge.update(dt, camera, still)
+  let cameraRef: T.PerspectiveCamera | undefined
+  function update(dt: number, camera: T.PerspectiveCamera) {
+    cameraRef = camera
+    local.copy(camera.position).sub(group.position)
+    game.update(dt, view as unknown as T.PerspectiveCamera)
   }
-  return { scene, step, update, leave: game.leave }
+  return { group, allowed, update, leave: game.leave }
 }

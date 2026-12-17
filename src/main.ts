@@ -20,6 +20,8 @@ import {busPins} from './busStops'
 import { barOrder } from './barOrder'
 import { trades, demoTick } from './trades'
 import { makeCampusRoom } from './campusRooms'
+import { entranceAt, entrances, type Entrance } from './imuPlan'
+import type { ImuInterior } from './imuInterior'
 import { franklinView } from './franklinSite'
 import { makeNicks } from './nicks'
 import { match } from './tableMatch'
@@ -270,9 +272,13 @@ const rooms = new Map<RoomID,Interior>()
 let nicks:ReturnType<typeof makeNicks>|undefined
 let room:Interior|undefined, roomID:RoomID|undefined
 let localX=0,localY=0,localZ=0,returnYaw=0,returnPitch=0
+// The IMU has several working doors; remember which one the player is at.
+let imuEntrance:Entrance|undefined
+const imu=()=>roomID==='union'?room as unknown as ImuInterior:undefined
 function roomDoor():RoomID|undefined {
   if(!outdoors())return
-  if(Math.abs(x-206.84)<4.3 && z>=-200 && z< -158)return 'union'
+  imuEntrance=entranceAt(x,z)
+  if(imuEntrance)return 'union'
   for (const [key, view] of residenceDoors)
     if (Math.hypot(x - view[0], z - view[1]) < (key === 'dorm' ? 22 : 16)) return key
   if(Math.abs(x-franklinView[0])<3.9 && z>=-30 && z< -22)return 'media'
@@ -308,6 +314,11 @@ function openRoom(key:RoomID){
     if(z>35){localZ=-22.6;heading=Math.PI}
   }
   if (key === 'sports' && z < -288.4) localX = 12.8
+  if (key === 'union') {
+    const start=(room as unknown as ImuInterior).spawn(imuEntrance ?? entrances[0])
+    localX=start.x;localY=start.y;localZ=start.z;heading=start.heading
+    imuEntrance=undefined
+  }
   if (room && key === 'vid') pool ??= poolTable(room.scene, camera, sound, reset, pose)
   pitch = key === 'lsd' ? -.245 : key === 'media' ? .205 : key === 'cellar' ? -.28 : key === 'vid' ? .34 : key === 'sports' ? .045 : -.07
   lastLocation=0
@@ -528,7 +539,11 @@ function locationLabel(t: number) {
   const entranceRoom = roomID || door
   if(entranceRoom){
     portal.hidden=false
-    portal.textContent=roomID==='kok' ? (localY===0 && localZ< -19 ? 'To the backyard · E' : 'To Kirkwood · E') : roomID ? 'Go outside · E' : 'Enter '+entryNames[entranceRoom]+' · E'
+    portal.textContent=roomID==='kok' ? (localY===0 && localZ< -19 ? 'To the backyard · E' : 'To Kirkwood · E')
+      : roomID==='union' ? 'Exit · '+imu()!.nearestExit(localX,localY,localZ).label+' · E'
+      : roomID ? 'Go outside · E'
+      : entranceRoom==='union' && imuEntrance ? 'Enter IMU · '+imuEntrance.label+' · E'
+      : 'Enter '+entryNames[entranceRoom]+' · E'
   }
   if(!tour?.flying) checkIn(n,x,z)
   inBowl = inside && !tour?.flying
@@ -577,13 +592,13 @@ function subtitle(place: string) {
     return stop.inside
   }
   if (innerWidth < 560) {
-    if (place === roomNames.union) return roomID ? localY >= 3.59 ? 'South Lounge' : 'Bowling · Lane 6' : '7th Street'
+    if (place === roomNames.union) return roomID ? imu()!.area(localX,localY,localZ) : '7th Street'
     if (place === roomNames.wright) return roomID ? 'Seven food stations' : 'Wright Quadrangle'
     if (place === roomNames.read) return roomID && localZ > 1.8 ? 'Double room' : 'Dorm party'
   }
   if(place===roomNames.nicks)return roomID?'Front room · Sink the Biz':'423 E Kirkwood Avenue'
   if(place===roomNames.union)return roomID
-    ? localY >= 3.59 ? 'South Lounge · Fireplace & study tables' : 'Lane 6 · Billiards behind you · South Lounge upstairs'
+    ? imu()!.area(localX,localY,localZ)+' · '+imu()!.levelName(localY)
     : 'Indiana Memorial Union · 7th Street'
   if(place===roomNames.wright)return roomID?'Food stations · Dining hall':'Wright Quadrangle'
   if(place===roomNames.read)return roomID
@@ -973,6 +988,10 @@ function events() {
     if(roomID==='kok'){
       const rear=localY===0 && localZ< -19
       if(inspection(rear?-125.6:localX>0?-130.62:-119.92,rear?40.38:9.1,rear?180:0,4))return
+    }
+    if(roomID==='union'){
+      const exit=imu()!.nearestExit(localX,localY,localZ)
+      if(inspection(exit.out[0],exit.out[1],exit.out[2],4))return
     }
     if(room)return closeRoom()
     const door=roomDoor()
@@ -1956,6 +1975,17 @@ async function init() {
         walk,
         pose,
         inspection,
+        // Place the player inside the open room, in its local metres.
+        indoor: (u: number, v: number, w: number, h: number) => {
+          if (!room) return false
+          localX = u
+          localY = v
+          localZ = w
+          heading = h
+          lastLocation = 0
+          pose()
+          return true
+        },
         clear: () => {
           times.length = 0
         },

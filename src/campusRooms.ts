@@ -14,7 +14,7 @@ import { brothers } from './brothers'
 import { yogis } from './yogis'
 import { tacoBell } from './tacoBell'
 import type { WalnutID } from './walnutSite'
-import { unionRoom } from './backAlley'
+import { imuInterior } from './imuInterior'
 import { mcnuttRoom } from './mcnuttRoom'
 import { mediaSchool } from './mediaSchool'
 import { wrightDining } from './wrightDining'
@@ -39,5 +39,5 @@ export function makeCampusRoom(kind: 'union' | 'dorm' | 'media' | 'wright' | 're
   if (kind === 'wright') return wrightDining()
   if (kind === 'read') return readHall()
   if (kind === 'media') return mediaSchool()
-  return kind === 'union' ? unionRoom() : mcnuttRoom()
+  return kind === 'union' ? imuInterior() : mcnuttRoom()
 }

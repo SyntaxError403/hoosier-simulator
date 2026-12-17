@@ -44,6 +44,9 @@ try {
     timeout: 60000,
   })
   await p.keyboard.press('e')
+  await p.waitForFunction(() => walkStudy.diagnostics().roomID === 'union')
+  // The IMU opens at the north doors; Bowling & Billiards sits west of the food court.
+  await p.evaluate(() => walkStudy.indoor(-77.3, 0, -13.6, 0))
   await p.locator('#bowling').waitFor({ state: 'visible', timeout: 5000 })
   await snap('lanes')
   assert.equal((await state()).roomID, 'union')
@@ -58,9 +61,9 @@ try {
   )
   await snap('score')
   await walk(1, 0, 4)
-  assert((await state()).position[2] > -4.33)
+  assert((await state()).position[2] > -17.93)
   await walk(-1, 0, 5)
-  assert((await state()).position[2] > 5)
+  assert((await state()).position[2] > -8.6)
   await p.waitForSelector('#bowling', { state: 'hidden' })
   await walk(-1, 0, 9)
   await snap('pool')
@@ -88,6 +91,9 @@ try {
   await p.evaluate(() => walkStudy.shot(21))
   await p.waitForFunction(() => document.querySelector('#portal').textContent.includes('IMU'))
   await p.keyboard.press('e')
+  await p.waitForFunction(() => walkStudy.diagnostics().roomID === 'union')
+  // The IMU opens at the north doors; Bowling & Billiards sits west of the food court.
+  await p.evaluate(() => walkStudy.indoor(-77.3, 0, -13.6, 0))
   await p.locator('#bowling').waitFor({ state: 'visible', timeout: 5000 })
   await p.setViewportSize({ width: 390, height: 820 })
   await snap('mobile')

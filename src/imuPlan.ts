@@ -114,3 +114,37 @@ export function rect(a: Area) {
   return { x0, x1, z0, z1, y: floorY[a.level] }
 }
 export const doorAt = (d: Door): [number, number] => d.world ?? [planX(d.px[0]), planZ(d.px[1])]
+
+// Working entrances. `out` is where the player stands outdoors (campus x, z
+// and the yaw in degrees to face away from the door on leaving); `in` is the
+// spawn inside (campus x, z, level and heading in radians, 0 = north).
+export type Entrance = {
+  id: string
+  label: string
+  out: [number, number, number]
+  in: [number, number, Level, number]
+  reach: number
+}
+const north = 0,
+  south = Math.PI,
+  eastward = Math.PI / 2
+export const entrances: Entrance[] = [
+  { id: 'north', label: 'North doors · Food court', out: [206.84, -161, 0], in: [207.5, -155.4, 'main', south], reach: 0 },
+  { id: 'west', label: 'West doors · Dean of Students', out: [160.6, -106.8, 180], in: [156.4, -104.2, 'main', eastward], reach: 3.4 },
+  { id: 'tower', label: 'Student Involvement Tower · Main level', out: [205.4, -101.9, 180], in: [205.4, -104, 'main', north], reach: 2.8 },
+  { id: 'memorial', label: 'South doors · First floor', out: [211.6, -100.9, 180], in: [209, -102.6, 'first', north], reach: 2.8 },
+  { id: 'involvement', label: 'South doors · Whittenberger', out: [302.8, -100.6, 180], in: [297.5, -102.2, 'first', north], reach: 3.4 },
+  { id: 'garden', label: 'IMU Garden · Tree Suites Lounge', out: [335.4, -100.6, 180], in: [335.4, -103.6, 'main', north], reach: 3.6 },
+  { id: 'biddle', label: 'Biddle Hotel', out: [331, -148.6, 0], in: [331, -144.4, 'lobby', south], reach: 4.2 },
+]
+export function entranceAt(x: number, z: number) {
+  // The covered walk from 7th Street leads to the north doors.
+  if (Math.abs(x - 206.84) < 4.3 && z >= -200 && z < -158) return entrances[0]
+  let best: Entrance | undefined,
+    d = Infinity
+  for (const e of entrances) {
+    const r = Math.hypot(x - e.out[0], z - e.out[1])
+    if (e.reach && r < e.reach && r < d) (best = e), (d = r)
+  }
+  return best
+}
