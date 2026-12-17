@@ -17,12 +17,11 @@ export class PlazaAudio {
   private enabled = false
   private music?: GainNode
   private retryAt = 0
-  private eventMusic(c: AudioContext, x: number, z: number, readZ?: number) {
+  private eventMusic(c: AudioContext, x: number, z: number, musicZ?: number) {
     const hall = inMarathon(x, z)
-    // The DJ is at the north end of the lounge. Fade through the doorway
-    // to the double, then use outdoor distances again after leaving Read.
+    // Fade toward the stage or lounge and return to outdoor distances on exit.
     let volume = hall ? 0.48 : 0
-    if (readZ !== undefined) volume = 0.085 + 0.36 * Math.max(0, Math.min(1, (3 - readZ) / 6))
+    if (musicZ !== undefined) volume = 0.085 + 0.36 * Math.max(0, Math.min(1, (3 - musicZ) / 6))
     else if (!hall)
       for (const p of parties) {
         const d = Math.hypot(x - p.x, z - p.z)
@@ -144,6 +143,12 @@ export class PlazaAudio {
       this.tone(now + .155, hz * 1.04, hz, .21, .012, .16)
     }
   }
+  billiards(force: number, pocket = false) {
+    if (!this.enabled || !this.ctx) return
+    const t = this.ctx.currentTime
+    this.tone(t, pocket ? 260 : 1740, pocket ? 92 : 920, pocket ? .11 : .034, .115 * force)
+    this.tone(t + .008, pocket ? 137 : 730, 185, .046, .086 * force)
+  }
   glass(sank = false) {
     if(!this.enabled||!this.ctx)return
     const t=this.ctx.currentTime
@@ -154,11 +159,11 @@ export class PlazaAudio {
       this.tone(t+.03,2106,2056,.18,.016)
     }
   }
-  move(x: number, z: number, distance: number, court = false, ridingSpeed = 0, indoors=false, readZ?: number) {
+  move(x: number, z: number, distance: number, court = false, ridingSpeed = 0, indoors=false, musicZ?: number) {
     if (!this.enabled || !this.ctx) return
     const c = this.ctx,
       t = c.currentTime
-    this.eventMusic(c, x, z, readZ)
+    this.eventMusic(c, x, z, musicZ)
     const rolling = Math.min(1, Math.abs(ridingSpeed) / cruise)
     if (rolling && !this.motor) {
       this.motor = c.createOscillator()

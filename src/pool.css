@@ -1,0 +1,112 @@
+#poolTable[hidden],
+#playPool[hidden] {
+  display: none;
+}
+#playPool {
+  position: fixed;
+  bottom: max(86px, calc(env(safe-area-inset-bottom) + 72px));
+  right: max(22px, env(safe-area-inset-right));
+  background: #881d35;
+  font-weight: 600;
+  z-index: 2;
+}
+body:has(#groupPanel:not([hidden])) #playPool,
+.at-pool :is(#hint, #pad, #portal, header, #credit, #performance) {
+  display: none;
+}
+#poolTable:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  touch-action: none;
+  user-select: none;
+  cursor: crosshair;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: max(12px, env(safe-area-inset-top)) 10px max(14px, env(safe-area-inset-bottom));
+  background: linear-gradient(#100807a8, transparent 16%, transparent 78%, #100807c9);
+}
+.poolTop,
+.poolControls > div,
+.poolControls label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.poolTop {
+  width: min(100%, 700px);
+  justify-content: space-between;
+  text-shadow: 0 2px 4px #000;
+}
+.poolTop strong {
+  font:
+    600 20px 'Fraunces Variable',
+    Georgia,
+    serif;
+}
+.poolControls {
+  text-align: center;
+}
+.poolControls output {
+  font-size: 14px;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+}
+.poolControls > div {
+  margin-top: 5px;
+  padding: 7px 9px 7px 14px;
+  border: 1px solid #ffecd738;
+  background: #150f0cee;
+  border-radius: 13px;
+}
+#poolTable button {
+  min-height: 40px;
+  background: #30241f;
+  font-weight: 600;
+}
+#poolTable button:hover {
+  color: #ffdba8;
+}
+#poolTable #poolShoot {
+  background: #91213c;
+  padding-inline: 24px;
+}
+#poolShoot:disabled {
+  opacity: 0.58;
+}
+#poolPower {
+  accent-color: #edba7a;
+  width: clamp(68px, 24vw, 200px);
+  margin: 0;
+  height: 34px;
+}
+@media (max-width: 510px), (max-height: 510px) {
+  #poolTable {
+    font-size: 13px;
+  }
+  #poolTable button,
+  #poolTable #poolShoot {
+    padding: 6px 10px;
+  }
+  .poolControls > div,
+  .poolControls label {
+    gap: 6px;
+  }
+  .poolControls > div {
+    padding: 3px 4px 3px 10px;
+    margin-top: 0;
+  }
+}
+@media (max-height: 510px) {
+  #poolTable:not([hidden]) {
+    padding: 4px max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
+  }
+  .poolControls output {
+    font-size: 12px;
+  }
+}
+.poolControls label {
+  margin: 0;
+}

@@ -1,10 +1,21 @@
+import { videoSaloon } from './videoSaloon'
+import { bluebird } from './bluebird'
+import { brothers } from './brothers'
+import { yogis } from './yogis'
+import { tacoBell } from './tacoBell'
+import type { WalnutID } from './walnutSite'
 import { unionRoom } from './backAlley'
 import { mcnuttRoom } from './mcnuttRoom'
 import { mediaSchool } from './mediaSchool'
 import { wrightDining } from './wrightDining'
 import { readHall } from './readHall'
 
-export function makeCampusRoom(kind: 'union' | 'dorm' | 'media' | 'wright' | 'read') {
+export function makeCampusRoom(kind: 'union' | 'dorm' | 'media' | 'wright' | 'read' | WalnutID) {
+  if (kind === 'vid') return videoSaloon()
+  if (kind === 'bluebird') return bluebird()
+  if (kind === 'brothers') return brothers()
+  if (kind === 'yogis') return yogis()
+  if (kind === 'taco') return tacoBell()
   if (kind === 'wright') return wrightDining()
   if (kind === 'read') return readHall()
   if (kind === 'media') return mediaSchool()

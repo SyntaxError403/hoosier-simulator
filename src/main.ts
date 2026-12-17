@@ -1,3 +1,6 @@
+import { walnutNames, walnutPins, walnutDoor } from './walnutSite'
+import { walnutFronts } from './walnutFronts'
+import { poolTable } from './pool'
 import {portrait} from './portrait'
 import {busRide} from './campusBus'
 import {busPins} from './busStops'
@@ -205,14 +208,16 @@ const photo = portrait(scene, canvas, settings, reset, () =>
 )
 const nicksView=[-184.51,-6.7,0,9]
 const roomNames = {
+  ...walnutNames,
   nicks:'Nick’s English Hut', union:'Indiana Memorial Union', dorm:'McNutt Quadrangle',
   media:'The Media School', wright:'Wright Dining Hall', read:'Read Hall',
 }
 type RoomID = keyof typeof roomNames
-const entryNames = { nicks:'Nick’s', union:'IMU', dorm:'McNutt', media:'Media School', wright:'Wright dining', read:'Read Hall party' }
+const entryNames = { ...walnutNames, nicks:'Nick’s', union:'IMU', dorm:'McNutt', media:'Media School', wright:'Wright dining', read:'Read Hall party' }
 const residenceCodes = { dorm: 'BL439', wright: 'BL237', read: 'BL227' }
 const residenceDoors = new Map<RoomID, number[]>()
 function interiorShortcut(id?: string): RoomID | undefined {
+  if (id && Object.hasOwn(walnutNames,id.toLowerCase())) return id.toLowerCase() as keyof typeof walnutNames
   if (id === 'WRIGHT') return 'wright'
   if (id === 'READ') return 'read'
   if (id === 'IMU') return 'union'
@@ -226,6 +231,7 @@ type Interior = {
   update: (dt:number,camera:T.PerspectiveCamera,still:boolean)=>void
   leave: ()=>void
 } & ({allowed:(x:number,z:number)=>boolean} | {step:(x:number,z:number,y:number)=>number|undefined})
+let pool: ReturnType<typeof poolTable> | undefined
 const rooms = new Map<RoomID,Interior>()
 let nicks:ReturnType<typeof makeNicks>|undefined
 let room:Interior|undefined, roomID:RoomID|undefined
@@ -237,11 +243,13 @@ function roomDoor():RoomID|undefined {
     if (Math.hypot(x - view[0], z - view[1]) < (key === 'dorm' ? 22 : 16)) return key
   if(Math.abs(x-franklinView[0])<3.9 && z>=-30 && z< -22)return 'media'
   if(Math.abs(x+184.51)<5 && z>=-13 && z< -3.8)return 'nicks'
+  return walnutDoor(x,z)
 }
 function closeRoom(){
   if(!room)return
   if (photo.active) photo.leave()
   joinDance.hidden = true
+  if (roomID === 'vid') pool?.leave()
   room.leave()
   room=roomID=undefined
   heading=returnYaw;pitch=returnPitch
@@ -260,7 +268,8 @@ function openRoom(key:RoomID){
   joinDance.hidden = key !== 'read'
   returnYaw=heading;returnPitch=pitch
   localX=localY=localZ=heading=0
-  pitch = key === 'media' ? .205 : -.07
+  if (room && key === 'vid') pool ??= poolTable(room.scene, camera, sound, reset, pose)
+  pitch = key === 'media' ? .205 : key === 'vid' ? .34 : -.07
   lastLocation=0
   pose()
 }
@@ -506,6 +515,12 @@ function locationLabel(t: number) {
 }
 
 function subtitle(place: string) {
+  const stop = walnutPins.find(p => p.name === place)
+  if (stop) {
+    if (!roomID) return stop.street
+    if (roomID === 'vid') return localY < 4 ? 'Head upstairs for pool' : localZ > -13 ? 'Mike · Pool straight ahead' : stop.inside
+    return stop.inside
+  }
   if (innerWidth < 560) {
     if (place === roomNames.union) return roomID ? localY >= 3.59 ? 'South Lounge' : 'Bowling · Lane 6' : '7th Street'
     if (place === roomNames.wright) return roomID ? 'Seven food stations' : 'Wright Quadrangle'
@@ -788,6 +803,8 @@ function groupSpot():Spot{
  }
 }
 function roomView(id: RoomID) {
+  const stop = walnutPins.find(p => p.id === id)
+  if (stop) return stop.view
   if(id==='media')return franklinView
   return id === 'nicks' ? nicksView : id === 'union' ? cameras[20] : residenceDoors.get(id)!
 }
@@ -842,7 +859,7 @@ function destination(id:string | undefined) {
 function events() {
   joinDance.onclick = () => photo.joinDance()
   setupSharing(reset)
-  groupFrame=groups(groupSpot,meetPlayer,reset,()=>!photo.active&&!nicks?.seated&&!tennis?.active&&!sprint.game&&!kicks?.active&&!stopped)
+  groupFrame=groups(groupSpot,meetPlayer,reset,()=>!photo.active&&!pool?.active&&!nicks?.seated&&!tennis?.active&&!sprint.game&&!kicks?.active&&!stopped)
   watchPower(() => {
     resize()
     meter()
@@ -944,6 +961,7 @@ function events() {
   window.addEventListener('blur', reset)
   document.addEventListener('keydown', (e) => {
     if (loadingOffice || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
+    if (roomID === 'vid' && pool?.key(e)) return
     if(photo.active){
       if(e.target===get('outfit')&&e.code!=='Escape')return
       if((e.code==='KeyV'||e.code==='Escape')&&!e.repeat)photo.leave()
@@ -1069,7 +1087,7 @@ function events() {
     b.onclick=()=>{
       const [u,v,yaw,tilt]=site
       jump(u,v,yaw,tilt)
-      if (interior === 'wright' || interior === 'read') openRoom(interior)
+      if (interior && (interior === 'wright' || interior === 'read' || Object.hasOwn(walnutNames,interior))) openRoom(interior)
       settings.close()
     }
   })
@@ -1113,13 +1131,13 @@ function events() {
   scan.onclose = () => scan.querySelector('iframe')?.remove()
 }
 function walk(f: number, r: number, dt: number) {
-  if(nicks?.seated)return 0
+  if(nicks?.seated || pool?.active)return 0
   const fast = keys.has('ShiftLeft') || keys.has('ShiftRight')
   const s = (dt * (room ? (fast ? 3.7 : 2.1) : ballantineY!==undefined?(fast?5.1:3.2):fast ? 10 : 6.48)) / Math.max(1, Math.hypot(f, r))
   const dx = (Math.sin(heading) * f + Math.cos(heading) * r) * s,
     dz = (-Math.cos(heading) * f + Math.sin(heading) * r) * s
   if(room){
-    const ox=localX,oz=localZ,n=Math.ceil(Math.hypot(dx,dz)/.08)
+    const ox=localX,oz=localZ,oy=localY,n=Math.ceil(Math.hypot(dx,dz)/.08)
     const interior=room
     const step=(u:number,v:number)=>{
       if('step' in interior){
@@ -1134,6 +1152,9 @@ function walk(f: number, r: number, dt: number) {
       step(localX+dx/n,localZ)
       step(localX,localZ+dz/n)
     }
+    // Ease the initial stair view back to eye level on reaching the landing.
+    if(roomID==='vid' && localY>oy && pitch>0)
+      pitch=Math.max(0,pitch-.17*(Math.max(2,localY)-Math.max(2,oy)))
     const gait=Math.hypot(localX-ox,localZ-oz)/1.61
     steps+=gait
     return gait
@@ -1336,7 +1357,7 @@ function frame(t: number) {
   const party = roomID === 'read' && room && 'allowed' in room ? room : undefined
   photo.update(dt, camera, party ? localX : x, party ? localZ : z, heading, reduced.checked, party)
   scooters?.update(camera, outdoors()&&!photo.active, reduced.checked)
-  sound.move(x, z, walked, inHall, scooters?.drive.speed, !!room, party ? localZ : undefined)
+  sound.move(x, z, walked, inHall, scooters?.drive.speed, !!room, party ? localZ : roomID === 'bluebird' ? 2 + localZ * .4 : undefined)
   camera.updateMatrixWorld()
   locationLabel(t)
   demoTick(x,z,outdoors() && !scooters?.active,jump,reset)
@@ -1349,6 +1370,7 @@ function frame(t: number) {
     sound.vehicles(undefined,x,z,heading)
     if(stream.stats().resident){stream.clear();shadowDirty=true}
     room.update(dt,camera,reduced.checked)
+    if (roomID === 'vid') pool?.update(dt,localX,localY,localZ)
     renderer.toneMappingExposure=Number(exposure.value)
     renderer.render(room.scene,camera)
     photo.capture()
@@ -1557,6 +1579,7 @@ async function init() {
       for (const [bx, bz, yaw] of readingBenches) if (bx < -33 === (zone !== 0)) seat(bx, bz, yaw)
     })
   register(-927,-657,trades)
+  register(-615,-220,walnutFronts)
   register(120, 0, woodline)
   register(134, -34, crescent)
   register(263, -125, union)

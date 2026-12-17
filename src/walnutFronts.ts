@@ -1,0 +1,536 @@
+import * as T from 'three/webgpu'
+import { m, material, box, rail, add, type Mat, type Point } from './builder'
+import { lettering } from './lettering'
+import { level } from './site'
+import { paintStreet } from './walnutDining'
+import { paint } from './campusFurniture'
+import { atlasContext } from './atlas'
+
+const pi = Math.PI,
+  east = pi / 2,
+  west = -east
+const cream = material(0xf2e6cc),
+  denim = material(0x133785),
+  burgundy = material(0x771625)
+const bronze = material(0x946f42, '', 0.58, 0.38),
+  iron = m.iron
+const brick = material(0xc59072, 'red'),
+  buff = material(0xf9e6bd, 'red'),
+  ivory = material(0xf7f2e7, 'red')
+const violet = material(0x604272)
+const stoneMap = m.stone.map
+// Reuse the running bond normal and roughness without tinting painted brick red.
+for (const surface of [buff, ivory]) {
+  surface.map = stoneMap
+  surface.normalScale.setScalar(1.05)
+  surface.emissiveNode = null
+  surface.emissive.copy(surface.color).multiplyScalar(0.105)
+}
+function glassPane() {
+  const glass = material(0x62707b, '', 0.22, 0.22)
+  const t = paint(1024, 256, paintStreet)
+  t.wrapS = T.RepeatWrapping
+  glass.map = t
+  glass.emissiveMap = t
+  glass.emissiveNode = null
+  glass.emissive.setRGB(0.044, 0.049, 0.054)
+  return glass
+}
+const bulb = material(0xffeed1)
+bulb.emissiveNode = null
+bulb.emissive.setRGB(2.3, 1.7, 0.98)
+
+function facade(print: ReturnType<typeof lettering>, glass: Mat, x: number, z: number, a: number) {
+  const y = level(x, z),
+    c = Math.cos(a),
+    s = Math.sin(a)
+  const at = (u: number, h: number, d: number): Point => [x + u * c + d * s, y + h, z - u * s + d * c]
+  function block(
+    mat: Mat,
+    u: number,
+    h: number,
+    d: number,
+    w: number,
+    b: number,
+    depth: number,
+    tint = 1,
+    tilt = 0,
+  ) {
+    if (!tilt) box(mat, ...at(u, h, d), w, b, depth, 0, tint, a)
+    else add(new T.BoxGeometry(w, b, depth).rotateX(tilt).rotateY(a), mat, at(u, h, d), tint, 1.9)
+  }
+  function text(
+    str: string,
+    u: number,
+    h: number,
+    d: number,
+    w: number,
+    b: number,
+    bg = '#231f20',
+    fg = '#fff9e9',
+    font = 'bold 84px Arial',
+    spin = 0,
+  ) {
+    print(str, ...at(u, h, d), w, b, a + spin, bg, fg, font)
+  }
+  function pane(u: number, h: number, d: number, w: number, b: number, high = false) {
+    const plane = new T.PlaneGeometry(w, b).rotateY(a)
+    const uv = plane.attributes.uv
+    for (let j = 0; j < 4; j++) {
+      const px = u + (uv.getX(j) - 0.5) * w
+      uv.setXY(j, (px + 0.33 * x + 0.46 * z) / 13, (high ? 0.51 : 0) + uv.getY(j) * (high ? 0.49 : 0.99))
+    }
+    add(plane, glass, at(u, h, d), 0.87 + 0.14 * Math.sin(2 * u), 1, false)
+  }
+  function windowBay(u: number, bottom: number, w: number, h: number, panes = 1, d = 0.05) {
+    block(iron, u, bottom + h / 2, d, w, h, 0.11)
+    const step = (w - 0.08) / panes
+    for (let i = 0; i < panes; i++) {
+      const q = u - w / 2 + 0.04 + (i + 0.5) * step
+      pane(q, bottom + h / 2, d + 0.076, step - 0.05, h - 0.12, bottom > 3)
+      block(iron, q, bottom + h - 0.084, d + 0.08, step, 0.043, 0.064)
+      block(iron, q, bottom + 0.67 * h, d + 0.107, step, 0.052, 0.058)
+    }
+    block(m.stone, u, bottom - 0.055, d + 0.045, w + 0.15, 0.115, 0.24)
+  }
+  function door(u = 0, h = 0, w = 1.7, d = 0.065, frame = iron) {
+    block(frame, u, h + 1.38, d, w + 0.18, 2.84, 0.14)
+    for (const sign of [-1, 1]) {
+      pane(u + w * 0.25 * sign, h + 1.27, d + 0.094, w / 2 - 0.075, 2.05)
+      pane(u + w * 0.25 * sign, h + 2.54, d + 0.094, w / 2 - 0.075, 0.35, true)
+      block(m.brass, u + sign * 0.105, h + 1.08, d + 0.135, 0.035, 0.38, 0.065)
+      for (const dh of [-0.175, 0.175])
+        block(m.brass, u + sign * 0.105, h + 1.08 + dh, d + 0.095, 0.043, 0.045, 0.086)
+    }
+    block(m.iron, u, h + 0.023, d + 0.15, w + 0.15, 0.052, 0.3)
+  }
+  function gooseneck(u: number, h: number) {
+    rail(iron, at(u, h, 0.02), at(u, h + 0.13, 0.37), 0.025)
+    rail(iron, at(u, h + 0.13, 0.37), at(u, h - 0.1, 0.69), 0.024)
+    rail(iron, at(u, h - 0.1, 0.69), at(u, h - 0.27, 0.69), 0.048, 0.164)
+    rail(bulb, at(u, h - 0.27, 0.69), at(u, h - 0.284, 0.69), 0.125)
+  }
+  return { block, text, at, windowBay, door, gooseneck }
+}
+type Wall = ReturnType<typeof facade>
+
+// One cutout atlas for the street's irregular silhouettes and illuminated lettering.
+// None of the reference photography is loaded by or distributed with the game.
+function signs() {
+  const canvas = document.createElement('canvas')
+  const ctx = atlasContext(canvas, 2048, 1024)
+  const map = new T.CanvasTexture(canvas)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 8
+  const sheet = material(0xffffff)
+  sheet.map = map
+  sheet.alphaTest = 0.43
+  sheet.emissiveMap = map
+  sheet.emissiveNode = null
+  sheet.emissive.setRGB(0.36, 0.36, 0.36)
+  const dark = '#171626',
+    light = '#ffeac4'
+  function word(
+    t: string,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    color: string,
+    font = 'Georgia',
+    outline = 0,
+  ) {
+    ctx.font = 'bold ' + h + 'px ' + font
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'center'
+    if (outline) {
+      ctx.strokeStyle = dark
+      ctx.lineWidth = outline
+      ctx.strokeText(t, x, y, w)
+    }
+    ctx.fillStyle = color
+    ctx.fillText(t, x, y, w)
+  }
+  function tile(i: number, draw: () => void) {
+    ctx.save()
+    ctx.translate(512 * (i % 4), 512 * Math.floor(i / 4))
+    ctx.beginPath()
+    ctx.rect(4, 4, 504, 504)
+    ctx.clip()
+    ctx.lineJoin = 'round'
+    draw()
+    ctx.restore()
+  }
+  tile(0, () => {
+    ctx.fillStyle = '#6c1212'
+    ctx.strokeStyle = '#f9c382'
+    ctx.lineWidth = 10
+    const shape = new Path2D(
+      'M35 112 L132 112 Q256 -38 380 112 L477 112 Q458 199 498 253 Q458 302 477 396 L382 396 Q256 551 130 396 L35 396 Q60 301 14 253 Q60 196 35 112 Z',
+    )
+    ctx.fill(shape)
+    ctx.stroke(shape)
+    word('EST. 1967', 256, 113, 161, 39, light)
+    word('BROTHERS', 256, 227, 445, 115, light, 'Georgia', 13)
+    word('BAR & GRILL', 256, 349, 316, 54, '#ffda82')
+  })
+  tile(1, () => {
+    ctx.save()
+    ctx.translate(251, 224)
+    ctx.rotate(-0.47)
+    ctx.translate(-251, -224)
+    ctx.lineWidth = 17
+    ctx.strokeStyle = '#342552'
+    ctx.fillStyle = '#cb255b'
+    const shape = new Path2D(
+      'M58 312 Q113 272 130 189 Q160 90 219 93 Q246 17 282 94 Q384 115 390 239 L454 328 Z',
+    )
+    ctx.fill(shape)
+    ctx.stroke(shape)
+    ctx.beginPath()
+    ctx.ellipse(256, 331, 209, 78, 0, 0, pi * 2)
+    ctx.fillStyle = '#251734'
+    ctx.fill()
+    ctx.stroke()
+    ctx.strokeStyle = '#ed4485'
+    ctx.lineWidth = 14
+    ctx.stroke()
+    ctx.fillStyle = '#ffcb28'
+    ctx.beginPath()
+    ctx.arc(253, 300, 61, 0, pi)
+    ctx.fill()
+    ctx.strokeStyle = '#ffdbe1'
+    ctx.lineWidth = 9
+    ctx.beginPath()
+    ctx.moveTo(306, 131)
+    ctx.quadraticCurveTo(347, 148, 368, 263)
+    ctx.stroke()
+    ctx.restore()
+  })
+  tile(2, () => {
+    ctx.fillStyle = '#f6f6ed'
+    ctx.strokeStyle = '#5c5559'
+    ctx.lineWidth = 7
+    ctx.fillRect(12, 132, 488, 371)
+    ctx.strokeRect(12, 132, 488, 371)
+    ctx.fillStyle = '#104581'
+    ctx.beginPath()
+    ctx.roundRect(32, 22, 448, 106, [32, 32, 0, 0])
+    ctx.fill()
+    ctx.font = 'italic bold 96px Georgia'
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'center'
+    ctx.shadowColor = '#00c9ff'
+    ctx.shadowBlur = 18
+    ctx.fillStyle = '#ebffff'
+    ctx.fillText('Bluebird', 255, 80, 434)
+    ctx.shadowBlur = 0
+    ;[
+      'W    OPEN STAGE',
+      'T    THE LOCAL SET',
+      'F    HOOSIER NIGHT',
+      'S    STUDENT DJS',
+      'S    LIVE AT THE BIRD',
+    ].forEach((line, i) => {
+      ctx.fillStyle = '#adada5'
+      ctx.fillRect(19, 144 + 70 * i, 473, 4)
+      word(line, 248, 181 + i * 70, 439, 54, dark, 'Arial')
+    })
+  })
+  tile(3, () => {
+    ctx.fillStyle = '#981827'
+    ctx.strokeStyle = '#f2ddb7'
+    ctx.lineWidth = 13
+    ctx.beginPath()
+    ctx.roundRect(12, 13, 480, 484, 48)
+    ctx.fill()
+    ctx.stroke()
+    ctx.translate(256, 0)
+    ctx.scale(3.4, 1)
+    ;['Y', 'O', 'G', 'I', '’S'].forEach((letter, i) =>
+      word(letter, 0, 69 + i * 91, 118, 110, '#fffaf2', 'Arial', 5),
+    )
+  })
+  tile(4, () => {
+    word('VIDEO', 256, 134, 468, 263, '#873930', 'Georgia', 5)
+    word('SALOON', 256, 365, 469, 258, '#873930', 'Georgia', 5)
+  })
+  tile(5, () => {
+    ctx.save()
+    ctx.translate(256, 254)
+    ctx.rotate(-0.26)
+    ctx.textBaseline = 'middle'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = '#fffefa'
+    ctx.font = 'italic bold 187px Georgia'
+    ctx.fillText('Yogi’s', 0, -28, 475)
+    word('BAR & GRILL', 58, 120, 302, 45, '#fffefa', 'Arial')
+    ctx.restore()
+  })
+  tile(6, () => {
+    ctx.fillStyle = '#fff3d6'
+    ctx.fill(
+      new Path2D(
+        'M120 361 Q55 297 110 225 Q158 161 132 104 Q267 178 280 248 Q366 220 371 142 Q473 144 460 57 Q522 143 427 218 Q394 311 299 317 L274 366 L341 400 L214 387 L250 352 L258 328 Z',
+      ),
+    )
+  })
+  return function logo(
+    wall: Wall,
+    i: number,
+    u: number,
+    h: number,
+    d: number,
+    w: number,
+    b: number,
+    yaw: number,
+  ) {
+    const plane = new T.PlaneGeometry(w, b).rotateY(yaw),
+      uv = plane.attributes.uv
+    for (let j = 0; j < 4; j++)
+      uv.setXY(j, ((i % 4) + uv.getX(j)) / 4, 1 - (Math.floor(i / 4) + 1 - uv.getY(j)) / 2)
+    add(plane, sheet, wall.at(u, h, d), 1, 1, false)
+  }
+}
+type Logo = ReturnType<typeof signs>
+
+function videoFront(f: Wall, logo: Logo) {
+  const { block: b, text, at, door, windowBay } = f
+  b(ivory, -4.85, 3.85, -0.19, 22.15, 10.5, 0.5)
+  // Glazed openings and the overhanging bay above the covered entrance.
+  for (const u of [-13, -10, -7, -4, -1, 2, 4.8]) windowBay(u, 5.12, 1.36, 2.37)
+  b(m.stone, -4.85, 8.82, 0.095, 22.2, 0.31, 0.32)
+  b(m.cast, -4.85, 9.08, 0.14, 22.24, 0.16, 0.42)
+  for (const u of [-2, -1, 0]) {
+    b(m.cast, u, 5.78, 0.45, 1.02, 3.47, 0.91)
+    windowBay(u, 4.86, 0.83, 2.41, 1, 0.95)
+  }
+  for (const u of [-12.8, -6.5]) door(u, 0.42)
+  for (const u of [-9.7, -4.43, 3.69]) windowBay(u, 1.36, 0.96, 2.02)
+  logo(f, 4, -2.48, 2.01, 0.087, 2.26, 1.47, pi)
+  b(burgundy, 0, 1.7, 0.13, 2.1, 3.6, 0.15)
+  door(0, 0.49, 1.77, 0.21, burgundy)
+  text('105', 0, 3, 0.42, 0.45, 0.18, '#581923')
+  b(iron, 0, 3.43, 1.13, 2.64, 0.17, 2.32, 1, 0.24)
+  for (const side of [-1, 1]) {
+    b(m.cast, side * 1.077, 1.46, 2.03, 0.13, 3.54, 0.13, 0.51)
+    b(m.cast, side * 1.058, 1.13, 1.05, 0.12, 1.15, 1.91, 0.54)
+    rail(m.lamp, at(side * 1.06, 1.67, 1.9), at(side * 1.06, 1.23, 2.84), 0.032)
+    rail(m.lamp, at(side * 1.06, 1.23, 2.84), at(side * 1.06, -0.13, 2.84), 0.034)
+  }
+  b(iron, 0, 2.99, 2.24, 2.6, 0.46, 0.115)
+  text('VIDEO  SALOON', 0, 2.99, 2.306, 2.48, 0.386, '#4e1c18', '#f7d699', 'bold 84px Georgia')
+  b(bulb, 0, 3.25, 1.24, 0.63, 0.06, 0.24)
+  b(m.cast, 0, 0.12, 1.08, 2.11, 0.76, 1.98)
+  for (let i = 0; i < 3; i++) b(m.cast, 0, 0.23 - 0.16 * i, 2.18 + i * 0.29, 2.18, 0.25, 0.294, 0.73)
+  // Metal cellar hatch under the painted lettering.
+  b(m.lamp, -2.54, 0.3, 0.67, 2.51, 0.072, 1.44, 0.61, 0.494)
+  for (const u of [-3.78, -2.54, -1.3]) b(iron, u, 0.31, 0.67, 0.033, 0.095, 1.45, 1, 0.494)
+  for (const u of [-3.18, -1.91]) b(iron, u, 0.424, 0.548, 0.38, 0.045, 0.06)
+}
+function birdFront(f: Wall, logo: Logo) {
+  const { block: b, text, at, windowBay, gooseneck, door } = f
+  b(brick, 2.4, 1.91, -0.22, 21.35, 5.95, 0.51, 0.79)
+  b(iron, 2.4, 4.92, 0.05, 21.39, 0.14, 0.33)
+  b(brick, 2, 1.63, 0.103, 17, 3.6, 0.26)
+  b(denim, 2, 3.56, 0.146, 17, 0.14, 0.28)
+  for (let i = -3; i <= 6; i++) gooseneck(i * 1.56, 4.15)
+  b(iron, -2.4, 4.93, 0.32, 3.38, 1.55, 0.17)
+  logo(f, 2, -2.4, 5.08, 0.444, 3.36, 1.86, west)
+  door(0.14, 0.12, 1.62, 0.28, denim)
+  text('216', 0.14, 2.63, 0.4, 0.42, 0.23, '#0d1c36')
+  text('21+ ONLY', 0.511, 1.55, 0.4, 0.45, 0.22, '#861c1c')
+  b(m.stone, 0.14, 0.051, 0.45, 2.07, 0.17, 0.67)
+  const glass = ['BEER', 'LIVE', 'MUSIC']
+  for (let i = 0; i < 3; i++) {
+    const u = -5.29 + 1.59 * i
+    windowBay(u, 0.94, 0.83, 1.62, 1, 0.25)
+    text(glass[i], u, 1.42, 0.388, 0.72, 0.33, '#2c1e25', '#ff9472', 'bold 84px Georgia')
+  }
+  b(denim, -2.62, 3.048, 0.81, 7.43, 0.073, 1.56, 1, 0.346)
+  b(denim, -2.62, 2.72, 1.53, 7.43, 0.25, 0.073)
+  for (let i = 0; i < 24; i++) {
+    add(new T.CircleGeometry(0.157, 12).rotateY(west), denim, at(-6.183 + i * 0.31, 2.6, 1.577))
+  }
+  text('BLUEBIRD', -2.99, 2.84, 1.592, 3.98, 0.39, '#152f70', '#fffade', '900 84px Georgia')
+  logo(f, 6, -0.64, 2.86, 1.604, 0.66, 0.58, west)
+  for (let i = 0; i < 3; i++) {
+    const u = 2.71 + i * 3.66
+    windowBay(u, 0.38, 3.16, 2.61, 3, 0.26)
+    for (let j = 0; j < 3; j++) {
+      const p = u + (j - 1) * 1.03
+      b(cream, p, 1.5, 0.38, 0.63, 0.89, 0.035)
+      const bg = ['#172e69', '#921a2a', '#32302b'][j]
+      text(['THE BIRD', 'ON STAGE', 'LIVE'][j], p, 1.74, 0.405, 0.54, 0.29, bg)
+      text(['FRIDAY', 'TONIGHT', 'MUSIC'][j], p, 1.35, 0.405, 0.54, 0.42, bg, '#fcc77b')
+    }
+  }
+  for (const u of [1.53, 7.45, 11.71]) rail(denim, at(u, -0.4, 1.37), at(u, 1, 1.37), 0.04)
+  for (const h of [0.36, 0.99]) rail(denim, at(1.53, h, 1.37), at(11.71, h, 1.37), 0.033)
+}
+
+function brothersFront(f: Wall, logo: Logo) {
+  const { block: b, text, door, gooseneck, windowBay, at } = f
+  b(m.stone, -1.8, 4.3, -0.2, 28.88, 10.6, 0.46, 0.88)
+  b(m.cast, -1.8, 9.31, 0.137, 28.94, 0.27, 0.44)
+  b(m.rough, -1.8, 9.07, 0.091, 28.89, 0.18, 0.27, 0.65)
+  for (let i = -13; i <= 10; i += 0.46) b(m.stone, i, 8.9, 0.05, 0.29, 0.24, 0.33)
+  for (const u of [-14, -10, -5.07, -2.58, 2.58, 5.07, 8.64, 10.67]) windowBay(u, 5.42, 1.62, 2.51)
+  b(iron, 0, 1.88, 0.1, 13.39, 4.91, 0.24)
+  for (const s of [-1, 1]) {
+    windowBay(s * 4.39, 0.35, 4.1, 3.28, 3, 0.221)
+    text(
+      'BROTHERS  ·  BROTHERS  ·  BROTHERS',
+      s * 4.39,
+      0.97,
+      0.36,
+      4.12,
+      0.33,
+      '#711020',
+      '#ffd595',
+      'bold 94px Georgia',
+    )
+    b(bronze, s * 4.39, 0.4, 0.35, 4.13, 0.18, 0.055)
+    b(iron, s * 2.059, 1.86, 0.346, 0.143, 3.8, 0.23)
+    b(burgundy, s * 2.073, 1.28, 0.502, 0.23, 0.38, 0.085)
+    text('21+', s * 2.073, 1.28, 0.556, 0.23, 0.22)
+  }
+  door(0, 0, 2.08, 0.26, bronze)
+  for (const s of [-1, 1]) windowBay(s * 1.56, 0.22, 0.816, 2.66, 1, 0.25)
+  b(m.pane, 0, 3.31, 0.245, 4.02, 0.74, 0.121)
+  text('215  N.  WALNUT', 0, 3.3, 0.324, 1.11, 0.21, '#221d15', '#f8e7b2', 'bold 87px Georgia')
+  for (const s of [-1, 1])
+    text('BROTHERS', s * 0.565, 1.69, 0.378, 0.88, 0.245, '#7c1622', '#fbe7ba', 'bold 91px Georgia')
+  b(iron, 0, 3.998, 0.942, 13.92, 0.153, 2.11)
+  b(burgundy, 0, 4.061, 1.95, 13.98, 0.442, 0.14)
+  for (let i = -3; i <= 3; i++) {
+    const u = i * 2.147
+    rail(iron, at(u, 5.07, 0.04), at(u, 4, 1.89), 0.032)
+    b(iron, u, 3.86, 0.97, 0.09, 0.14, 1.94)
+    b(bulb, u, 3.848, 1.45, 0.29, 0.023, 0.123)
+  }
+  for (const u of [-4.49, 0, 4.49]) {
+    text('BROTHERS  EST. 1967', u, 4.05, 2.034, 3.26, 0.361, '#701423', '#f7d398', 'bold 86px Georgia')
+    gooseneck(u, 5.12)
+  }
+  logo(f, 0, 0, 6.21, 0.587, 3.34, 2.39, east)
+  for (const u of [-13.8, -9, 9.61]) {
+    windowBay(u, 0.39, 4.21, 3.29, 3)
+    b(iron, u, 3.59, 0.663, 4.44, 0.14, 1.36, 1, 0.31)
+    b(iron, u, 3.27, 1.259, 4.42, 0.323, 0.123)
+  }
+}
+
+function yogisFront(f: Wall, logo: Logo, corner = false) {
+  const { block: b, at, windowBay, door, text } = f
+  const offset = corner ? 11 : -5.24,
+    length = 21.2
+  // Open parking decks above the continuous storefront on both street faces.
+  b(m.cast, offset, 8.36, -0.22, length, 19.98, 0.51)
+  for (let j = 0; j < 5; j++) {
+    const u = offset + 4.18 * (j - 2)
+    b(m.stone, u - 2.08, 8.56, 0.166, 0.55, 19.78, 0.46)
+    b(m.stone, u, 1.73, 0.009, 3.69, 4.9, 0.087)
+    if (j === 3 && !corner) {
+      door(0, 0.01, 1.98, 0.074)
+      windowBay(-1.386, 0.15, 0.68, 3.16)
+      text('302', 0, 2.536, 0.184, 0.399, 0.194)
+      text('OPEN', 0.512, 1.691, 0.177, 0.48, 0.21, '#201c29', '#ffa466')
+    } else {
+      windowBay(u, 0.42, 3.65, 2.97, 3)
+      logo(f, 5, u, 1.84, 0.206, 1.66, 1.18, corner ? 0 : west)
+      text(j % 2 ? 'OPEN' : 'GAME DAY', u, 2.817, 0.2, 0.94, 0.221, '#1c2d34', '#ffa48c')
+    }
+    for (let n = 0; n < 4; n++) {
+      const h = 6.43 + n * 3.22
+      b(iron, u, h, 0.079, 3.59, 2.46, 0.09)
+      b(m.cast, u, h - 1.02, 0.171, 3.59, 0.55, 0.12, 0.75)
+      for (const du of [-1.4, -0.72, 0, 0.72, 1.4]) b(m.lamp, u + du, h, 0.164, 0.045, 2.49, 0.063, 0.64)
+    }
+  }
+  b(iron, offset, 4.18, 1.06, length, 0.132, 2.26)
+  b(m.cast, offset, 4.307, 1.09, length, 0.084, 2.25)
+  for (let i = -9; i <= 9; i++) {
+    const u = offset + i
+    b(iron, u, 3.999, 2.001, 0.041, 0.264, 0.043)
+    add(new T.SphereGeometry(0.056, 8, 6), bulb, at(u, 3.862, 2.001))
+    if (i % 4 === 0) rail(iron, at(u, 5.87, 0.05), at(u, 4.32, 2.1), 0.031)
+  }
+  if (corner) return
+  b(burgundy, -2.3, 6.14, 1.01, 0.82, 3.22, 1.49)
+  for (const s of [-1, 1]) logo(f, 3, -2.3 + s * 0.418, 6.14, 1.017, 1.48, 3.24, west + (s * pi) / 2)
+  logo(f, 3, -2.3, 6.14, 1.767, 0.84, 3.23, west)
+  text('Yogi’s   BAR & GRILL', 0, 4.024, 2.228, 3.93, 0.44, '#16181d', '#f4eed9', 'bold italic 88px Georgia')
+  // Fenced sidewalk patio with spindle-back chairs.
+  for (const u of [-3.8, -6.77, -9.74, -12.71, 3.3]) {
+    rail(iron, at(u, -0.24, 1.38), at(u, 0.91, 1.38), 0.06)
+    rail(iron, at(u, 0.89, 1.38), at(u, 0.94, 1.38), 0.531, 0.531, 18)
+    for (const s of [-1, 1]) {
+      const a = u + s * 0.831
+      for (const v of [-0.174, 0.174])
+        for (const r of [-0.175, 0.175])
+          rail(iron, at(a + r, -0.32, 1.38 + v), at(a + r, 0.51, 1.38 + v), 0.021)
+      b(iron, a, 0.499, 1.38, 0.43, 0.047, 0.46)
+      for (let j = -2; j <= 2; j++) b(iron, a + s * 0.2, 0.762, 1.38 + j * 0.092, 0.025, 0.531, 0.025)
+      b(iron, a + s * 0.2, 1.033, 1.38, 0.037, 0.058, 0.46)
+    }
+  }
+  for (const [left, right] of [
+    [-14.44, -2.15],
+    [1.95, 4.57],
+  ]) {
+    for (let u = left; u <= right; u += 0.171) b(iron, u, 0.395, 2.39, 0.023, 1.397, 0.023)
+    for (const h of [0.21, 0.903, 1.076]) b(iron, (left + right) / 2, h, 2.39, right - left, 0.045, 0.062)
+  }
+}
+function tacoFront(f: Wall, logo: Logo, side = false) {
+  const { block: b, windowBay, door, text } = f
+  const w = side ? 26.39 : 13.49
+  b(buff, 0, 1.97, -0.26, w, 6.33, 0.58, 0.8)
+  b(m.rough, 0, 0.164, 0.016, w, 2.13, 0.163, 0.61)
+  b(m.cast, 0, 1.224, 0.066, w, 0.117, 0.224, 0.53)
+  b(m.stone, 0, 4.815, 0.065, w, 0.56, 0.137)
+  b(violet, 0, 4.48, 0.072, w, 0.105, 0.167)
+  b(iron, 0, 5.13, 0.072, w, 0.117, 0.202)
+  for (const u of side ? [-9.79, -6.9, -3.99, 4.2, 7.1, 10] : [-4.96, -2.95, 3, 5.05]) {
+    windowBay(u, 1.289, 1.28, 1.87)
+    b(iron, u, 3.186, 0.392, 1.61, 0.081, 0.724, 1, 0.29)
+    for (let i = -2; i <= 2; i++) b(iron, u + i * 0.338, 3.174, 0.41, 0.055, 0.155, 0.759, 1, 0.31)
+    if (side) continue
+    const bg = u < 0 ? '#4b2364' : '#a12a4b'
+    text(u < 0 ? 'LATE NIGHT' : 'TACOS', u, 2.387, 0.202, 0.921, 0.328, bg)
+    text(u < 0 ? 'PICKUP' : 'BURRITOS', u, 2.055, 0.202, 0.921, 0.316, bg, '#fbd57e')
+  }
+  if (side) return
+  b(brick, 0, 2.37, 0.141, 3.77, 6.04, 0.43)
+  for (let i = -12; i <= 12; i++) {
+    const u = i * 0.15
+    b(iron, u, 5.681 - 0.098 * u * u, 0.163, 0.157, 0.075, 0.521, 1)
+    b(brick, u, 5.46 - 0.098 * u * u, 0.14, 0.153, 0.39, 0.43)
+  }
+  for (const side of [-1, 1]) {
+    b(m.rough, side * 1.581, 0.364, 0.22, 0.679, 1.87, 0.397, 0.6)
+    b(iron, side * 1.518, 1.794, 0.466, 0.263, 0.42, 0.171)
+    b(bulb, side * 1.518, 1.574, 0.461, 0.228, 0.019, 0.141)
+  }
+  door(0, 0, 2.077, 0.406)
+  text('309', 0, 2.613, 0.53, 0.42, 0.21)
+  text('ORDER', -0.51, 1.51, 0.517, 0.65, 0.326, '#511957')
+  text('PICK UP', -0.51, 1.19, 0.517, 0.65, 0.326, '#8b245e')
+  b(iron, 0, 3.075, 0.842, 2.742, 0.299, 1.12)
+  text('TACO  BELL', 0, 3.351, 1.412, 2.72, 0.446, '#37234c', '#fff7e9', '900 96px Arial')
+  logo(f, 1, 0, 4.582, 0.466, 1.72, 1.68, east)
+}
+export function walnutFronts(root: T.Group) {
+  root.name = 'Walnut & Seventh'
+  const print = lettering(),
+    logo = signs(),
+    glass = glassPane()
+  videoFront(facade(print, glass, -633, -209.03, pi), logo)
+  birdFront(facade(print, glass, -592.99, -181, west), logo)
+  brothersFront(facade(print, glass, -616.92, -184, east), logo)
+  yogisFront(facade(print, glass, -592.81, -238.5, west), logo)
+  yogisFront(facade(print, glass, -593.17, -233, 0), logo, true)
+  tacoFront(facade(print, glass, -628.72, -265.8, east), logo)
+  tacoFront(facade(print, glass, -642.18, -258.98, 0), logo, true)
+}

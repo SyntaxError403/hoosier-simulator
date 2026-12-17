@@ -56,6 +56,17 @@ function laneMask(x: number, z: number, d?: District) {
       ctx.fill()
     }
   }
+  // Fill the narrow gaps between the city sidewalk edges and the storefronts.
+  if(x < -590 && x+unit > -660 && z < -167 && z+unit > -278){
+    ctx.fillStyle='#de0000'
+    ctx.fillRect(-657,-276.7,40.3,22.81)
+    ctx.fillStyle='#00ef00'
+    for (const [u,v,w,h] of [[-639.8,-214.1,22.76,6.4],[-618,-209,4.7,41.2],[-597.62,-208.19,6,40.34],
+      [-597.51,-258.9,6.45,26.9],[-597.51,-233.56,26,3.63],[-630,-273,4.9,14.4],[-655,-260.21,29.96,2.82]])
+      ctx.fillRect(u,v,w,h)
+    ctx.fillStyle='#ffff00'
+    for(let i=0;i<5;i++)ctx.fillRect(-625.09,-272.15+i*3.15,5.6,.14)
+  }
   // Align the continuations with the hand-laid plaza paving.
   ctx.fillStyle = '#f00000'
   ctx.fillRect(-171, -4.4, 138, 8.8)
@@ -450,6 +461,15 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
         }
         const weather = tint * (court ? 0.819 : 1)
         strip(facade, 0, len, low, eave - low, 0, 0, weather)
+        // The Walnut storefronts supply their own recessed entries. Generic steps
+        // and canopies would otherwise protrude through the new masonry.
+        if (x > -660 && x < -580 && z > -279 && z < -167) {
+          const cx = (x + x2) / 2, cz = (z + z2) / 2
+          if ((Math.abs(cz+208.7)<.4 && cx < -617 && cx > -640) ||
+              (Math.abs(cx+617.4)<.4 && cz > -197) ||
+              (Math.abs(cx+592.7)<.4 && cz > -190) ||
+              (Math.abs(cx+629.1)<.25 && cz < -259)) continue
+        }
         // Preserve short returns in the wall without creating a separate
         // cornice and sill on every few centimetres of a surveyed curve.
         if (len < 0.55) continue

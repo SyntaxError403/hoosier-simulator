@@ -2,7 +2,7 @@ import { crowdRoutes, rosterDelay, motionDelay, movementZone, watchedZones, moti
 import { readSeat, type Seat } from './tableMatch'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 
-const spaces = ['nicks', 'union', 'dorm', 'media', 'wright', 'read', 'campus', 'office', 'hall', 'pub', 'busy'] as const
+const spaces = ['nicks', 'union', 'dorm', 'media', 'wright', 'read', 'vid', 'bluebird', 'brothers', 'yogis', 'taco', 'campus', 'office', 'hall', 'pub', 'busy'] as const
 export type Spot = {
   x: number
   y: number

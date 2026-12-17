@@ -16,7 +16,7 @@
     "test:sports": "node tests/hall.mjs auto && node tests/gameday.mjs auto && node tests/hall.mjs gl && node tests/gameday.mjs gl",
     "test:sky": "node tests/daylight.mjs auto && node tests/daylight.mjs gl",
     "test:vision": "node tests/vision.mjs auto && node tests/vision.mjs gl",
-    "test": "npm run check && node tests/coverage.mjs && node tests/light.mjs && node tests/crowd.mjs && node tests/gait.mjs && node tests/activities.mjs && node tests/stream.mjs && node tests/resources.mjs && node tests/motion-zones.mjs && node tests/tables.mjs && node tests/ten-pin.mjs && node tests/trades.mjs && node tests/districts.mjs && node tests/hoops.mjs && node tests/gis.mjs && node tests/sprint.mjs && node tests/kicks.mjs && node tests/football-plays.mjs && node tests/ballantine-path.mjs && node tests/scooter.mjs && node tests/tennis.mjs",
+    "test": "npm run check && node tests/coverage.mjs && node tests/light.mjs && node tests/crowd.mjs && node tests/gait.mjs && node tests/activities.mjs && node tests/stream.mjs && node tests/resources.mjs && node tests/motion-zones.mjs && node tests/tables.mjs && node tests/pool.mjs && node tests/ten-pin.mjs && node tests/trades.mjs && node tests/districts.mjs && node tests/hoops.mjs && node tests/gis.mjs && node tests/sprint.mjs && node tests/kicks.mjs && node tests/football-plays.mjs && node tests/ballantine-path.mjs && node tests/scooter.mjs && node tests/tennis.mjs",
     "test:life": "node tests/street-view.mjs auto && node tests/street-view.mjs gl",
     "test:resources": "node tests/resource-view.mjs",
     "test:places": "node tests/stairs.mjs auto && node tests/places.mjs auto && node tests/landmarks.mjs auto && node tests/race-view.mjs auto && node tests/stairs.mjs gl && node tests/places.mjs gl && node tests/landmarks.mjs gl && node tests/race-view.mjs gl",
@@ -38,6 +38,7 @@
     "test:phone": "node tests/phone.mjs",
     "test:media": "node tests/media-school.mjs && node tests/media-school.mjs mobile",
     "test:interiors": "node tests/interiors.mjs && node tests/interiors.mjs mobile",
+    "test:walnut": "node tests/walnut.mjs && node tests/walnut.mjs mobile",
     "test:share": "node tests/share.mjs"
   },
   "dependencies": {
