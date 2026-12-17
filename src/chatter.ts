@@ -42,6 +42,7 @@ const lines: Record<string, string[]> = {
   cade: ['One more round?', 'Who got the high score?'],
   sports: ['See you in the Jungle!', 'Meet me in the Atrium.'],
   bluebird: ['Who’s opening tonight?', 'One more song!', 'See you by the stage.'],
+  attic: ['Parker’s up next!', 'Two-drink minimum, right?', 'Don’t sit in the front row.'],
   alley: ['Any luck with the pull tabs?', 'Save me a spot on the patio.'],
   brothers: ['Upstairs or down here?', 'Is the IU game on?'],
   yogis: ['Turn up the game!', 'Who ordered wings?'],

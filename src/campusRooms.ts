@@ -8,6 +8,7 @@ import { rootCellar } from './rootCellar'
 import { kilroysSports } from './kilroysSports'
 import { videoSaloon } from './videoSaloon'
 import { bluebird } from './bluebird'
+import { comedyAttic } from './comedyAttic'
 import { brothers } from './brothers'
 import { yogis } from './yogis'
 import { tacoBell } from './tacoBell'
@@ -29,6 +30,7 @@ export function makeCampusRoom(kind: 'union' | 'dorm' | 'media' | 'wright' | 're
   if (kind === 'sports') return kilroysSports()
   if (kind === 'vid') return videoSaloon(onEject)
   if (kind === 'bluebird') return bluebird()
+  if (kind === 'attic') return comedyAttic()
   if (kind === 'brothers') return brothers()
   if (kind === 'yogis') return yogis()
   if (kind === 'taco') return tacoBell()

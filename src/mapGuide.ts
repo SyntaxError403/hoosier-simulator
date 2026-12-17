@@ -19,6 +19,7 @@ const activities: Record<string, string> = {
   'The Root Cellar':'Enter · E   /   Dance downstairs · V',
   'Alley Bar':'Enter · E   /   Pull tabs at the bar · F',
   'The Bluebird': 'Enter · E   /   Live music',
+  'The Comedy Attic': 'Go upstairs · E   /   Featuring Parker Busick',
   'Brothers Bar & Grill': 'Enter · E   /   Mezzanine',
   'Yogi’s Bar & Grill': 'Enter · E   /   Sports bar',
   'Kilroy’s Sports': 'Enter · E   /   Jungle & Atrium · Dance with V',

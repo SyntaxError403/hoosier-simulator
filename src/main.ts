@@ -10,7 +10,7 @@ import { collegeFronts, mrCopy, jordanSquare } from './shopFronts'
 import { kokYard } from './kokYard'
 import { colstone, deliBlock } from './foodBlocks'
 import { srsc } from './srsc'
-import { walnutFronts } from './walnutFronts'
+import { walnutFronts, atticFront } from './walnutFronts'
 import { poolTable } from './pool'
 import {portrait} from './portrait'
 import {busRide} from './campusBus'
@@ -1706,6 +1706,7 @@ async function init() {
   register(-230,110,restaurantRow)
   register(-339,86,root=>woodline(root,fourthTrees))
   register(-615,-220,walnutFronts)
+  register(-619,86,atticFront)
   register(-766,-14,alleyFront)
   register(-560,11,cellarFront)
   register(-682,144,collegeFronts)

@@ -10,6 +10,7 @@ export const walnutNames = {
   alley: 'Alley Bar',
   cellar: 'The Root Cellar',
   bluebird: 'The Bluebird',
+  attic: 'The Comedy Attic',
   brothers: 'Brothers Bar & Grill',
   yogis: 'Yogi’s Bar & Grill',
   taco: 'Taco Bell',
@@ -108,6 +109,16 @@ const stops: Stop[] = [
     inside: 'Arcade · Walk up to a cabinet',
   },
   {
+    id: 'attic',
+    label: 'Comedy Attic',
+    alias: 'Comedy Attic stand-up standup comedy club jokes Parker Busick Fourth Walnut',
+    view: [-611.4, 85.8, 270, 10],
+    side: -1,
+    door: [-618.86, 85.8],
+    street: '123 S Walnut Street',
+    inside: 'Upstairs · Featuring Parker Busick',
+  },
+  {
     id: 'brothers',
     label: 'Brothers',
     alias: 'Brothers sports bar',
@@ -171,6 +182,7 @@ export function walnutDoor(x: number, z: number) {
     if (Math.abs(z - 72.1) < 3.55) return 'dagwoods'
   }
   if (z >= 186.5 && z < 193.1 && Math.abs(x + 153.96) < 3.2) return 'gables'
+  if (x > -619.2 && x < -605 && Math.hypot(x + 618.86, z - 85.8) < 8.6) return 'attic'
   if (x < -779 || x > -548 || z < -305 || z > 14) return
   if (Math.abs(z) < 18)
     return walnutPins.find(

@@ -38,6 +38,7 @@ const menu: Record<string, { name: string; color: number; bars: Rail[] }> = {
   cade: { name: 'cherry limeade', color: 0xe93258, bars: [backbar(4.87, -4.25, 5)] },
   brothers: { name: 'rum punch', color: 0xf15131, bars: [backbar(6.22, -12.97, 8)] },
   bluebird: { name: 'gin tonic', color: 0xbadac6, bars: [backbar(6.06, -4.65, 5)] },
+  attic: { name: 'house cider', color: 0xd9a441, bars: [rail(2.5, 1.09, -0.15, 0.55)] },
   sports: {
     name: 'pink lemonade',
     color: 0xfe7892,

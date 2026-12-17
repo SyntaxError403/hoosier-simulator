@@ -43,6 +43,13 @@ const seating: Record<string, Seat[]> = {
   brothers: stools(6.22, -19.37, 8).reverse(),
   sports: [...stools(8.12, -8.63, 4), ...stools(14.76, -29.65, 4)],
   bluebird: stools(6.06, -8.65, 5).reverse(),
+  // Comedy Attic audience, on chairs behind the two-tops, facing the stage.
+  attic: (
+    [
+      [-1.25, -8.3], [0.1, -8.3], [1.45, -6.9], [-2.6, -6.9],
+      [0.1, -5.5], [2.8, -5.5], [-1.25, -4.1], [1.45, -2.7],
+    ] as const
+  ).map(([x, z], i): Seat => [x + (i % 2 ? 0.24 : -0.24), 0.48, z + 0.48, pi]),
   yogis: [-1.43, -2.33, -10.43, -11.33].map((z) => [-6.65, 0.76, z, -pi / 2]),
   alley: [-3.533, -5.127, -8.315, -10.706].map((z) => [-1.339, 0.78, z, -pi / 2]),
   cellar: [
