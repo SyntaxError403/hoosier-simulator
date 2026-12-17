@@ -76,7 +76,12 @@ function curbsideStopPoint(
       const px = x - ux * setback + nx * (half + extra)
       const pz = z - uz * setback + nz * (half + extra)
       if (!walkable(px, pz)) continue
-      if (roads.some((road) => !footway(road.type) && roadDistance(px, pz, road) < 0.85)) continue
+      // Keep the entire post/sign assembly on the pedestrian side of the
+      // curb. A narrow buffer allowed the sign to visually sit in Kirkwood's
+      // wide carriageway near the intersection, so require a clear sidewalk
+      // margin beyond every mapped road edge. If no curbside point qualifies,
+      // omit that sign rather than placing it in traffic.
+      if (roads.some((road) => !footway(road.type) && roadDistance(px, pz, road) < 2.0)) continue
       return { x: px, z: pz }
     }
 }
