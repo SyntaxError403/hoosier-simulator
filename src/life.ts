@@ -1230,7 +1230,7 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
   )
   const nearby = footTraffic()
   const pool: NonNullable<ReturnType<typeof route>>[] = []
-  return (dt: number, cam: T.PerspectiveCamera, quality = 0, interior = false) => {
+  const updateLife = (dt: number, cam: T.PerspectiveCamera, quality = 0, interior = false) => {
     tier = quality
     indoors = interior
     const paths = nearby(cam.position.x, cam.position.z, indoors ? 0 : [15, 11, 5][tier])
@@ -1284,4 +1284,9 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
     parkingTick?.(cam, frustum, tier, indoors, dt, network?.active)
     return traffic
   }
+  updateLife.clearTraffic = (eye: T.Vector3) => {
+    network?.clearTraffic()
+    buses.clearTraffic(eye)
+  }
+  return updateLife
 }

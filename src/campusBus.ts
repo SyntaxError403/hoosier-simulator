@@ -61,6 +61,23 @@ export function campusBuses(scene: T.Scene, traffic: Vehicle[]) {
       curve.getPointAt(((distance + length - 3.03) % length) / length, tail)
       dir.subVectors(next, tail).normalize()
     }
+    // Rejoin this same route outside render range, clear of other vehicles.
+    const candidate = new T.Vector3()
+    function reroute(eye: T.Vector3) {
+      for (let offset = 180; offset < length; offset += 35) {
+        const at = (distance + offset) % length
+        curve.getPointAt(at / length, candidate)
+        if (Math.hypot(candidate.x-eye.x,candidate.z-eye.z) < 170) continue
+        if (traffic.some(v => v !== bus && Math.hypot(candidate.x-v.p.x,candidate.z-v.p.z) < 22)) continue
+        distance = at
+        hold = blocked = 0
+        bus.speed = speed = 7
+        pose()
+        if (mesh) mesh.visible = false
+        return
+      }
+      blocked = 0
+    }
     function advance(dt: number, camera: T.PerspectiveCamera, indoor: boolean, riding: boolean) {
       pose()
       const x = camera.position.x - p.x, z = camera.position.z - p.z
@@ -82,8 +99,9 @@ export function campusBuses(scene: T.Scene, traffic: Vehicle[]) {
       }
       // Crossing traffic also yields to the camera. Break a prolonged
       // stand-off at walking speed until the passenger clears the queue.
-      blocked = riding && hold === 0 && gap < .02 ? blocked + dt : 0
-      if (blocked > 2) gap = .38
+      blocked = hold === 0 && gap < .02 ? blocked + dt : 0
+      if (riding && blocked > 2) gap = .38
+      if (!riding && blocked > 30) return reroute(camera.position)
       let stopAt = Infinity
       for (const m of markers) stopAt = Math.min(stopAt, gapTo(m.at))
       hold = Math.max(0, hold - dt)
@@ -113,11 +131,17 @@ export function campusBuses(scene: T.Scene, traffic: Vehicle[]) {
       mesh.rotation.set(-Math.atan2(front - rear, 6.27), Math.atan2(dir.x, dir.z), 0, 'YXZ')
       spin!(distance)
     }
-    return { line: index, advance, arrive, markers, gapTo, p, dir, next, tail,
+    return { line: index, reroute, advance, arrive, markers, gapTo, p, dir, next, tail,
       get waiting() { return hold > 0 } }
   })
   busRide.attach(scene, buses)
-  return (dt: number, camera: T.PerspectiveCamera, indoor: boolean) => {
+  const tick = (dt: number, camera: T.PerspectiveCamera, indoor: boolean) => {
     for (const bus of buses) if (bus !== busRide.current) bus.advance(dt, camera, indoor, false)
   }
+  tick.clearTraffic = (eye: T.Vector3) => {
+    for (const bus of buses) {
+      if (bus !== busRide.current && Math.hypot(bus.p.x-eye.x,bus.p.z-eye.z) < 160) bus.reroute(eye)
+    }
+  }
+  return tick
 }

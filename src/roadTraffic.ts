@@ -132,6 +132,7 @@ export class RoadTraffic {
   private time = 0
   private refill = 0
   private loading = false
+  private nextRecovery = 0
   private seed = 48105
 
   constructor(
@@ -354,6 +355,13 @@ export class RoadTraffic {
     this.active.splice(i, 1)
   }
 
+  // Remove only network drivers. The shared list also contains shuttles and cyclists.
+  clearTraffic() {
+    while (this.active.length) this.remove(this.active.length - 1)
+    this.loading = false
+    this.refill = 1.5
+  }
+
   private drive(c: Driver, dt: number, eye: Vector3) {
     this.extend(c)
     this.clearance(c)
@@ -458,10 +466,23 @@ export class RoadTraffic {
     const { cars, radius } = budgets[tier] ?? budgets[2]
     const initial = gapSq(eye, this.lastEye) > radius * radius
     this.time += dt
+    // Allow a full 22-second light cycle. Release one obstruction at a time
+    // so the rest of a nearby queue can continue under its own power.
+    let stalled = -1
     for (let i = this.active.length - 1; i >= 0; i--) {
       const car = this.active[i]
       const d2 = gapSq(eye, car.p)
       if (indoors || d2 > (radius + 28) ** 2 || (car.stopped > 17 && d2 > 64 ** 2)) this.remove(i)
+    }
+    if (dt > 0 && this.time >= this.nextRecovery) {
+      for (let i = 0; i < this.active.length; i++) {
+        const car = this.active[i]
+        if (car.stopped > 26 && (stalled < 0 || car.stopped > this.active[stalled].stopped)) stalled = i
+      }
+      if (stalled >= 0) {
+        this.remove(stalled)
+        this.nextRecovery = this.time + 3
+      }
     }
     if (indoors) {
       this.lastEye.set(Infinity, 0, Infinity)

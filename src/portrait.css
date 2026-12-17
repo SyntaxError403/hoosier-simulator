@@ -41,6 +41,7 @@
 body:has(#groupPanel:not([hidden])) #joinDance {
   display: none;
 }
+#fixTraffic,
 #openPhoto {
   margin: 0 0 10px;
   width: 100%;

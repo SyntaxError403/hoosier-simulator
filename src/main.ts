@@ -1151,7 +1151,13 @@ function events() {
     const s = diagnostics()
     get('stats').textContent =
       s.backend + ' · ' + s.size.join(' × ') + ' · ' + s.output + ' · ' + s.fps + ' fps'
+    get('fixTraffic').hidden = !tick || !!room || inHall || officeY !== undefined || upstairs
     settings.showModal()
+  }
+  get('fixTraffic').onclick = () => {
+    tick?.clearTraffic(camera.position)
+    shadowDirty = true
+    settings.close()
   }
   get('close').onclick = () => settings.close()
   document.querySelectorAll<HTMLButtonElement>('[data-place]').forEach((b) => {
