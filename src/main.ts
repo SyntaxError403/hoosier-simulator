@@ -1068,12 +1068,12 @@ function events() {
     if (e.code === 'KeyL') shot(13)
     if (e.code === 'KeyT') shot(67)
     if (e.code === 'KeyP') {
-      if (!e.repeat && outdoors() && Math.hypot(x - bronzes[0].x, z - bronzes[0].z) < 22) {
+      const atFiji = Math.abs(x - 216) < 36 && Math.abs(z + 346) < 40
+      if (!e.repeat && atFiji && !room && !inHall && officeY === undefined) {
         revealFiji = true
         updatePlaces(0)
-        return
       }
-      shot(11)
+      return
     }
     if (/^[0-9]$/.test(e.key)) shot(Number(e.key) || 10)
   })
