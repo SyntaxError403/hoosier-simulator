@@ -55,6 +55,15 @@ try {
   near(await move(0, -3.7), 1.55, -4.65)
   near(await move(-2.68, 0), -1.13, -4.65)
   near(await move(0, 4.65), -1.13, 0)
+  near(await move(-1.37, 0), -2.5, 0)
+  near(await move(0, 5.38), -2.5, 5.38)
+  const height = () => page.evaluate(() => walkStudy.diagnostics().position[1])
+  assert(Math.abs((await height()) - 4.27) < 0.03)
+  near(await move(2, 0), -2.1, 5.38) // stair wall blocks a sideways fall
+  near(await move(0, -5.38), -2.1, 0)
+  assert(Math.abs((await height()) - 1.65) < 0.03)
+  near(await move(2.1, 0), 0, 0)
+  near(await move(0, 4), 0, 2.4) // DJ desk
   await enterOrExit()
   await waitForRoom(false)
   for (const query of ['LSD', '124 S Clark St, Bloomington, IN 47408']) {

@@ -80,7 +80,7 @@ These nine stops open outdoors. Search the map by name, or search **Jordan Squar
 
 ### South Clark Street
 
-Search **LSD** or **124 S Clark St** on the map to arrive at the front walk. Press **E** or tap **Enter LSD** to visit the basement. Go around the ping-pong table to see the shelves under the violet lights. Press **E** again to return outside. The [street-facing exterior](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=39.1660121,-86.5049697&heading=270) and basement use approximate dimensions. The entrance leads directly to the basement.
+Search **LSD** or **124 S Clark St** on the map to arrive at the front walk. Press **E** or tap **Enter LSD** to visit the basement. Turn around at the ping-pong table to see the DJ booth and climb the stairs on the right to the landing. Press **E** again to return outside. The [street-facing exterior](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=39.1660121,-86.5049697&heading=270) and basement use approximate dimensions. The entrance leads directly to the basement.
 
 ### Around campus
 
