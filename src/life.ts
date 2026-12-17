@@ -19,6 +19,7 @@ import { gateX } from './arboretumSite'
 
 import { person, sunglasses } from './people'
 import * as T from 'three/webgpu'
+import { bibStyle, drawAeroBib } from './aeroBib'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { clone } from 'three/addons/utils/SkeletonUtils.js'
 import { chains, parts } from './streetParts'
@@ -192,15 +193,8 @@ export function kit(asset: Asset, index: number, map: T.Texture, clothMask: Uint
     ctx.scale(size / 1024, size / 1024)
     ctx.translate(455, 631)
     ctx.rotate(1.94)
-    ctx.textAlign = 'center'
-    ctx.fillStyle = '#fffcf4'
-    ctx.fillRect(-45, -30, 90, 68)
-    ctx.fillStyle = '#8f1d2e'
-    ctx.font = 'bold 13px Helvetica'
-    ctx.fillText('LITTLE 500', 0, -16)
-    ctx.fillStyle = '#181920'
-    ctx.font = 'bold 50px Helvetica'
-    ctx.fillText(['17', '51', '26'][index % 3], 0, 29)
+    ctx.translate(-49, -28)
+    drawAeroBib(ctx, 98, 64, bibStyle(index))
   }
   const out = new T.CanvasTexture(canvas)
   out.flipY = false
@@ -425,7 +419,7 @@ function dress(model:T.Object3D,asset:Asset,index:number){
     }
     const style = person(m)
     const mat = (m.material as T.MeshStandardMaterial).clone()
-    const key = asset + (index % 3)
+    const key = asset + (asset === 'cyclist' ? index : index % 3)
     if (!kits.has(key)) kits.set(key, kit(asset, index, mat.map!, style.cloth))
     mat.map = kits.get(key)!
     mat.map.name = key
