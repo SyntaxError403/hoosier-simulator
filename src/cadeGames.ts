@@ -5,7 +5,7 @@ const goals = [
   'Reach the far curb three times',
   'Clear the descending fleet',
   'Collect every book and dodge the guards',
-  'Chase the diving swarm',
+  'Dodge the dives and hold Fire to clear the swarm',
 ]
 const vectors: Record<string, number[]> = {
   ArrowLeft: [-1, 0],
@@ -188,13 +188,19 @@ export function arcade() {
         if (held.has('Space')) action('Space')
         sprite(x, y, tint, player, 4)
         for (const f of fleet) {
-          const phase = (t * 0.31 + f.i * 0.159) % 1
           f.x = 60 + 40 * (f.i % 8) + Math.sin(t * 1.8) * 36
-          f.y = 49 + Math.floor(f.i / 8) * 34 + Math.floor(t / 2) * 12
+          f.y = 49 + Math.floor(f.i / 8) * 34
           if (dive) {
-            f.x += Math.sin(phase * 6.28) * 27
-            f.y = 44 + phase * 350
-          }
+            // Every round starts in formation. Alternate columns on each sortie.
+            const elapsed = t - 1.6 - ((f.i * 7) % 24) * 0.36
+            if (elapsed >= 0) {
+              const phase = (elapsed % 8.64) / 2.8
+              if (phase < 1) {
+                f.x += Math.sin(phase * Math.PI * 2) * (f.i % 2 ? 20 : -20)
+                f.y += (418 - f.y) * phase
+              }
+            }
+          } else f.y += Math.floor(t / 2) * 12
           sprite(
             f.x,
             f.y,

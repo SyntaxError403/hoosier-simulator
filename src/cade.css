@@ -39,10 +39,14 @@ body:has(#groupPanel:not([hidden])) #cadePlay {
   color: var(--neon);
   font-size: 18px;
 }
+#cadeGame .cadeTitle + div {
+  padding: 12px 8px 16px;
+  line-height: 1.45;
+}
 #cadeGame canvas {
   display: block;
   width: 100%;
-  margin: 10px 0;
+  margin: 0 0 12px;
   image-rendering: pixelated;
 }
 #cadeGame button {
