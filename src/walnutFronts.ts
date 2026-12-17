@@ -275,6 +275,60 @@ function signs() {
       ),
     )
   })
+  // Split the channel letters over two rows of the last tile. The bottom
+  // strip has four different door posters, with no extra street textures.
+  tile(7, () => {
+    function varsity(title: string, y: number) {
+      const step = 491 / title.length
+      ctx.lineJoin = 'miter'
+      ctx.miterLimit = 2
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'alphabetic'
+      ctx.font = '900 132px Rockwell, Georgia, serif'
+      for (const [i, letter] of [...title].entries()) {
+        ctx.save()
+        ctx.translate(11 + step * (i + 0.5), y + 137)
+        if (i !== 0 && letter !== 'B') ctx.scale(1, 0.82)
+        for (const [width, tint] of [
+          [17, '#09142b'],
+          [11, '#f3f5ff'],
+          [4, '#263b56'],
+        ] as const) {
+          ctx.lineWidth = width
+          ctx.strokeStyle = tint
+          ctx.strokeText(letter, 0, 0, step * 0.79)
+        }
+        ctx.fillStyle = '#142943'
+        ctx.fillText(letter, 0, 0, step * 0.79)
+        // The second thin white contour is the unlit tube on the sign face.
+        ctx.lineWidth = 2.4
+        ctx.strokeStyle = '#ecf4fc'
+        ctx.strokeText(letter, 0, 0, step * 0.79)
+        ctx.restore()
+      }
+    }
+    varsity('KILROY’S', 0)
+    varsity('SPORTS BAR', 153)
+    for (let i = 0; i < 4; i++) {
+      ctx.save()
+      ctx.translate(128 * i, 314)
+      const gradient = ctx.createLinearGradient(0, 0, 0, 193)
+      gradient.addColorStop(0, ['#171a27', '#dadee2', '#185478', '#2b4029'][i])
+      gradient.addColorStop(1, ['#456485', '#dd9155', '#1d2337', '#090d21'][i])
+      ctx.fillStyle = gradient
+      ctx.fillRect(3, 0, 122, 193)
+      const ink = i === 1 ? dark : light
+      word('KILROY’S', 64, 18, 92, 12, ink)
+      word(['SPORTS', 'GAME DAY', 'ICE BAR', 'JUNGLE'][i], 64, 45, 105, 30, ink, 'Arial')
+      ctx.fillStyle = i === 1 ? '#842c24' : '#b9d9ea'
+      ctx.beginPath()
+      ctx.arc(64, 104, 36, 0, pi * 2)
+      ctx.fill()
+      word(['K', 'IU', '❄', 'J'][i], 64, 108, 60, 49, i === 1 ? light : dark)
+      word('BLOOMINGTON', 64, 169, 102, 14, ink, 'Arial')
+      ctx.restore()
+    }
+  })
   return function logo(
     wall: Wall,
     i: number,
@@ -284,11 +338,17 @@ function signs() {
     w: number,
     b: number,
     yaw: number,
+    crop: [number, number, number, number] = [0, 0, 512, 512],
   ) {
     const plane = new T.PlaneGeometry(w, b).rotateY(yaw),
       uv = plane.attributes.uv
+    const [left, top, width, height] = crop
     for (let j = 0; j < 4; j++)
-      uv.setXY(j, ((i % 4) + uv.getX(j)) / 4, 1 - (Math.floor(i / 4) + 1 - uv.getY(j)) / 2)
+      uv.setXY(
+        j,
+        ((i % 4) + (left + uv.getX(j) * width) / 512) / 4,
+        1 - (Math.floor(i / 4) + (top + (1 - uv.getY(j)) * height) / 512) / 2,
+      )
     add(plane, sheet, wall.at(u, h, d), 1, 1, false)
   }
 }
@@ -521,6 +581,166 @@ function tacoFront(f: Wall, logo: Logo, side = false) {
   text('TACO  BELL', 0, 3.351, 1.412, 2.72, 0.446, '#37234c', '#fff7e9', '900 96px Arial')
   logo(f, 1, 0, 4.582, 0.466, 1.72, 1.68, east)
 }
+// 319 N Walnut. Local u is north, d is east. Daytime facade and aerial:
+// https://www.ipm.org/news/2026-05-04/five-hospitalized-after-suspected-overdose-at-kilroys-sports-bar
+// https://www.visitbloomington.com/listing/kilroys-sports-bar/82/
+function sportsFront(f: Wall, logo: Logo) {
+  const { block: b, text, at, door, windowBay } = f
+  const green = material(0x244638, '', 0.52, 0.39)
+  // Fluted limestone piers and paired lintels set into the multi-colour brick.
+  b(m.red, 0, 2.9, -0.115, 20.23, 7.58, 0.53, 0.78)
+  b(m.cast, 0, 5.213, 0.157, 20.29, 1.087, 0.156, 0.83)
+  b(m.stone, 0, 5.782, 0.177, 20.28, 0.102, 0.19)
+  b(m.stone, 0, 3.615, 0.152, 20.28, 0.394, 0.197)
+  b(m.cast, 0, 6.71, -0.091, 20.28, 0.088, 0.603)
+  b(m.red, 0.11, 7.012, -0.09, 9.63, 0.662, 0.511, 0.82)
+  b(m.cast, 0.11, 7.371, -0.083, 9.73, 0.076, 0.612)
+  for (const u of [-9.82, -6.76, -3.27, 0.124, 5.42, 9.81]) {
+    b(m.stone, u, 2.421, 0.198, 0.638, 6.732, 0.232, 0.86)
+    for (let i = -3; i <= 3; i++) b(m.stone, u + 0.078 * i, 2.866, 0.312, 0.043, 5.726, 0.061, 0.93)
+    for (const h of [0.356, 2.673, 3.522, 5.376]) b(m.cast, u, h, 0.255, 0.657, 0.037, 0.194, 0.83)
+  }
+  // The actual pavement slopes by roughly 25 cm between the two doors.
+  for (const [u, side] of [
+    [-5, 0],
+    [7.8, 1],
+  ]) {
+    const [x, , z] = at(u, 0, 0.3),
+      h = level(x, z) - at(u, 0, 0)[1]
+    door(u, h, 2.078, 0.174)
+    b(m.stone, u, h + 2.915, 0.227, 2.48, 0.232, 0.193, 0.93)
+    b(m.cast, u, h - 0.224, 0.178, 2.34, 0.429, 0.33, 0.7)
+    text('319', u, h + 2.553, 0.283, 0.425, 0.224, '#161922')
+    for (const s of [-1, 1]) {
+      const poster = side * 2 + (s > 0 ? 1 : 0)
+      logo(f, 7, u + s * 0.541, h + 1.279, 0.274, 0.872, 1.91, east, [128 * poster + 7, 319, 114, 183])
+      b(iron, u + s * 0.112, h + 1.11, 0.327, 0.037, 0.489, 0.063)
+    }
+    b(iron, u + 1.266, h + 1.357, 0.251, 0.166, 0.311, 0.096)
+    b(bulb, u + 1.266, h + 1.43, 0.305, 0.06, 0.02, 0.011)
+  }
+  for (const [u, w] of [
+    [-8.33, 1.97],
+    [-1.59, 1.823],
+    [1.58, 1.034],
+    [3.777, 1.035],
+    [6.09, 0.479],
+  ]) {
+    windowBay(u, 1.389, w, 1.207, 1, 0.192)
+    b(m.stone, u, 2.711, 0.217, w + 0.295, 0.216, 0.231)
+    if (w < 1.25) logo(f, 7, u, 1.961, 0.338, w * 0.81, 0.934, east, [u > 2 ? 392 : 137, 319, 111, 183])
+  }
+  // Full-width bolted steel canopy, supported by tie rods and framed with channel letters.
+  b(iron, 0, 3.83, 1.26, 20.28, 0.113, 2.328)
+  b(iron, 0, 3.811, 2.43, 20.32, 0.399, 0.149)
+  for (const h of [3.61, 4.01]) b(iron, 0, h, 2.445, 20.32, 0.055, 0.258)
+  for (let i = -10; i <= 10; i++) {
+    const u = i * 0.983
+    b(iron, u, 3.897, 1.29, 0.048, 0.072, 2.225)
+    if ((i + 10) % 5 === 0) {
+      b(iron, u, 5.012, 0.325, 0.195, 0.211, 0.116)
+      rail(iron, at(u, 5.014, 0.325), at(u, 4.022, 2.344), 0.035)
+      b(iron, u, 3.731, 1.27, 0.09, 0.17, 2.29)
+    }
+    if (i % 2 === 0) {
+      b(iron, u, 3.813, 2.521, 0.112, 0.386, 0.041)
+      for (const h of [3.689, 3.937]) b(m.lamp, u, h, 2.549, 0.043, 0.042, 0.015, 0.6)
+      b(bulb, u, 3.695, 1.4, 0.231, 0.021, 0.104)
+    }
+  }
+  for (const h of [4.162, 4.72]) b(iron, 0, h, 2.149, 12.59, 0.062, 0.087)
+  for (const u of [-6.12, -4.33, -2.818, -1, 0.44, 2.78, 4.19, 6.01])
+    b(iron, u, 4.313, 2.147, 0.086, 0.701, 0.104)
+  logo(f, 7, -3.648, 4.824, 2.318, 5.858, 1.417, east, [0, 0, 512, 153])
+  logo(f, 7, 2.993, 4.824, 2.318, 7.33, 1.417, east, [0, 153, 512, 153])
+  // Small corrugated enclosure above the brick parapet.
+  b(green, 2.23, 7.421, -2.389, 4.83, 2.132, 4.21)
+  for (let j = 0; j < 18; j++) b(green, -0.11 + j * 0.275, 7.484, -0.271, 0.052, 2.01, 0.079, 1.24)
+  b(iron, 2.23, 8.525, -2.381, 4.923, 0.111, 4.332)
+  b(m.cast, 4.314, 7.98, -0.15, 0.186, 0.153, 0.235, 0.88, 0.21)
+  rail(iron, at(4.314, 7.964, -0.043), at(4.314, 7.932, 0.012), 0.057)
+  // South alley, green wall and small projecting sign beside the public entrance.
+  b(green, -10.049, 2.93, -18.417, 0.268, 7.446, 36.74)
+  b(iron, -10.244, 4.027, -2.832, 0.178, 1.068, 4.1)
+  text(
+    'KILROY’S SPORTS BAR',
+    -10.34,
+    4.027,
+    -2.832,
+    4,
+    0.914,
+    '#e5e8e2',
+    '#152a3b',
+    '900 82px Georgia',
+    -east,
+  )
+  sportsPatio(f, green)
+}
+
+function sportsPatio(f: Wall, green: Mat) {
+  const { block: b, at, windowBay, text } = f
+  // GIS secondary frontage set back 8.5 m, opening onto the north courtyard.
+  b(m.red, 18.524, 2.714, -8.598, 16.754, 6.41, 0.444, 0.93)
+  b(m.cast, 18.524, 3.282, -8.323, 16.74, 0.33, 0.253)
+  b(iron, 18.524, 5.915, -8.345, 16.942, 0.136, 0.42)
+  for (let i = 0; i < 5; i++) {
+    const u = 12.163 + i * 3.17
+    windowBay(u, 4.073, 2.23, 0.892, 2, -8.32)
+    b(m.cast, u - 1.587, 1.62, -8.289, 0.426, 3.369, 0.294, 0.93)
+    windowBay(u, 0.558, 2.676, 2.607, 2, -8.22)
+  }
+  text('SPORTS', 18.503, 4.462, -8.126, 1.86, 0.614, '#123037', '#a2edff', 'bold italic 94px Georgia')
+  // Cast iron perimeter with outward-turned tips and an enclosed stair flight.
+  b(m.cast, 18.55, 0.173, -4.334, 16.731, 0.83, 8.519, 0.84)
+  for (let i = 0; i <= 106; i++) {
+    const u = 10.21 + i * 0.156
+    b(iron, u, 1.866, -0.144, 0.027, 3.136, 0.032)
+    b(iron, u, 3.619, -0.075, 0.028, 0.433, 0.032, 1, 0.33)
+    if (i % 9 === 0) b(iron, u, 1.928, -0.144, 0.096, 3.618, 0.096)
+  }
+  for (const h of [0.721, 2.974, 3.356]) b(iron, 18.48, h, -0.146, 16.609, 0.059, 0.066)
+  for (let i = 0; i < 48; i++) b(iron, 26.824, 1.811, -0.165 - i * 0.175, 0.027, 2.95, 0.031)
+  for (const h of [0.721, 2.974, 3.243]) b(iron, 26.824, h, -4.325, 0.078, 0.073, 8.446)
+  for (let i = 0; i < 31; i++) {
+    const u = 10.39 + i * 0.288,
+      h = 6.78 - i * 0.2
+    b(iron, u, h, -1.777, 0.293, 0.058, 1.458)
+    for (const d of [-1.1, -2.45]) b(iron, u, h + 0.421, d, 0.028, 1.126, 0.028)
+  }
+  for (const d of [-1.1, -2.45]) {
+    rail(iron, at(10.24, 7.866, d), at(19.175, 1.664, d), 0.053)
+    rail(iron, at(10.24, 6.786, d), at(19.175, 0.584, d), 0.104)
+    b(iron, 10.225, 7.297, d, 0.118, 1.143, 0.118)
+    b(iron, 19.132, 1.081, d, 0.094, 1.194, 0.094)
+  }
+  b(iron, 9.098, 6.775, -1.777, 2.393, 0.09, 1.452)
+  for (let i = 0; i < 12; i++) {
+    b(iron, 7.966 + i * 0.193, 7.32, -1.1, 0.041, 1.058, 0.041)
+  }
+  b(iron, 9.099, 7.856, -1.1, 2.412, 0.076, 0.075)
+  // Strings of cafe bulbs hang below the upper transoms across the terrace.
+  for (const u of [14.666, 20.432, 26.227]) {
+    const node = (i: number) => at(u, 3.77 + 0.059 * (i - 4) ** 2, -2.987 - i * 0.663)
+    b(iron, u, 2.651, -2.987, 0.062, 4.212, 0.062)
+    for (let i = 0; i < 8; i++) {
+      rail(iron, node(i), node(i + 1), 0.012, 0.012, 5)
+      const [x, y, z] = node(i)
+      box(iron, x, y - 0.054, z, 0.054, 0.102, 0.054)
+      add(new T.SphereGeometry(0.057, 7, 5), bulb, [x, y - 0.147, z])
+    }
+  }
+  for (const u of [13.3, 17.55, 21.8, 25.135]) {
+    for (const d of [-4.07, -6.427]) {
+      rail(iron, at(u, 0.562, d), at(u, 1.53, d), 0.059)
+      b(green, u, 1.566, d, 1.618, 0.085, 0.821)
+      for (const s of [-1, 1]) {
+        b(iron, u, 0.981, d + s * 0.683, 1.685, 0.061, 0.311)
+        for (const side of [-1, 1]) b(iron, u + side * 0.596, 0.777, d + s * 0.683, 0.049, 0.41, 0.051)
+      }
+    }
+  }
+}
+
 export function walnutFronts(root: T.Group) {
   root.name = 'Walnut & Seventh'
   const print = lettering(),
@@ -533,4 +753,5 @@ export function walnutFronts(root: T.Group) {
   yogisFront(facade(print, glass, -593.17, -233, 0), logo, true)
   tacoFront(facade(print, glass, -628.72, -265.8, east), logo)
   tacoFront(facade(print, glass, -642.18, -258.98, 0), logo, true)
+  sportsFront(facade(print, glass, -616.3, -287, east), logo)
 }

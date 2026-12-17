@@ -31,7 +31,7 @@ Start at Sample Gates in Bloomington, Indiana. Take a cart tour, head down Kirkw
 | Enable game audio | Select Sound off. A two-note chime confirms sound is on. |
 | Open world chat and change your name | Enter or World |
 
-The live site connects you automatically. Your display name, avatar location and world messages are public. Names are unverified. Choose **World → Play solo** to disconnect. **Group** creates a separate chat for people with the invitation link. Keep the link private. Sink the Biz and cornhole offer two-player matches. Choosing Online pairs you with another waiting player in the public world. A Group link only controls who sees your group chat. Beer pong has an optional public leaderboard. Other games use individual scores.
+The live site connects you automatically. Your display name, avatar location and world messages are public. Names are unverified. Choose **World → Play solo** to disconnect. **Group** creates a separate chat for people with the invitation link. Keep the link private. Sink the Biz and cornhole offer two-player matches. Choosing Online pairs you with another waiting player in the public world. At the Vid, online players pair at the same pool table. A Group link only controls who sees your group chat. Beer pong has an optional public leaderboard. Other games use individual scores.
 
 ### On Kirkwood
 
@@ -50,10 +50,15 @@ Use the map to arrive outside each door and press **E** or tap **Enter**. The li
 | [Brothers](https://iu-sim.vercel.app/?place=BROTHERS) | Take the stairs on the left to the mezzanine or follow the main floor to the sports screens. | [Front](https://www.brothersbar.com/bloomington), [interior](https://bloomingtononline.com/business-directory/brothers-bar-grill/) |
 | [Yogi’s](https://iu-sim.vercel.app/?place=YOGIS) | Look for the license plates, sports memorabilia and red pennants. | [Location](https://yogis.com/find-us/), [dining room](https://www.rubiconcm.com/yogis), [storefront](https://reardonpaint.com/commercial-painting/yogis-bloomington/) |
 | [Taco Bell](https://iu-sim.vercel.app/?place=TACO) | Visit the counter and booth seating at 309 N Walnut. | [Storefront and dining room](https://www.restaurantji.com/in/bloomington/taco-bell-/photos/) |
+| [Kilroy’s Sports](https://iu-sim.vercel.app/?place=SPORTS) | From 319 N Walnut take the inside stairs on the left for the Jungle, or go right past the main bar to the Atrium. Use **V** or **Dance & photo** on either dance floor. The fenced outdoor staircase is decorative. | [Street](https://www.idsnews.com/multimedia/67a6214f-52f4-4bd1-ab33-1680f7c38e16), [aerial](https://www.visitbloomington.com/listing/kilroys-sports-bar/82/), [Jungle](https://www.kilroyssports.com/bottle-service), [Atrium](https://www.lineleap.com/venues/kilroys-sports) |
 
-**Pool with friends**. Stand within 3 meters of the same table and press **B** or tap the table prompt. Online players can practice until someone joins. Choose **Play solo** to close the seat or **Open seat** to invite another player. When a second player joins, a fresh rack starts and you alternate shots. Each object ball earns one point. First to eight wins, or the higher score after 40 shots wins. Equal scores at the limit are a draw. Both players must request a rematch, and the break alternates. Leaving or losing a connection restores the practice rack.
+#### Pool with friends
 
-**Practice**. Clear all 15 balls in as few shots as possible. Tap or drag on the cloth to aim. The circle previews first contact. On a keyboard use left and right arrows to aim, Shift for fine adjustment, up and down for power and Space to shoot. A scratch returns the cue ball to a free spot. Leave with **Esc** or **Leave table** and come back to the same rack during this visit. Re-rack starts over.
+Stand within 3 meters of the same table and press **B** or tap the table prompt. Online players can practice until someone joins. Choose **Play solo** to close the seat or **Open seat** to invite another player. When a second player joins, a fresh rack starts and you alternate shots. Each object ball earns one point. First to eight wins, or the higher score after 40 shots wins. Equal scores at the limit are a draw. Both players must request a rematch, and the break alternates. Leaving or losing a connection restores the practice rack.
+
+#### Practice
+
+Clear all 15 balls in as few shots as possible. Tap or drag on the cloth to aim. The circle previews first contact. On a keyboard use left and right arrows to aim, Shift for fine adjustment, up and down for power and Space to shoot. A scratch returns the cue ball to a free spot. Leave with **Esc** or **Leave table** and come back to the same rack during this visit. Re-rack starts over.
 
 ### Around campus
 
@@ -107,7 +112,7 @@ npm run build
 npm run preview -- --host 127.0.0.1 --port 4190
 ```
 
-For browser checks, install Chromium with `npx playwright install chromium`. With preview running, use `npm run test:ambient`, `npm run test:ballantine`, `npm run test:alumni`, `npm run test:tour`, `npm run test:kirkwood`, or `npm run test:expansion`. The multiplayer checks `npm run test:online` and `npm run test:social` require Realtime configuration at build time. The browser tests need hardware acceleration or a compatible WebGL 2 backend.
+For browser checks, install Chromium with `npx playwright install chromium`. With preview running, use `npm run test:ambient`, `npm run test:ballantine`, `npm run test:alumni`, `npm run test:tour`, `npm run test:kirkwood`, or `npm run test:expansion`. The multiplayer checks `npm run test:online`, `npm run test:pool` and `npm run test:social` require Realtime configuration at build time. The browser tests need hardware acceleration or a compatible WebGL 2 backend.
 
 ## Phone rendering and multiplayer capacity
 

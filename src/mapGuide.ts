@@ -15,6 +15,7 @@ const activities: Record<string, string> = {
   'The Bluebird': 'Enter · E   /   Live music',
   'Brothers Bar & Grill': 'Enter · E   /   Mezzanine',
   'Yogi’s Bar & Grill': 'Enter · E   /   Sports bar',
+  'Kilroy’s Sports': 'Enter · E   /   Jungle & Atrium · Dance with V',
   'Taco Bell': 'Enter · E   /   Dining room',
   'Sample Gates': 'Cart tour · E',
   'Franklin Hall': 'Enter · E   /   Media School video wall',

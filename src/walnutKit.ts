@@ -3,6 +3,7 @@ import * as T from 'three/webgpu'
 import { RoomKit, wood, glowing, seeded, pattern, paint } from './campusFurniture'
 import { studentRig } from './life'
 import { chains } from './streetParts'
+import { headwear } from './studentActivities'
 import { dancePose } from './dancers'
 import { phone, safeStart } from './resources'
 
@@ -121,7 +122,8 @@ export function patrons(k: RoomKit, spots: number[][], club: boolean) {
       body.rotation.y = yaw
       body.scale.setScalar(0.94 + 0.02 * (i % 5))
       // Solve in bind space before setting any parent transform.
-      const move = club ? dancePose(model, id) : talking(model, id)
+      const move = club ? dancePose(model, id, i === 0 ? 2 : i % 3) : talking(model, id)
+      if (club && i % 5 === 1) headwear(model, i % 2)
       body.add(model)
       move(i * 0.687)
       k.scene.add(body)
@@ -146,7 +148,7 @@ export function patrons(k: RoomKit, spots: number[][], club: boolean) {
     )
     if (!loading && next < queue.length) void add(next++)
     for (const { body, move, speed } of guests) {
-      bounds.center.copy(body.position)
+      bounds.center.copy(body.position).add(k.scene.position)
       bounds.center.y += 0.96
       body.visible =
         frustum.intersectsSphere(bounds) && camera.position.distanceToSquared(bounds.center) > 0.65

@@ -103,7 +103,11 @@ export function portrait(
       z: number,
       yaw: number,
       still: boolean,
-      party?: {scene: T.Scene, allowed: (x:number, z:number) => boolean},
+      party?: { scene: T.Scene } & (
+        | { allowed: (x: number, z: number) => boolean }
+        | { step: (x: number, z: number, y: number) => number | undefined }
+      ),
+      floor = 0,
     ) {
       const canPose = available()
       $('openPhoto').disabled = !canPose
@@ -129,13 +133,17 @@ export function portrait(
         seen: 0,
         seq: 0,
         spoke: 0,
-        space: party ? 'read' : 'campus',
+        space: party ? ('step' in party ? 'sports' : 'read') : 'campus',
         place: '',
         ...actor,
       }
       rigs.get(side)!.update(still ? 0 : dt, p, party?.scene ?? scene, 3)
       const theta = sit ? sit[2] : -yaw
-      const clear = party?.allowed ?? walkable
+      const clear = !party
+        ? walkable
+        : 'allowed' in party
+          ? party.allowed
+          : (u: number, v: number) => party.step(u, v, floor) === floor
       let d = sit ? 2.53 : party ? 2.4 : 3.6
       for (let n = sit ? 1.35 : 0.68; n < d; n += 0.18)
         if (!clear(actor.x + Math.sin(theta) * n, actor.z + Math.cos(theta) * n)) {

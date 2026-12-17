@@ -43,7 +43,7 @@ function logo(c: CanvasRenderingContext2D, w: number, h: number) {
   c.fillText('BAR & GRILL', 320, 196)
   c.restore()
 }
-function sports() {
+export function sportsBroadcast() {
   const map = paint(512, 288, () => {})
   const board = new T.MeshBasicMaterial({ map })
   const c = (map.image as HTMLCanvasElement).getContext('2d')!
@@ -432,7 +432,7 @@ export function brothers() {
     }
     k.block(x, z, 1.106, 1.827)
   }
-  const { board, replay } = sports()
+  const { board, replay } = sportsBroadcast()
   for (let i = 0; i < 4; i++) {
     const z = -8.17 - i * 3.2
     k.box(k.black, 5.625, 2.28, z, 0.16, 1.04, 1.806)

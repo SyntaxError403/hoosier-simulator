@@ -203,8 +203,9 @@ let ballantineY:number|undefined
 let officeY: number | undefined
 const checkIn=journal()
 const joinDance = get<HTMLButtonElement>('joinDance')
+const danceFloor = () => roomID === 'read' || (roomID === 'sports' && (localY >= 3.49 || localX > 15))
 const photo = portrait(scene, canvas, settings, reset, () =>
-  roomID === 'read' || (outdoors() && !scooters?.active && !atTailgate(x, z) && !courtAt(x, z))
+  danceFloor() || (outdoors() && !scooters?.active && !atTailgate(x, z) && !courtAt(x, z))
 )
 const nicksView=[-184.51,-6.7,0,9]
 const roomNames = {
@@ -268,8 +269,9 @@ function openRoom(key:RoomID){
   joinDance.hidden = key !== 'read'
   returnYaw=heading;returnPitch=pitch
   localX=localY=localZ=heading=0
+  if (key === 'sports' && z < -288.4) localX = 12.8
   if (room && key === 'vid') pool ??= poolTable(room.scene, camera, sound, reset, pose)
-  pitch = key === 'media' ? .205 : key === 'vid' ? .34 : -.07
+  pitch = key === 'media' ? .205 : key === 'vid' ? .34 : key === 'sports' ? .045 : -.07
   lastLocation=0
   pose()
 }
@@ -518,6 +520,7 @@ function subtitle(place: string) {
   const stop = walnutPins.find(p => p.name === place)
   if (stop) {
     if (!roomID) return stop.street
+    if (roomID === 'sports') return localY >= 3.49 ? 'The Jungle' : localX > 15 ? 'The Atrium' : stop.inside
     if (roomID === 'vid') return localY < 4 ? 'Head upstairs for pool' : localZ > -13 ? 'Mike · Pool straight ahead' : stop.inside
     return stop.inside
   }
@@ -967,7 +970,7 @@ function events() {
       if((e.code==='KeyV'||e.code==='Escape')&&!e.repeat)photo.leave()
       return
     }
-    if (e.code === 'KeyV' && !e.repeat && roomID === 'read') { photo.joinDance(); return }
+    if (e.code === 'KeyV' && !e.repeat && danceFloor()) { photo.joinDance(); return }
     if(e.code==='KeyV'&&!e.repeat&&outdoors()){photo.toggle();return}
     if(roomID==='nicks' && nicks?.key(e))return
     if(busRide.active){
@@ -1354,10 +1357,13 @@ function frame(t: number) {
     pitch = tracking.pitch
     pose()
   }
-  const party = roomID === 'read' && room && 'allowed' in room ? room : undefined
-  photo.update(dt, camera, party ? localX : x, party ? localZ : z, heading, reduced.checked, party)
+  const party = danceFloor() ? room : undefined
+  if (roomID === 'sports') joinDance.hidden = !party
+  photo.update(dt, camera, party ? localX : x, party ? localZ : z, heading, reduced.checked, party, localY)
   scooters?.update(camera, outdoors()&&!photo.active, reduced.checked)
-  sound.move(x, z, walked, inHall, scooters?.drive.speed, !!room, party ? localZ : roomID === 'bluebird' ? 2 + localZ * .4 : undefined)
+  const musicZ = roomID === 'sports' ? party ? 2 + (localZ + 12) * .45 : 2 - Math.max(localY, localX * .16) :
+    roomID === 'bluebird' ? 2 + localZ * .4 : party ? localZ : undefined
+  sound.move(x, z, walked, inHall, scooters?.drive.speed, !!room, musicZ)
   camera.updateMatrixWorld()
   locationLabel(t)
   demoTick(x,z,outdoors() && !scooters?.active,jump,reset)

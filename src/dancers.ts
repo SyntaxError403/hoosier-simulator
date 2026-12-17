@@ -182,9 +182,9 @@ export function gatherings(scene: T.Scene) {
 }
 
 // Reuse the event choreography for player portraits and remote visitors.
-export function dancePose(model:T.Object3D,id:number) {
-  const key = (id%2)*3
-  if(!routines.has(key))routines.set(key,choreography(model,0))
+export function dancePose(model:T.Object3D,id:number,style=0) {
+  const key = (id%2)*3 + style
+  if(!routines.has(key))routines.set(key,choreography(model,style))
   const seq=routines.get(key)!
   const nodes=joints.map(n=>model.getObjectByName(n)!)
   let time=0

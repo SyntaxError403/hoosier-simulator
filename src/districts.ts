@@ -57,11 +57,11 @@ function laneMask(x: number, z: number, d?: District) {
     }
   }
   // Fill the narrow gaps between the city sidewalk edges and the storefronts.
-  if(x < -590 && x+unit > -660 && z < -167 && z+unit > -278){
+  if(x < -590 && x+unit > -660 && z < -167 && z+unit > -315){
     ctx.fillStyle='#de0000'
     ctx.fillRect(-657,-276.7,40.3,22.81)
     ctx.fillStyle='#00ef00'
-    for (const [u,v,w,h] of [[-639.8,-214.1,22.76,6.4],[-618,-209,4.7,41.2],[-597.62,-208.19,6,40.34],
+    for (const [u,v,w,h] of [[-616.6,-314,3.7,37],[-639.8,-214.1,22.76,6.4],[-618,-209,4.7,41.2],[-597.62,-208.19,6,40.34],
       [-597.51,-258.9,6.45,26.9],[-597.51,-233.56,26,3.63],[-630,-273,4.9,14.4],[-655,-260.21,29.96,2.82]])
       ctx.fillRect(u,v,w,h)
     ctx.fillStyle='#ffff00'
@@ -463,6 +463,7 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
         strip(facade, 0, len, low, eave - low, 0, 0, weather)
         // The Walnut storefronts supply their own recessed entries. Generic steps
         // and canopies would otherwise protrude through the new masonry.
+        if (b.name === "Kilroy's Sports Bar" && (x+x2)/2 > -625.1 && (z+z2)/2 < -277) continue
         if (x > -660 && x < -580 && z > -279 && z < -167) {
           const cx = (x + x2) / 2, cz = (z + z2) / 2
           if ((Math.abs(cz+208.7)<.4 && cx < -617 && cx > -640) ||

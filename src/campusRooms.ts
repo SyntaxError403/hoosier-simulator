@@ -1,3 +1,4 @@
+import { kilroysSports } from './kilroysSports'
 import { videoSaloon } from './videoSaloon'
 import { bluebird } from './bluebird'
 import { brothers } from './brothers'
@@ -11,6 +12,7 @@ import { wrightDining } from './wrightDining'
 import { readHall } from './readHall'
 
 export function makeCampusRoom(kind: 'union' | 'dorm' | 'media' | 'wright' | 'read' | WalnutID) {
+  if (kind === 'sports') return kilroysSports()
   if (kind === 'vid') return videoSaloon()
   if (kind === 'bluebird') return bluebird()
   if (kind === 'brothers') return brothers()

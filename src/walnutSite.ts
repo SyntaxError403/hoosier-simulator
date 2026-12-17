@@ -6,6 +6,7 @@ export const walnutNames = {
   brothers: 'Brothers Bar & Grill',
   yogis: 'Yogi’s Bar & Grill',
   taco: 'Taco Bell',
+  sports: 'Kilroy’s Sports',
 }
 export type WalnutID = keyof typeof walnutNames
 type Stop = {
@@ -69,6 +70,16 @@ const stops: Stop[] = [
     street: '309 N Walnut Street',
     inside: 'Downtown Bloomington',
   },
+  {
+    id: 'sports',
+    label: 'Kilroy’s Sports',
+    alias: 'Kilroys Sports Bar The Jungle Nightclub The Atrium DJ dance floor',
+    view: [-607.15, -284.8, 280, 12],
+    side: -1,
+    door: [-616.1, -282],
+    street: '319 N Walnut Street',
+    inside: 'Jungle upstairs · Atrium right',
+  },
 ]
 export const walnutPins = stops.map((p) => ({
   ...p,
@@ -76,6 +87,7 @@ export const walnutPins = stops.map((p) => ({
   alias: p.alias + ' ' + p.street,
 }))
 export function walnutDoor(x: number, z: number) {
-  if (x < -643 || x > -590 || z < -277 || z > -168) return
+  if (x < -643 || x > -590 || z < -305 || z > -168) return
+  if (Math.hypot(x + 616.1, z + 294.8) < 9.6) return 'sports'
   return walnutPins.find(({ door: [u, v] }) => Math.hypot(x - u, z - v) < 9.6)?.id
 }
