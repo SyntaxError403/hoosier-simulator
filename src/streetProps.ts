@@ -63,19 +63,22 @@ function curbsideStopPoint(
   z: number,
   nx: number,
   nz: number,
+  ux: number,
+  uz: number,
   half: number,
   roads: Road[],
 ) {
-  // Walkability alone includes the carriageway. At intersections, keep
-  // probing until the post clears every vehicle road, including the crossing
-  // street, then let the mapped sidewalk mask reject lawns and buildings.
-  for (const extra of [0.85, 1.55, 2.25, 3.1, 4.1, 5.3, 6.8]) {
-    const px = x + nx * (half + extra)
-    const pz = z + nz * (half + extra)
-    if (!walkable(px, pz)) continue
-    if (roads.some((road) => !footway(road.type) && roadDistance(px, pz, road) < 0.85)) continue
-    return { x: px, z: pz }
-  }
+  // Walkability alone includes the carriageway. A perpendicular search from
+  // the junction center can land in the crossing street, so move back along
+  // the approach and outward onto the actual mapped sidewalk corner.
+  for (const setback of [2.5, 4, 6, 8])
+    for (const extra of [0.55, 1.1, 1.8, 2.7, 3.8]) {
+      const px = x - ux * setback + nx * (half + extra)
+      const pz = z - uz * setback + nz * (half + extra)
+      if (!walkable(px, pz)) continue
+      if (roads.some((road) => !footway(road.type) && roadDistance(px, pz, road) < 0.85)) continue
+      return { x: px, z: pz }
+    }
 }
 
 function along(roads: Road[], spacing: number, callback: (road: Road, x: number, z: number, dx: number, dz: number) => void) {
@@ -176,7 +179,7 @@ export function streetProps(scene: T.Scene, data: MapData) {
       if (len < 0.01) continue
       const ux = dx / len, uz = dz / len, nx = -uz, nz = ux
       for (const side of [-1, 1]) {
-        const point = curbsideStopPoint(x, z, nx * side, nz * side, width(road) * 0.5, data.roads)
+        const point = curbsideStopPoint(x, z, nx * side, nz * side, ux, uz, width(road) * 0.5, data.roads)
         if (!point) continue
         const key = `${Math.round(point.x)},${Math.round(point.z)}`
         if (seenStop.has(key)) break
