@@ -1,3 +1,4 @@
+import { domainBoard, deskX, deskZ } from './theresa'
 import { atlasContext } from './atlas'
 // Von Lee, level 2. The room sequence follows the walk from the red stair,
 // west through the kitchen to the terrace, then north along the glass wall.
@@ -806,9 +807,22 @@ function workspaces(solid: Obstacle, print: Print) {
 
   // East open office. Low dividers, overhead absorbers, wheeled boards
   // and paired desks against the side windows (38–40).
-  for (const z of [-23.52, -25.157, -28.672, -30.307, -32.008]) bench(5.987, z, z > -30)
+  for (const z of [-25.157, -28.672, -30.307, -32.008]) bench(5.987, z, z > -30)
   for (const x of [5.273, 6.974]) box(putty, x, 2.23, -21.661, 1.497, 0.941, 0.038)
-  print(6, 6.214, 1.217, -21.729, 2.026, 0.97, pi, true)
+  // Theresa's table beneath the acoustic panels, window on the left.
+  domainBoard()
+  table(deskX, deskZ, 1.86, 0.94)
+  solid(deskX, deskZ, 1.86, 0.94)
+  chair(7.03, -22.96, 0, 'red')
+  solid(7.03, -22.96, 0.53, 0.53)
+  for (const [i, x] of [5.13, 4.69].entries()) {
+    box(i ? blue : putty, x, .33, -21.99, .39, .66, .45, .033)
+    box(i ? blue : silver, x, .66, -21.99, .416, .06, .47, .021)
+    box(black, x, .691, -21.99, .31, .006, i ? .09 : .36)
+    solid(x, -21.99, .42, .47)
+  }
+  box(red, 6.12, 1.988, -21.7, .095, .135, .067, .013)
+  box(led, 6.12, 1.99, -21.74, .045, .056, .019, .006)
   board(2.553, -23.816, east, print, solid)
   board(5.729, -33.733, pi, print, solid)
   for (const z of [-27.014, -25.533]) {

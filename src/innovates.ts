@@ -1,3 +1,4 @@
+import { makeTheresa } from './theresa'
 import * as T from 'three/webgpu'
 import { officeLight } from './innovatesLight'
 import { add, box, finish, material, rail, type Mat, type Point } from './builder'
@@ -298,5 +299,5 @@ export async function buildInnovates(stage: (progress: number, message: string) 
   }
   await stage(84, 'Lighting the offices…')
   officeLight(room)
-  return { room, rooms, two, three }
+  return { room, rooms, two, three, theresa: makeTheresa(two) }
 }

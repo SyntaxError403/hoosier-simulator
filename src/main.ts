@@ -157,6 +157,7 @@ cameras.push(
   westView, northView, globeView, stairView,
   ...barViews,
 )
+const theresaView = cameras.push(fromDoor([6.18, -23.28, 171, -29, second]))
 
 const get = <U extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as U
 const canvas = get<HTMLCanvasElement>('view'),
@@ -1462,6 +1463,8 @@ function frame(t: number) {
     upstairs ? 'pub' : x > -135 && x < -114 && z > 39.5 && z < 52 && outdoors() ? 'yard' : undefined
   orderTick(dt, camera, room?.scene ?? scene, ordering ? bar : undefined)
   lemonsTick?.(dt, camera, upstairs && !inHall)
+  if (office && officeY === second && !reduced.checked)
+    office.theresa(dt, x - doorX, z - doorZ)
   hallDoor?.tick(dt, reduced.checked)
   hoops?.update(dt, inHall, reduced.checked, get('audio').textContent === 'Sound on')
   beginChatter(t,!photo.active&&!ride&&!sprint.game&&!kicks?.active&&!tennis?.active&&!rituals?.busy&&!pool?.active&&!nicks?.seated&&!inHall&&!upstairs&&officeY===undefined)
@@ -1801,7 +1804,7 @@ async function init() {
     liveGame = createLiveFootball(bowl, sound)
     built = true
   }
-  const first = params.get('place') === 'INNOVATES' ? firstOfficeView + 1 :
+  const first = params.get('place') === 'THERESA' ? theresaView : params.get('place') === 'INNOVATES' ? firstOfficeView + 1 :
     params.get('view') === '0' ? 10 : Number(params.get('view')) || 2
   const startSite=destination(params.get('place')||undefined)
   if(startSite){
