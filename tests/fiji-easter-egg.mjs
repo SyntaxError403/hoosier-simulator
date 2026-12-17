@@ -15,6 +15,8 @@ try {
   await page.goto(base + '?study&gpu=gl')
   await page.waitForFunction(() => window.walkStudy && document.querySelector('#boot').hidden, null, { timeout: 75000 })
   assert.equal(await page.evaluate(() => !!walkStudy.scene.getObjectByName('FIJI statues')), false)
+  await page.keyboard.press('p')
+  assert.equal(await page.evaluate(() => !!walkStudy.scene.getObjectByName('FIJI statues')), false)
 
   await page.evaluate(() => walkStudy.jump(224.3, -325.5, 0, 12))
   await page.keyboard.press('p')
