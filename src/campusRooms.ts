@@ -1,3 +1,4 @@
+import { cade } from './cade'
 import { alleyBar } from './alleyBar'
 import { rootCellar } from './rootCellar'
 import { kilroysSports } from './kilroysSports'
@@ -14,6 +15,7 @@ import { wrightDining } from './wrightDining'
 import { readHall } from './readHall'
 
 export function makeCampusRoom(kind: 'union' | 'dorm' | 'media' | 'wright' | 'read' | WalnutID, onEject:()=>void) {
+  if (kind === 'cade') return cade()
   if (kind === 'alley') return alleyBar()
   if (kind === 'cellar') return rootCellar()
   if (kind === 'sports') return kilroysSports()

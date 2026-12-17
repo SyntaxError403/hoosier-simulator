@@ -3,6 +3,7 @@ import { alleyFront, cellarFront } from './kirkwoodBars'
 import { walnutNames, walnutPins, walnutDoor } from './walnutSite'
 import { shopAt, shopPins } from './shopSites'
 import { collegeFronts, mrCopy, jordanSquare } from './shopFronts'
+import { srsc } from './srsc'
 import { walnutFronts } from './walnutFronts'
 import { poolTable } from './pool'
 import {portrait} from './portrait'
@@ -1648,6 +1649,7 @@ async function init() {
       for (const [bx, bz, yaw] of readingBenches) if (bx < -33 === (zone !== 0)) seat(bx, bz, yaw)
     })
   register(-927,-657,trades)
+  register(1220,-790,root=>srsc(root,data.buildings.find(b=>b.code==='BL475')))
   register(-615,-220,walnutFronts)
   register(-766,-14,alleyFront)
   register(-560,11,cellarFront)

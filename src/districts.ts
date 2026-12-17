@@ -533,6 +533,7 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
         }
         const weather = tint * (court ? 0.819 : 1)
         strip(facade, 0, len, low, eave - low, 0, 0, weather)
+        if (b.code === 'BL475') continue
         if (shopWall((x + x2) / 2, (z + z2) / 2)) continue
         if (specialWall(b.name, (x+x2)/2, (z+z2)/2)) continue
         // Preserve short returns in the wall without creating a separate

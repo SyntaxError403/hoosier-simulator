@@ -266,6 +266,8 @@ export async function loadWorld(withParking = true) {
 // Match the walk mesh above the terrain. Keep the underlying elevation
 // field unchanged so other geometry still meets the ground.
 export function walkLift(x: number, z: number) {
+  if (Math.abs(x-1253.45)<3.55 && z>=-804 && z<=-795)
+    return Math.max(.03,level(1253.45,-804)+Math.min(18,1+Math.floor((z+804)/.37))*.15-level(x,z))
   const floor = millHeight(x, z)
   if (floor !== undefined) return floor - level(x, z)
   if (x > 698 && x < 708 && z > -228 && z < -205) {

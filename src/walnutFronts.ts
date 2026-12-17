@@ -747,6 +747,19 @@ export function walnutFronts(root: T.Group) {
     logo = signs(),
     glass = glassPane()
   videoFront(facade(print, glass, -633, -209.03, pi), logo)
+  const arcade = facade(print, glass, -616.93, -202.45, east)
+  arcade.block(brick,0,3.9,-.28,11.65,8.6,.64)
+  arcade.block(iron,0,2,.08,10.96,4.2,.2)
+  for (const side of [-1,1]) {
+    arcade.windowBay(side*3.18,.39,3.96,2.87,4,.22)
+    arcade.text(side<0?'PINBALL':'ARCADE',side*3.18,1.92,.39,1.42,.32,'#171324','#ff7396','bold 84px monospace')
+    for (const u of [1.27,3.97]) arcade.windowBay(side*u,5,1.57,2.31,2,.11)
+    arcade.gooseneck(side*2,4.54)
+  }
+  arcade.door(0,0,1.94,.23)
+  arcade.block(iron,0,3.94,.26,5.55,1.13,.32)
+  arcade.text('THE  C A D E',0,3.94,.43,5.34,1,'#1e1121','#ffefd3','900 86px monospace')
+  arcade.block(m.cast,0,8.16,.09,11.78,.24,.43)
   birdFront(facade(print, glass, -592.99, -181, west), logo)
   brothersFront(facade(print, glass, -616.92, -184, east), logo)
   yogisFront(facade(print, glass, -592.81, -238.5, west), logo)

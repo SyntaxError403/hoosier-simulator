@@ -1,6 +1,7 @@
 // Street-side map arrivals and the corresponding first-person door triggers.
 // The first two view coordinates stay outside the GIS collision polygons.
 export const walnutNames = {
+  cade: 'The Cade',
   vid: 'Video Saloon',
   alley: 'Alley Bar',
   cellar: 'The Root Cellar',
@@ -51,6 +52,16 @@ const stops: Stop[] = [
     door: [-633, -209.15],
     street: '105 W 7th Street',
     inside: 'Pool room · Six tables',
+  },
+  {
+    id: 'cade',
+    label: 'The Cade',
+    alias: 'arcade cabinets video games bar',
+    view: [-609.7, -202.45, 270, 9],
+    side: -1,
+    door: [-616.95, -202.45],
+    street: '217 N Walnut Street',
+    inside: 'Arcade · Walk up to a cabinet',
   },
   {
     id: 'brothers',

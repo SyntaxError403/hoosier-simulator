@@ -34,7 +34,7 @@ export function specialWall(name: string, x: number, z: number) {
   if (x <= -660 || x >= -580 || z <= -279 || z >= -167) return false
   return (
     (Math.abs(z + 208.7) < 0.4 && x < -617 && x > -640) ||
-    (Math.abs(x + 617.4) < 0.4 && z > -197) ||
+    (Math.abs(x + 617.4) < 0.4 && z > -209) ||
     (Math.abs(x + 592.7) < 0.4 && z > -190) ||
     (Math.abs(x + 629.1) < 0.25 && z < -259)
   )

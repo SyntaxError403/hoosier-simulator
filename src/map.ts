@@ -215,7 +215,7 @@ function prepare(data: CampusData) {
     if (name === 'Herman B Wells Library') continue
     const alias = name.startsWith('Student Recreational') ? 'SRSC'
       : name === 'Bart Kaufman Field' ? 'Baseball stadium' : ''
-    const view = approach(p,data.bounds)
+    const view = alias === 'SRSC' ? [1252.8,-822,180,9] : approach(p,data.bounds)
     if (view) halls.push({ name, view, alias })
   }
   return {

@@ -1,0 +1,67 @@
+#cadePlay {
+  position: fixed;
+  bottom: max(90px, calc(80px + env(safe-area-inset-bottom)));
+  right: 18px;
+  z-index: 3;
+  background: #251638;
+  color: #fff1d6;
+  border: 1px solid #ff82bc;
+}
+#cadePlay[hidden],
+body:has(#groupPanel:not([hidden])) #cadePlay {
+  display: none;
+}
+#cadeGame {
+  color: #fff5e8;
+  background: #100d20;
+  border: 1px solid var(--neon);
+  border-radius: 16px;
+  padding: 14px;
+  width: min(88vw, 53dvh, 420px);
+  font: 14px monospace;
+  text-align: center;
+}
+#cadeGame::backdrop {
+  background: #08031ad9;
+}
+#cadeGame header,
+#cadeGame footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+#cadeGame strong {
+  color: var(--neon);
+  font-size: 18px;
+}
+#cadeGame canvas {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  image-rendering: pixelated;
+}
+#cadeGame button {
+  touch-action: none;
+  user-select: none;
+  color: var(--neon);
+  background: #2b2441;
+  min-height: 42px;
+  padding: 5px 12px;
+  font: bold 19px monospace;
+}
+#cadeGame footer button {
+  flex: 1;
+}
+#cadeGame button:active {
+  background: #574566;
+}
+#cadeGame small {
+  display: block;
+  margin-top: 10px;
+}
+@media (pointer: coarse) {
+  #cadeGame small {
+    display: none;
+  }
+}
