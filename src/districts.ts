@@ -763,7 +763,7 @@ export function streamedWorld(scene: T.Scene) {
       const place = (u: number, v: number) => {
         if (
           courtAt(u,v,3) ||
-          (u>1837 && u<1868 && v>40 && v<56) || // Clark Street yard
+          (u>1822 && u<1868 && v>40 && v<56) || // Clark Street yard and open garage
           parties.some(p => Math.abs(p.x-u)<4.55 && Math.abs(p.z-v)<4.65) ||
           (u>325 && u<473 && v> -1838 && v< -1790) ||
           d?.approaches?.some(([px,pz,s,c])=>{

@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
-import { add, m, material, rail, type Point, type Mat } from './builder'
+import { add, box, m, material, rail, type Point, type Mat } from './builder'
+import { garageWalls, garageX, garageZ } from './clarkSite'
 import { facade } from './walnutFronts'
 import { lettering } from './lettering'
 import { level, randomSource } from './site'
@@ -67,6 +68,8 @@ export function clarkHouse() {
       b(trim, edge, 1.97, d, 0.09, 1.49, 1.15)
       b(glass, edge + s * 0.05, 1.97, d, 0.05, 1.36, 1.03)
       b(m.white, edge + s * 0.09, 1.97, d, 0.04, 0.052, 1.04)
+      if (s > 0)
+        for (const offset of [-0.72, 0.72]) b(shutter, edge + 0.02, 1.97, d + offset, 0.06, 1.5, 0.29)
     }
   }
   b(trim, -1.38, 1.13, 0.12, 2.24, 0.078, 0.24)
@@ -95,6 +98,79 @@ export function clarkHouse() {
   b(timber, 4.08, 1.49, -1.16, 0.15, 0.083, 2.42)
   b(timber, 4.08, 1.17, 0.62, 0.15, 0.092, 1.45, 1, 0.47)
   yard()
+  garage(siding, roof, timber)
+}
+
+function garage(siding: Mat, roof: Mat, timber: Mat) {
+  const y = level(garageX, garageZ)
+  const at = (u: number, h: number, d: number): Point => [garageX + d, y + h, garageZ - u]
+  const b = (mat: Mat, u: number, h: number, d: number, w: number, height: number, depth: number, tint = 1) =>
+    box(mat, ...at(u, h, d), depth, height, w, 0, tint)
+  for (const [x0, x1, z0, z1] of garageWalls)
+    box(siding, (x0 + x1) / 2, y + 1.12, (z0 + z1) / 2, x1 - x0, 2.82, z1 - z0)
+  // The lined side walls get progressively darker behind the raised door.
+  b(m.cast, 0, 1.14, -7.92, 6.08, 2.82, 0.04, 0.51)
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 13; i++)
+      b(m.cast, side * 3.03, 1.14, -0.43 - i * 0.6, 0.035, 2.82, 0.61, 1.06 - 0.045 * i)
+  }
+  b(siding, 0, 2.39, -0.11, 4.88, 0.28, 0.22)
+  // Horizontal siding on both gables, with a wide opening on the east.
+  for (const d of [0, -8.15]) {
+    const outward = d === 0 ? 1 : -1
+    for (let i = 0; i < 10; i++) {
+      const w = 6.55 - i * 0.655
+      b(siding, 0, 2.6 + i * 0.14, d - outward * 0.08, w, 0.142, 0.16)
+      b(siding, 0, 2.54 + i * 0.14, d + outward * 0.01, w, 0.014, 0.022, 0.68)
+    }
+    for (let i = 1; i <= 18; i++) {
+      if (d === 0 && i <= 16) {
+        for (const s of [-1, 1]) b(siding, s * 2.845, i * 0.14, 0.012, 0.8, 0.016, 0.026, 0.68)
+      } else b(siding, 0, i * 0.14, d + outward * 0.012, 6.48, 0.016, 0.026, 0.68)
+    }
+  }
+  for (const s of [-1, 1]) {
+    const pitch = -s * Math.atan(0.43)
+    for (const [mat, d, depth] of [
+      [roof, -4.075, 8.78],
+      [m.white, 0.36, 0.11],
+      [m.white, -8.51, 0.11],
+    ] as const)
+      add(
+        new T.BoxGeometry(3.96, 0.14, depth).rotateZ(pitch).rotateY(Math.PI / 2),
+        mat,
+        at(s * 1.79, 3.18, d),
+        1,
+        2,
+      )
+    b(m.white, s * 3.58, 2.38, -4.075, 0.11, 0.17, 8.89)
+    b(m.white, s * 2.45, 1.13, 0.039, 0.11, 2.34, 0.085)
+    b(m.white, s * 3.21, 1.19, 0.037, 0.12, 2.64, 0.082)
+    for (let i = 1; i <= 17; i++) b(siding, s * 3.26, i * 0.14, -4.075, 0.025, 0.016, 8.14, 0.68)
+    // Galvanized tracks supporting the raised sectional door.
+    b(m.iron, s * 2.51, 2.3, -1.59, 0.055, 0.064, 2.8)
+    b(m.iron, s * 2.51, 1.16, -0.26, 0.055, 2.3, 0.06)
+    for (let i = 0; i < 13; i++) b(timber, s * 2.99, 1.22, -0.5 - i * 0.6, 0.1, 2.68, 0.055)
+  }
+  b(m.white, 0, 2.28, 0.042, 4.97, 0.115, 0.086)
+  b(roof, 0, 3.97, -4.075, 0.17, 0.09, 8.87)
+  for (let i = 0; i < 4; i++) {
+    b(m.white, 0, 2.34, -0.56 - i * 0.55, 4.93, 0.065, 0.538)
+    b(m.iron, 0, 2.29, -0.56 - i * 0.55, 4.9, 0.033, 0.036)
+  }
+  for (let i = 0; i < 11; i++) b(timber, -2.93 + i * 0.586, 1.22, -7.86, 0.064, 2.68, 0.15)
+  for (let i = 0; i < 10; i++) b(timber, 0, 2.55, -0.49 - i * 0.78, 6.17, 0.15, 0.08)
+  b(timber, 0, 2.43, -3.12, 0.065, 0.06, 5.86)
+  b(m.iron, 0, 2.33, -3.57, 0.32, 0.21, 0.51)
+  b(m.iron, 0, 2.43, -5.75, 1.34, 0.09, 0.22)
+  b(m.lamp, 0, 2.37, -5.75, 1.24, 0.04, 0.17)
+  // A small tool rack on the rear wall.
+  for (const h of [0.68, 1.25, 1.82]) b(timber, -1.49, h, -7.63, 2.25, 0.055, 0.45)
+  for (const u of [-2.47, -0.51]) b(m.iron, u, 0.92, -7.52, 0.052, 1.94, 0.05)
+  for (const u of [-1.97, -1.33, -0.82]) {
+    b(m.pane, u, 0.89, -7.61, 0.42, 0.36, 0.39)
+    b(m.iron, u, 1.08, -7.61, 0.45, 0.04, 0.41)
+  }
 }
 
 function yard() {
@@ -153,15 +229,18 @@ function yard() {
     ],
     0.9,
   )
-  paving(
-    m.cast,
-    [
-      [1832, 43.15],
-      [1840, 42.42],
-      [1866.1, 42.42],
-    ],
-    2.64,
-  )
+  // Widen the drive behind the house and continue the slab through the bay.
+  const slab = new T.PlaneGeometry(1, 1, 85, 12)
+  for (let i = 0; i <= 85; i++) {
+    const x = 1823.9 + (i * (1866.1 - 1823.9)) / 85
+    const blend = T.MathUtils.smoothstep(x, 1836.4, 1839.6)
+    for (let j = 0; j <= 12; j++) {
+      const z = T.MathUtils.lerp(42.08, 41.1, blend) + (j / 12) * T.MathUtils.lerp(6.64, 2.64, blend)
+      slab.attributes.position.setXYZ(j * 86 + i, x, level(x, z) + 0.062, z)
+    }
+  }
+  slab.computeVertexNormals()
+  add(slab, m.cast, [0, 0, 0], 0.94, 2.7)
   for (const [x, z, r] of [
     [1864, 44.85, 0.37],
     [1863, 54.32, 0.21],

@@ -1,4 +1,5 @@
 import { attachStreets, type StreetData, type Front, type Link } from './streetData'
+import { garageWalls, garageX, garageZ } from './clarkSite'
 import { studioWalls, studioTrees } from './studioSite'
 import { inFootballBowl } from './sideline'
 import { tradeShell, tradesAccess, tradeName, millHeight, tradePavement } from './tradesSite'
@@ -49,6 +50,8 @@ export type District = {
 export const districts = new Map<number, District>()
 export const auditoriumView = [673.4, -213, 84, 12]
 const custom = [
+  ...garageWalls,
+  [1824,1824.53,45.76,48.02], // Tool rack against the rear garage wall.
   // Clark Street front steps, hedge and two tree trunks.
   [1858.55,1859.8,45.05,46.97], [1859,1860.55,47.35,53.53],
   [1863.67,1864.33,44.52,45.18], [1862.8,1863.2,54.12,54.52],
@@ -189,6 +192,8 @@ export async function loadWorld(withParking = true) {
     const x = b.p.reduce((s, a) => s + a[0], 0) / b.p.length,
       z = b.p.reduce((s, a) => s + a[1], 0) / b.p.length
     if (
+      // The open Clark garage uses the individual wall colliders above.
+      (b.source === 'city' && Math.abs(x - (garageX - 4.075)) < 0.1 && Math.abs(z - garageZ) < 0.1) ||
       b.code === 'BL161C' ||
       (x >= -202 && x < -34 && Math.abs(z) < 51) ||
       ['Franklin Hall', 'Bryan Hall', 'Student Building', 'Memorial Stadium'].includes(b.name)

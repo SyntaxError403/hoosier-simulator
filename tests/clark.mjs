@@ -82,9 +82,26 @@ try {
     await waitForRoom(false)
     near(await move(0, 0), 1860.7, 46)
   }
+  // Walk through the open garage, crossing both empty bays. Check the
+  // rear and side walls, the tool rack and the route back to Clark Street.
+  near(await move(0, -3.6), 1860.7, 42.4)
+  near(await move(-24.7, 0), 1836, 42.4)
+  near(await move(0, 1.8), 1836, 44.2)
+  near(await move(-8, 0), 1828, 44.2)
+  near(await move(0, 3), 1828, 47.2)
+  near(await move(6, 0), 1834, 47.2)
+  near(await move(-6, 0), 1828, 47.2)
+  near(await move(0, -6), 1828, 42.64)
+  near(await move(-7, 0), 1824.29, 42.64)
+  near(await move(0, 4), 1824.29, 45.48) // tool rack
+  near(await move(0, -4), 1824.29, 42.64)
+  near(await move(0, 1.5), 1824.29, 44.14)
+  near(await move(11.71, 0), 1836, 44.14)
+  near(await move(0, -1.74), 1836, 42.4)
+  near(await move(31, 0), 1867, 42.4)
   assert.deepEqual(errors, [])
   console.log(
-    'Clark Street passed direct entry, table clearance, map, front walk, exit and re-entry',
+    'Clark Street passed direct entry, table, stairs, map, front walk, exit, re-entry and garage',
     mobile ? 'mobile' : 'desktop',
   )
 } finally {
