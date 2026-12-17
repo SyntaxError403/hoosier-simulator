@@ -14,7 +14,13 @@ try {
   const { paved } = await vite.ssrLoadModule('/src/surfaces.ts')
   const { gardenTrees, gatePiers, gateX, gateZ, carillonView, towerPiers } =
     await vite.ssrLoadModule('/src/arboretumSite.ts')
+  const { bronzes } = await vite.ssrLoadModule('/src/fijiSite.ts')
   const { buildings, surfaces, roads } = await loadWorld()
+  // The FIJI plinths are solid, but the lawn gaps, steps and sidewalk stay open.
+  for (const { x, z } of bronzes) assert(!walkable(x, z))
+  for (const x of [216, 222.8, 225.8])
+    for (let z = -339; z < -333; z += 0.1) assert(walkable(x, z))
+  for (let x = 215; x < 230; x += 0.1) assert(walkable(x, -334))
   const sources = Object.fromEntries(
     ['iu', 'city', 'osm'].map((s) => [s, buildings.filter((b) => b.source === s).length]),
   )

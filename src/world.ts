@@ -1,5 +1,6 @@
 import { attachStreets, type StreetData, type Front, type Link } from './streetData'
 import { garageWalls, garageX, garageZ } from './clarkSite'
+import { fijiBounds } from './fijiSite'
 import { studioWalls, studioTrees } from './studioSite'
 import { inFootballBowl } from './sideline'
 import { tradeShell, tradesAccess, tradeName, millHeight, tradePavement } from './tradesSite'
@@ -55,6 +56,7 @@ const custom = [
   // Clark Street front steps, hedge and two tree trunks.
   [1858.55,1859.8,45.05,46.97], [1859,1860.55,47.35,53.53],
   [1863.67,1864.33,44.52,45.18], [1862.8,1863.2,54.12,54.52],
+  ...fijiBounds,
   [-769.67,-762.69,-25.81,-13.08], // Alley Bar beyond the larger shared GIS shell
   [-566.55,-562.06,9.39,11.2],[-557.44,-552.95,9.39,11.2], // FARM patio rails
   [109.81,112.19,-195.07,-192.93], // Dunn Meadow balloon basket

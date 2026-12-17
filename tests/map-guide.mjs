@@ -47,6 +47,9 @@ try {
     assert.match(await results.first().innerText(), new RegExp(place))
     if (query === 'Wells Library') assert.equal(await results.count(), 1)
   }
+  await input.fill('MrBeast')
+  assert.equal(await results.count(), 0, 'the FIJI statues stay hidden from ordinary map search')
+  await input.fill('The Mill')
   await p.click('#mapWalk')
   await results.first().click()
   await p.locator('#mapBearing').waitFor()
