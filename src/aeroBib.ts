@@ -1,12 +1,22 @@
-// AeroBib (IU startup) race bibs: white fabric panel, patterned bands top and
-// bottom, the round Aero/Bib badge and a big italic number with a coloured
-// keyline. Every cyclist gets their own number and band pattern.
+// AeroBib (IU startup) race bibs, after the brand's reference bib: white
+// fabric panel, two-row checkered bands top and bottom, the round Aero/Bib
+// badge over the top-left of the band, and a tall heavy italic number with a
+// coloured keyline. Every cyclist gets a unique number and colourway; the
+// layout never changes.
 
-const bands = ['checker', 'stripes', 'chevron', 'dots', 'diamond'] as const
-const accents = ['#4a98e6', '#c8243d', '#e9ad1f', '#21a38c', '#ee7429', '#8a5ad8']
-const inks = ['#111216', '#111216', '#1b2a4c', '#111216', '#4a1020']
+// [checker, number keyline, "Aero" lettering]. The first is the reference.
+const colorways = [
+  ['#111214', '#4a98e6', '#4a98e6'],
+  ['#9d1227', '#e0394f', '#e0394f'],
+  ['#14306b', '#e9ad1f', '#e9ad1f'],
+  ['#111214', '#21b38f', '#21b38f'],
+  ['#4b1e78', '#ee7429', '#ee7429'],
+  ['#0f5c4b', '#f2c94c', '#f2c94c'],
+  ['#111214', '#e8344e', '#e8344e'],
+  ['#1d5fbf', '#6fb4ff', '#6fb4ff'],
+] as const
 
-export type BibStyle = { number: number; band: (typeof bands)[number]; accent: string; ink: string }
+export type BibStyle = { number: number; checker: string; accent: string; aero: string }
 
 // 117 first, after the reference bib, then distinct three-digit numbers
 // (263 is coprime with 899, so the first 899 riders never repeat).
@@ -15,12 +25,8 @@ export function bibNumber(i: number) {
 }
 
 export function bibStyle(i: number): BibStyle {
-  return {
-    number: bibNumber(i),
-    band: bands[i % bands.length],
-    accent: accents[Math.floor(i / bands.length + i) % accents.length],
-    ink: inks[(i * 3) % inks.length],
-  }
+  const [checker, accent, aero] = colorways[i % colorways.length]
+  return { number: bibNumber(i), checker, accent, aero }
 }
 
 function rounded(ctx: CanvasRenderingContext2D, w: number, h: number, r: number) {
@@ -33,115 +39,84 @@ function rounded(ctx: CanvasRenderingContext2D, w: number, h: number, r: number)
   ctx.closePath()
 }
 
-function band(ctx: CanvasRenderingContext2D, style: BibStyle, w: number, y: number, h: number) {
-  ctx.save()
-  ctx.beginPath()
-  ctx.rect(0, y, w, h)
-  ctx.clip()
-  ctx.fillStyle = style.ink
-  const cell = h / 2
-  if (style.band === 'checker') {
-    for (let row = 0; row < 2; row++)
-      for (let x = 0, k = 0; x < w; x += cell, k++) if ((k + row) % 2) ctx.fillRect(x, y + row * cell, cell + 0.3, cell + 0.3)
-  } else if (style.band === 'stripes') {
-    ctx.fillRect(0, y, w, h * 0.28)
-    ctx.fillRect(0, y + h * 0.72, w, h * 0.28)
-    ctx.fillStyle = style.accent
-    ctx.fillRect(0, y + h * 0.4, w, h * 0.2)
-  } else if (style.band === 'chevron') {
-    ctx.fillRect(0, y, w, h)
-    ctx.fillStyle = '#fbfbf8'
-    for (let x = -h; x < w + h; x += h * 0.9) {
-      ctx.beginPath()
-      ctx.moveTo(x, y)
-      ctx.lineTo(x + h * 0.35, y)
-      ctx.lineTo(x + h * 0.75, y + h / 2)
-      ctx.lineTo(x + h * 0.35, y + h)
-      ctx.lineTo(x, y + h)
-      ctx.lineTo(x + h * 0.4, y + h / 2)
-      ctx.fill()
-    }
-  } else if (style.band === 'dots') {
-    ctx.fillRect(0, y, w, h)
-    ctx.fillStyle = style.accent
-    for (let x = cell / 2, k = 0; x < w; x += cell, k++) {
-      ctx.beginPath()
-      ctx.arc(x, y + (k % 2 ? h * 0.3 : h * 0.7), cell * 0.28, 0, Math.PI * 2)
-      ctx.fill()
-    }
-  } else {
-    ctx.fillRect(0, y, w, h)
-    ctx.fillStyle = '#fbfbf8'
-    for (let x = 0; x < w + h; x += h) {
-      ctx.beginPath()
-      ctx.moveTo(x, y + h * 0.12)
-      ctx.lineTo(x + h * 0.38, y + h / 2)
-      ctx.lineTo(x, y + h * 0.88)
-      ctx.lineTo(x - h * 0.38, y + h / 2)
-      ctx.fill()
-    }
-  }
-  ctx.restore()
+function checkers(ctx: CanvasRenderingContext2D, color: string, w: number, y: number, h: number, phase: number) {
+  const cell = h / 2,
+    count = Math.round(w / cell),
+    step = w / count
+  ctx.fillStyle = color
+  for (let row = 0; row < 2; row++)
+    for (let k = 0; k < count; k++)
+      if ((k + row + phase) % 2) ctx.fillRect(k * step, y + row * cell, step + 0.3, cell + 0.3)
 }
 
 // Draws a w×h bib with its top-left corner at the current origin.
 export function drawAeroBib(ctx: CanvasRenderingContext2D, w: number, h: number, style: BibStyle) {
   ctx.save()
-  ctx.fillStyle = '#20232a'
-  rounded(ctx, w, h, h * 0.09)
+  // Dark rim, then the white fabric panel.
+  ctx.fillStyle = '#2a2d33'
+  rounded(ctx, w, h, h * 0.085)
   ctx.fill()
+  const rim = h * 0.016
   ctx.save()
-  ctx.translate(h * 0.018, h * 0.018)
-  const iw = w - h * 0.036,
-    ih = h - h * 0.036
-  rounded(ctx, iw, ih, h * 0.08)
+  ctx.translate(rim, rim)
+  const iw = w - rim * 2,
+    ih = h - rim * 2
+  rounded(ctx, iw, ih, h * 0.075)
   ctx.clip()
-  ctx.fillStyle = '#f7f6f1'
+  ctx.fillStyle = '#f6f6f3'
   ctx.fillRect(0, 0, iw, ih)
-  // A light woven texture.
-  ctx.fillStyle = '#00000010'
-  for (let y = 0; y < ih; y += h * 0.03) ctx.fillRect(0, y, iw, h * 0.008)
-  const bh = ih * 0.14
-  band(ctx, style, iw, ih * 0.025, bh)
-  band(ctx, style, iw, ih - bh - ih * 0.025, bh)
+  // Woven texture and a soft fold.
+  ctx.fillStyle = '#0000000b'
+  for (let y = 0; y < ih; y += h * 0.022) ctx.fillRect(0, y, iw, h * 0.007)
+  for (let x = 0; x < iw; x += h * 0.022) ctx.fillRect(x, 0, h * 0.007, ih)
+  const fold = ctx.createLinearGradient(0, ih * 0.55, iw, ih * 0.75)
+  fold.addColorStop(0, '#00000000')
+  fold.addColorStop(0.5, '#00000012')
+  fold.addColorStop(1, '#00000000')
+  ctx.fillStyle = fold
+  ctx.fillRect(0, 0, iw, ih)
+  const band = ih * 0.155
+  checkers(ctx, style.checker, iw, ih * 0.035, band, 1)
+  checkers(ctx, style.checker, iw, ih - band - ih * 0.035, band, 0)
   ctx.restore()
 
-  // Number: italic, black fill with a thick accent keyline.
+  // Number: tall, heavy, italic; dark fill inside a thick coloured keyline.
   ctx.save()
-  ctx.translate(w * 0.56, h * 0.53)
-  ctx.transform(1, 0, -0.2, 1, 0, 0)
+  ctx.translate(w * 0.6, h * 0.53)
+  ctx.transform(0.86, 0, -0.17, 1, 0, 0)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.font = `bold ${h * 0.62}px "Helvetica Neue", Helvetica, Arial, sans-serif`
+  ctx.font = `bold ${h * 0.58}px "Helvetica Neue", Helvetica, Arial, sans-serif`
   ctx.lineJoin = 'round'
-  ctx.lineWidth = h * 0.065
-  ctx.strokeStyle = style.accent
   const text = String(style.number)
-  ctx.strokeText(text, 0, 0, w * 0.74)
-  ctx.fillStyle = style.ink
-  ctx.fillText(text, 0, 0, w * 0.74)
+  const fit = (w * 0.64) / 0.86
+  ctx.lineWidth = h * 0.05
+  ctx.strokeStyle = style.accent
+  ctx.strokeText(text, 0, 0, fit)
+  ctx.fillStyle = '#121316'
+  ctx.fillText(text, 0, 0, fit)
   ctx.restore()
 
-  // Badge.
-  const r = h * 0.2
+  // Badge: black disc with a white ring, overlapping the top-left band.
+  const r = h * 0.19
   ctx.save()
-  ctx.translate(h * 0.25, h * 0.25)
-  ctx.fillStyle = '#f7f6f1'
+  ctx.translate(h * 0.27, h * 0.25)
+  ctx.fillStyle = '#f6f6f3'
   ctx.beginPath()
-  ctx.arc(0, 0, r * 1.12, 0, Math.PI * 2)
+  ctx.arc(0, 0, r * 1.13, 0, Math.PI * 2)
   ctx.fill()
-  ctx.fillStyle = '#111216'
+  ctx.fillStyle = '#121316'
   ctx.beginPath()
   ctx.arc(0, 0, r, 0, Math.PI * 2)
   ctx.fill()
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.transform(1, 0, -0.22, 1, 0, 0)
-  ctx.font = `bold ${r * 0.62}px "Helvetica Neue", Helvetica, sans-serif`
-  ctx.fillStyle = '#4a98e6'
-  ctx.fillText('Aero', 0, -r * 0.27, r * 1.6)
-  ctx.fillStyle = '#f7f6f1'
-  ctx.fillText('Bib', r * 0.05, r * 0.36, r * 1.3)
+  ctx.transform(1, 0, -0.24, 1, 0, 0)
+  ctx.font = `bold ${r * 0.6}px "Helvetica Neue", Helvetica, Arial, sans-serif`
+  ctx.fillStyle = style.aero
+  ctx.fillText('Aero', 0, -r * 0.24, r * 1.6)
+  ctx.fillStyle = '#f6f6f3'
+  ctx.fillText('Bib', r * 0.06, r * 0.36, r * 1.2)
   ctx.restore()
   ctx.restore()
 }
