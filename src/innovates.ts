@@ -6,7 +6,8 @@ import { randomSource } from './site'
 import { doorX, doorZ, threshold } from './vonlee'
 import { innovatesTwo } from './innovatesTwo'
 import { innovatesThree } from './innovatesThree'
-import { paint, glass, black, oak, led, carpet, floorPatch, type Block } from './innovatesKit'
+import { paint, glass, black, oak, led, carpet, floorPatch, prepareSurfaces, type Block } from './innovatesKit'
+import { phone, safeStart } from './resources'
 import {
   mouth,
   top,
@@ -188,9 +189,11 @@ function stairwell() {
 // Each storey uses one alpha map, independent of viewing angle and sun shadows.
 function contacts(blocks: Block[]) {
   const c = document.createElement('canvas')
-  c.width = 512
-  c.height = 1024
+  const scale = phone || safeStart ? 0.5 : 1
+  c.width = 512 * scale
+  c.height = 1024 * scale
   const ctx = c.getContext('2d')!
+  ctx.scale(scale, scale)
   for (const [a, b, d, e] of blocks) {
     const x = ((a + 11) * 512) / 19,
       z = ((d + 38.2) * 1024) / 33.4
@@ -198,7 +201,7 @@ function contacts(blocks: Block[]) {
       h = ((e - d) * 1024) / 33.4
     ctx.fillStyle = '#130f1051'
     ctx.shadowColor = '#190f1299'
-    ctx.shadowBlur = 11
+    ctx.shadowBlur = 11 * scale
     ctx.fillRect(x, z, w, h)
   }
   const shade = material(0x27211c)
@@ -255,29 +258,45 @@ function prepare(root: T.Group) {
     }
   }
 }
-export function buildInnovates(scene: T.Scene) {
+export async function buildInnovates(stage: (progress: number, message: string) => Promise<void>) {
+  await stage(15, 'Opening the Von Lee building…')
+  prepareSurfaces()
   const room = new T.Group()
   room.name = 'IU Innovates · Von Lee'
   room.position.set(doorX, threshold(), doorZ)
-  scene.add(room)
+  room.visible = false
   const rooms: Rooms = { two: [], three: [] }
   const stair = new T.Group()
   stair.name = 'Stairwell'
   room.add(stair)
   stairwell()
   prepare(stair)
+  const two = new T.Group(), three = new T.Group()
+  // Finish each geometry batch before yielding. The shared builder must
+  // never hold unfinished office geometry across an animation frame.
   for (const h of [second, third]) {
-    const group = new T.Group()
+    await stage(h === second ? 32 : 60, h === second ? 'Furnishing floor 2…' : 'Furnishing floor 3…')
+    const group = h === second ? two : three
     room.add(group)
     group.name = h === second ? 'Level 2' : 'Level 3'
     group.position.y = h
+    const finishShell = () => {
+      // The stairwell looks up through both floors. Keep the walls, floor
+      // slabs and ceilings in view even when the desks are out of sight.
+      const shell = new T.Group()
+      shell.position.y = h
+      shell.name = group.name + ' · shell'
+      room.add(shell)
+      prepare(shell)
+    }
     const blocks = h === second ? rooms.two : rooms.three
     slab(h)
-    if (h === second) innovatesTwo(group, blocks)
-    else innovatesThree(group, blocks)
+    if (h === second) innovatesTwo(blocks, finishShell)
+    else innovatesThree(group, blocks, finishShell)
     contacts(blocks)
     prepare(group)
   }
+  await stage(84, 'Lighting the offices…')
   officeLight(room)
-  return { room, rooms }
+  return { room, rooms, two, three }
 }

@@ -4,12 +4,15 @@
 import * as T from 'three/webgpu'
 import { normalWorldGeometry, positionWorld, output, texture3D, vec3, vec4, smoothstep } from 'three/tsl'
 import { led } from './innovatesKit'
+import { phone, safeStart } from './resources'
 
 export function officeLight(room: T.Group) {
-  const nx = 154,
-    ny = 105,
-    nz = 287,
-    scale = 7
+  // Same extent at both resolutions. Keep the phone's two working volumes
+  // below 3.4 MB combined and the longest edge under 256 texels.
+  const scale = phone || safeStart ? 5 : 7
+  const nx = 22 * scale,
+    ny = 15 * scale,
+    nz = 41 * scale
   const plane = nx * ny
   const density = new Uint8Array(plane * nz)
   const origin = new T.Vector3(-12.5, -1, -39.5)

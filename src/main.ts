@@ -76,6 +76,7 @@ import { pubX, pubY, pubZ, barViews, onDeck, stairHeight, deckHeight } from './p
 import { pub } from './pub'
 import type { createHoops } from './hoops'
 import { vonView, doorX, doorZ, threshold } from './vonlee'
+import { buildInnovates } from './innovates'
 import { firstOfficeView, officeViews, secondFloorViews, second, third, stepInside } from './innovatesWalk'
 // Interior views carry their elevation in the optional fifth camera coordinate.
 const fromDoor = ([a, b, h, p, y]: number[]) => [doorX + a, doorZ + b, h, p, y]
@@ -193,7 +194,7 @@ let hallDoor: ReturnType<typeof pub>['hall'] | undefined
 let orderTick: ReturnType<typeof upstairsOrder>|undefined
 let lemonsTick: ((dt: number, camera: T.PerspectiveCamera, upper: boolean) => void) | undefined
 let hoops: ReturnType<typeof createHoops> | undefined
-type Office = ReturnType<typeof import('./innovates').buildInnovates>
+type Office = Awaited<ReturnType<typeof buildInnovates>>
 let office: Office | undefined, loadingOffice: Promise<void> | undefined
 let ballantineY:number|undefined
 let officeY: number | undefined
@@ -254,26 +255,44 @@ function atOffice() {
     (x > -94 && x < -72 && Math.abs(z) < 10 && Math.cos(heading) > 0.25)
   )
 }
+function updateOfficeDetail() {
+  if (!office || officeY === undefined) return
+  // At the entrance only the stairs and the building shell are visible.
+  // Bring the next office into view as soon as its flight starts.
+  const two = officeY > 0 && officeY < third
+  const three = officeY > second
+  if (two === office.two.visible && three === office.three.visible) return
+  watchBuffers(office.two, two)
+  watchBuffers(office.three, three)
+  shadowDirty = true
+}
 function switchOffice(height?: number) {
   officeY = height
   const inside = height !== undefined
-  if (office) watchBuffers(office.room, inside)
+  if (office) {
+    watchBuffers(office.room, inside)
+    updateOfficeDetail()
+  }
   if (shell.visible !== (height === undefined)) shadowDirty = true
-  shell.visible = !inside
+  watchBuffers(shell, !inside)
   if (inside && !office && !loadingOffice) {
     get('boot').hidden = false
-    loading(35,'Opening the Von Lee building…')
-    loadingOffice = import('./innovates')
-      .then(({ buildInnovates }) => {
-        office = buildInnovates(scene)
-        office.room.visible = officeY !== undefined
+    // Keep the builder in the same release as the running game. An older
+    // tab cannot fetch the previous deployment's hashed room chunk.
+    loadingOffice = buildInnovates((percent, message) => {
+      loading(ready ? percent : 29 + Math.round(percent / 10), message)
+      return paint()
+    })
+      .then((built) => {
+        office = built
+        scene.add(office.room)
+        watchBuffers(office.room, officeY !== undefined)
+        updateOfficeDetail()
         shadowDirty = true
       })
       .catch((e) => {
         console.error(e)
-        shot(49)
-        get('hint').textContent = 'Unable to open Von Lee. Press E to retry.'
-        get('hint').style.opacity = '1'
+        recover('Von Lee could not open. Retry this view in low power or return to Sample Gates.')
       })
       .finally(() => {
         loadingOffice = undefined
@@ -890,7 +909,7 @@ function events() {
   window.addEventListener('orientationchange', reset)
   window.addEventListener('blur', reset)
   document.addEventListener('keydown', (e) => {
-    if (document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
+    if (loadingOffice || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
     if(photo.active){
       if(e.target===get('outfit')&&e.code!=='Escape')return
       if((e.code==='KeyV'||e.code==='Escape')&&!e.repeat)photo.leave()
@@ -1192,6 +1211,7 @@ function recover(message: string) {
   dialog.oncancel = (e) => e.preventDefault()
   function restart(view: number, home = false) {
     const url = lowPowerUrl(home)
+    if (officeY !== undefined) url.searchParams.delete('place')
     url.searchParams.set('view', String(view))
     location.replace(url)
   }
@@ -1204,7 +1224,7 @@ let samples = 0,
   sampleStart = 0
 function draw(t: number) {
   if (stopped) return
-  if (document.hidden || document.querySelector('dialog[open]')) {
+  if (loadingOffice || document.hidden || document.querySelector('dialog[open]')) {
     last = sampleStart = samples = 0
   } else if (clock.take(t, budget.targetFPS, !last)) {
     try {
@@ -1310,6 +1330,7 @@ function frame(t: number) {
     }
     return
   }
+  updateOfficeDetail()
   updatePlaces(reduced.checked ? 0 : dt)
   updateStadium()
   if (spectators && Math.hypot(x - 76, z + 1593) < 376) spectators(reduced.checked ? 0 : dt, camera)
@@ -1592,13 +1613,15 @@ async function init() {
     liveGame = createLiveFootball(bowl, sound)
     built = true
   }
-  const first = params.get('view') === '0' ? 10 : Number(params.get('view')) || 2
+  const first = params.get('place') === 'INNOVATES' ? firstOfficeView + 1 :
+    params.get('view') === '0' ? 10 : Number(params.get('view')) || 2
   const startSite=destination(params.get('place')||undefined)
   if(startSite){
     const [u,v,yaw,tilt]=startSite
     jump(u,v,yaw,tilt)
   } else shot(first === 9 ? 2 : first)
   if (loadingOffice) await loadingOffice
+  if (stopped) return
   updatePlaces(0)
   stream = streamedWorld(scene)
   camera.updateMatrixWorld()

@@ -17,6 +17,7 @@ const b = await chromium.launch({
 const errors = []
 try {
   const p = await b.newPage({ viewport: { width: 1280, height: 786 }, reducedMotion: 'reduce' })
+  await p.addInitScript(() => localStorage.setItem('bloomington.solo', 'yes'))
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('console', (m) => {
     if (m.type() === 'error') errors.push(m.text().slice(0, 300))
@@ -33,6 +34,13 @@ try {
   await snap('door')
   const first = await stats()
   assert.equal(first.baked, true)
+  // Model a tab left open across a deployment: the old chunk is gone.
+  // Both the entrance and the floor shortcuts must still work.
+  await p.route('**/assets/innovates-*.js', (route) => route.fulfill({ status: 404 }))
+  const detail = () => p.evaluate(() => {
+    const room = window.walkStudy.scene.getObjectByName('IU Innovates · Von Lee')
+    return [2, 3].map((level) => room.getObjectByName('Level ' + level).visible)
+  })
   assert.match(await p.locator('#portal').innerText(), /Enter IU/)
   await p.keyboard.press('e')
   await p.waitForFunction(
@@ -45,6 +53,7 @@ try {
   await snap('entrance')
   const entry = await stats()
   assert.equal(entry.officeY, 0)
+  assert.deepEqual(await detail(), [false, false])
   // Move through the same collision controller used by keyboard and touch.
   const go = async (x, z, h) => {
     const [u, v, y] = await p.evaluate(
@@ -90,6 +99,9 @@ try {
     if (i === 0) await snap('signed-stairs')
     if (i === 5) await snap('return-flight')
     if (i === 7) await snap('floor-three')
+    if (i === 0) assert.deepEqual(await detail(), [true, false])
+    if (i === 5) assert.deepEqual(await detail(), [true, true])
+    if (i === 7) assert.deepEqual(await detail(), [false, true])
   }
   for (const point of climb.slice(1, -1).reverse()) await go(...point)
   const loop = async (points) => {

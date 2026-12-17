@@ -3,12 +3,11 @@ import { trident } from './arenaFloor'
 import { add, material } from './builder'
 import { randomSource } from './site'
 import { mouth } from './innovatesWalk'
+import { atlasContext } from './atlas'
 
 function panel(w: number, h: number) {
   const canvas = document.createElement('canvas')
-  canvas.width = w
-  canvas.height = h
-  const c = canvas.getContext('2d')!
+  const c = atlasContext(canvas, w, h, 1024)
   const mat = material(0xffffff, '', 0.48)
   const map = new T.CanvasTexture(canvas)
   map.anisotropy = 8

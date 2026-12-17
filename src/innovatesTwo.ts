@@ -238,7 +238,7 @@ function notices() {
 
 type Print = ReturnType<typeof notices>
 type Obstacle = (x: number, z: number, w: number, d: number) => void
-export function innovatesTwo(_root: T.Group, blocks: Block[]) {
+export function innovatesTwo(blocks: Block[], finishShell: () => void) {
   const print = notices()
   const solid: Obstacle = (x, z, w, d) => {
     blocks.push([x - w / 2, x + w / 2, z - d / 2, z + d / 2])
@@ -331,6 +331,8 @@ export function innovatesTwo(_root: T.Group, blocks: Block[]) {
   solid(-0.605, landingFront - 0.075, 3.71, 0.15)
   box(putty, -0.605, 0.057, landingFront, 3.71, 0.114, 0.021)
   floorPatch(floor, -2.561, 1.25, landingFront, frontWall - 0.07)
+  ceiling(solid)
+  finishShell()
   print(12, -7.81, 1.534, -10.106, 0.326, 0.225, east)
   print(3, -7.809, 1.621, -6.838, 2.98, 1.64, east)
   print(10, -7.773, 1.609, -11.57, 0.59, 0.88, east, true)
@@ -450,7 +452,6 @@ export function innovatesTwo(_root: T.Group, blocks: Block[]) {
   }
   workspaces(solid, print)
   deck(solid)
-  ceiling(solid)
 }
 
 function board(x: number, z: number, angle: number, print: Print, solid: Obstacle) {

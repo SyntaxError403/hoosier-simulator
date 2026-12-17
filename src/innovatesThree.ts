@@ -144,7 +144,7 @@ function artwork() {
   return { spirit, sign, apply }
 }
 
-export function innovatesThree(root: T.Group, blocks: Block[]) {
+export function innovatesThree(root: T.Group, blocks: Block[], finishShell: () => void) {
   const { sign, spirit, apply } = artwork(),
     rng = randomSource(5173)
   function stop(x: number, z: number, w: number, d: number, a = 0) {
@@ -356,6 +356,27 @@ export function innovatesThree(root: T.Group, blocks: Block[]) {
   wall(-10.81, -9.86, -38.2, -38.01)
   windowBay(-8.48, -38.105, S, 2.76, 2.79, true)
   wall(-7.1, 7.81, -38.2, -38.01)
+  // Acoustic ceiling tile faces sit just inside structural depth. The shallow
+  // texture lines stay stable as the player walks under the track fixtures.
+  const tileNoise = randomSource(902)
+  const tiles = canvas(512, 512)
+  tiles.fillStyle = '#d5d3ce'
+  tiles.fillRect(0, 0, 512, 512)
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 4; j++) {
+      tiles.fillStyle = '#a7a5a1'
+      tiles.fillRect(i * 128 + 1, j * 128 + 1, 126, 126)
+      const v = 226 + Math.floor(tileNoise() * 10)
+      tiles.fillStyle = 'rgb(' + v + ',' + (v - 2) + ',' + (v - 6) + ')'
+      tiles.fillRect(i * 128 + 3, j * 128 + 3, 123, 123)
+      tiles.fillStyle = '#99979765'
+      for (let k = 0; k < 279; k++)
+        tiles.fillRect(i * 128 + 4 + 119 * tileNoise(), j * 128 + 4 + 119 * tileNoise(), 1 + tileNoise() * 1.66, 1)
+    }
+  const tile = paintMap(tiles.canvas)
+  tile.map!.wrapS = tile.map!.wrapT = T.RepeatWrapping
+  box(tile, -1.5, 3.252, -21.5, 19, 0.104, 33.4, 0, 1, 0, 2.44)
+  finishShell()
   sign('inspire', -4.58, 2.09, -5.007, 3.76, 0.78, N, '#c2b8aa')
   sign('enterprise', 7.797, 1.62, -8.04, 3, 0.66, W, '#aa663a', '', undefined, pi / 2)
   // Carpet turns left at the landing and pinches down to meet the polished
@@ -901,25 +922,6 @@ export function innovatesThree(root: T.Group, blocks: Block[]) {
   raysAt(-8.101, -6.508, 2.71, 3.015, N)
   raysAt(5.379, -18.866, 3.78, 4.703, E)
   raysAt(6.042, -10.612, 4.02, 3.472, E)
-  // Acoustic ceiling tile faces sit just inside structural depth. The shallow
-  // texture lines stay stable as the player walks under the track fixtures.
-  const tiles = canvas(512, 512)
-  tiles.fillStyle = '#d5d3ce'
-  tiles.fillRect(0, 0, 512, 512)
-  for (let i = 0; i < 4; i++)
-    for (let j = 0; j < 4; j++) {
-      tiles.fillStyle = '#a7a5a1'
-      tiles.fillRect(i * 128 + 1, j * 128 + 1, 126, 126)
-      const v = 226 + Math.floor(rng() * 10)
-      tiles.fillStyle = 'rgb(' + v + ',' + (v - 2) + ',' + (v - 6) + ')'
-      tiles.fillRect(i * 128 + 3, j * 128 + 3, 123, 123)
-      tiles.fillStyle = '#99979765'
-      for (let k = 0; k < 279; k++)
-        tiles.fillRect(i * 128 + 4 + 119 * rng(), j * 128 + 4 + 119 * rng(), 1 + rng() * 1.66, 1)
-    }
-  const tile = paintMap(tiles.canvas)
-  tile.map!.wrapS = tile.map!.wrapT = T.RepeatWrapping
-  box(tile, -1.5, 3.252, -21.5, 19, 0.104, 33.4, 0, 1, 0, 2.44)
   function panel(x: number, z: number, w = 0.609, d = 0.609, h = 3.16) {
     box(skirt, x, h + 0.014, z, w + 0.087, 0.043, d + 0.087)
     box(paint, x, h - 0.006, z, w + 0.046, 0.018, d + 0.046)

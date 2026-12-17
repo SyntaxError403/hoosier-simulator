@@ -19,7 +19,8 @@ glass.forceSinglePass = true
 
 // Alternate the pile direction every 60 cm, with fine loops, backing threads,
 // and an irregular overcheck. Texture coordinates are continuous at cutouts.
-function surface(kind: 'oak' | 'runner' | 'carpet') {
+function surface(mat: Mat, kind: 'oak' | 'runner' | 'carpet') {
+  if (mat.map) return
   const n = 512
   const rng = randomSource(517)
   const texel = new Uint8Array(n * n * 4)
@@ -59,13 +60,18 @@ function surface(kind: 'oak' | 'runner' | 'carpet') {
   tex.wrapS = tex.wrapT = T.RepeatWrapping
   tex.anisotropy = 8
   tex.needsUpdate = true
-  const mat = material(0xffffff, '', wood ? 0.66 : 0.99)
   mat.map = tex
-  return mat
 }
-export const oak = surface('oak'),
-  runner = surface('runner'),
-  carpet = surface('carpet')
+export const oak = material(0xffffff, '', 0.66),
+  runner = material(0xffffff, '', 0.99),
+  carpet = material(0xffffff, '', 0.99)
+
+// Keep the interior code with the game, but only weave the textures on entry.
+export function prepareSurfaces() {
+  surface(oak, 'oak')
+  surface(runner, 'runner')
+  surface(carpet, 'carpet')
+}
 
 export function floorPatch(mat: Mat, x0: number, x1: number, z0: number, z1: number, h = 0.008) {
   const geo = new T.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2)
