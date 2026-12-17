@@ -149,6 +149,24 @@ export class PlazaAudio {
     this.tone(t, pocket ? 260 : 1740, pocket ? 92 : 920, pocket ? .11 : .034, .115 * force)
     this.tone(t + .008, pocket ? 137 : 730, 185, .046, .086 * force)
   }
+  handshake() {
+    if (!this.enabled || !this.ctx) return
+    const t = this.ctx.currentTime
+    for (const [i, hz] of [659, 784, 1047].entries()) this.tone(t + i * 0.11, hz, hz, 0.34, 0.07)
+  }
+  splash() {
+    if (!this.enabled || !this.ctx || !this.noise) return
+    const ctx = this.ctx, t = ctx.currentTime
+    const noise = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain()
+    noise.buffer = this.noise
+    filter.type = 'bandpass'
+    filter.frequency.setValueAtTime(2200, t)
+    filter.frequency.exponentialRampToValueAtTime(420, t + 0.8)
+    gain.gain.setValueAtTime(0.5, t)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.9)
+    noise.connect(filter).connect(gain).connect(ctx.destination)
+    noise.start(t, Math.random() * 4, 1)
+  }
   glass(sank = false) {
     if(!this.enabled||!this.ctx)return
     const t=this.ctx.currentTime

@@ -1,5 +1,6 @@
 import { raceBestKey, raceClock, type Game } from './journalScore'
 import './journal.css'
+import { wellsSpot } from './traditionSites'
 
 // Reuse settings destinations so the view, movement constraints and exits are
 // always the same as if the player picked that destination in the main menu.
@@ -24,6 +25,13 @@ const stops: Stop[] = [
     hint: 'Follow the brick path under the trees',
     view: 14,
     here: (n) => n === 'Dunn’s Woods',
+  },
+  {
+    id: 'wells',
+    label: 'Herman B Wells Plaza',
+    hint: 'Shake his hand for luck',
+    view: 'WELLS',
+    here: (_n, x, z) => Math.hypot(x - wellsSpot.x, z - wellsSpot.z) < 5,
   },
   {
     id: 'globe',

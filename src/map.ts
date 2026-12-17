@@ -78,6 +78,7 @@ const landmarks: Pin[] = [
     view: [35.2, -1.13, 82, 2],
     alias: 'Woodland paths Dunns Woods',
   },
+  { name: 'Herman Wells statue', view: [212.2, -12.2, 45, -14], alias: 'handshake luck bench Herman B Wells Plaza' },
   { name: 'Rose Well House', view: [184.5, 11.8, 84, 8], alias: 'Dunn Woods' },
   { name: 'Kirkwood Observatory', view: [65.7, 100.8, 313, 11], alias: 'Daniel Kirkwood' },
   { name: 'Sundial Circle', view: [144.4, -29.3, 297, 10], alias: 'Klopsch sundial' },

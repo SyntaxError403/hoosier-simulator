@@ -75,6 +75,10 @@ import { readingBenches } from './streetSites'
 import { union } from './union'
 import { wells } from './wells'
 import { fineArts } from './fountain'
+import { fountainDetails } from './fountainDetails'
+import { traditions } from './traditions'
+import { wellsStatue } from './wellsStatue'
+import { onPlazaTrunk, onWellsBench, wellsSpot, wellsView } from './traditionSites'
 import { historic } from './historic'
 import { trackX, trackY, trackZ, trackAngle, trackView } from './trackSite'
 import { armstrong } from './armstrong'
@@ -394,6 +398,7 @@ const tourEntry=get<HTMLButtonElement>('tourEntry')
 let tour:ReturnType<typeof tours>|undefined
 let tennis: ReturnType<typeof createTennis> | undefined
 let scooters: ReturnType<typeof scooterFleet> | undefined
+let rituals: ReturnType<typeof traditions> | undefined
 function outdoors() {
   return !busRide.active && !room && !inHall && !upstairs && officeY === undefined && ballantineY === undefined &&
     !inMarathon(x,z) && !tennis?.active && !sprint.game && !kicks?.active && !tour?.active && stairHeight(x,z) < 0
@@ -798,6 +803,7 @@ function diagnostics() {
   }
 }
 function reset() {
+  rituals?.cancel()
   nicks?.cancel()
   scooters?.drive.stop()
   tennis?.pause()
@@ -879,11 +885,19 @@ function destination(id:string | undefined) {
   if(id==='TENNIS')return tennisView
   if(id==='IUDM'||id==='BL602') return marathonView
   if(id==='SCOOTER') return pickupSites[0].view
+  if(id==='WELLS') return wellsView
   if(id==='PONG') return tableView(parties[0])
   return homes.sites.find(h=>h.codes.includes(id||''))?.view
 }
 function events() {
   joinDance.onclick = () => photo.joinDance()
+  const traditionButton = get<HTMLButtonElement>('tradition')
+  rituals = traditions(scene, traditionButton, sound, () => reduced.checked)
+  traditionButton.onclick = () => {
+    reset()
+    hide()
+    rituals?.start()
+  }
   setupSharing(reset)
   groupFrame=groups(groupSpot,meetPlayer,reset,()=>!photo.active&&!pool?.active&&!nicks?.seated&&!tennis?.active&&!sprint.game&&!kicks?.active&&!stopped)
   watchPower(() => {
@@ -988,6 +1002,7 @@ function events() {
   document.addEventListener('keydown', (e) => {
     if (loadingOffice || document.querySelector('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
     if (roomID === 'vid' && room?.admitted?.() && pool?.key(e)) return
+    if (rituals?.busy) return
     if(photo.active){
       if(e.target===get('outfit')&&e.code!=='Escape')return
       if((e.code==='KeyV'||e.code==='Escape')&&!e.repeat)photo.leave()
@@ -1021,6 +1036,10 @@ function events() {
       return
     }
     if (e.code==='KeyE'&&!e.repeat&&!tourEntry.hidden&&(atPickup(x,z)||atBalloon(x,z))){tourEntry.click();return}
+    if (e.code === 'KeyE' && !e.repeat && !get('tradition').hidden) {
+      get('tradition').click()
+      return
+    }
     if (e.code === 'KeyE' && !e.repeat && !portal.hidden) {
       portal.click()
       return
@@ -1218,6 +1237,8 @@ function walk(f: number, r: number, dt: number) {
     }
     if (prev > 0 && prev < deckHeight) return false
     if (!spectatorAccess(u,v)) return false
+    // Stop short of the statue so the camera never ends up inside it.
+    if (onWellsBench(u, v) || onPlazaTrunk(u, v)) return false
     return upstairs ? (hallDoor?.allowed(u, v) ?? onDeck(u, v)) : tailgateClear(u, v) && walkable(u, v)
   }
   const n = Math.ceil(Math.hypot(dx, dz) / 0.105)
@@ -1355,6 +1376,10 @@ function frame(t: number) {
       preRace = undefined
       lastLocation = 0
     }
+    if (rituals?.busy) {
+      keys.clear()
+      padX = padY = 0
+    }
     const down = (k: string) => Number(keys.has(k))
     const throttle = down('KeyW') - down('KeyS') + down('ArrowUp') - down('ArrowDown') - padY
     const turn = down('KeyD') - down('KeyA') + padX
@@ -1380,6 +1405,7 @@ function frame(t: number) {
     pitch = tracking.pitch
     pose()
   }
+  rituals?.update(dt, camera, x, z, outdoors() && !scooters?.active && !photo.active)
   const party = danceFloor() ? room : undefined
   if (roomID === 'sports' || roomID === 'cellar') joinDance.hidden = !party
   photo.update(dt, camera, party ? localX : x, party ? localZ : z, heading, reduced.checked, party, localY)
@@ -1616,6 +1642,7 @@ async function init() {
   register(909,275,jordanSquare)
   register(120, 0, woodline)
   register(134, -34, crescent)
+  register(wellsSpot.x, wellsSpot.z, wellsStatue)
   register(263, -125, union)
   register(845, -494, wells)
   register(769, -636, oneill)
@@ -1626,6 +1653,7 @@ async function init() {
   register(gateX, gateZ, arboretum)
   register(towerX, towerZ, carillon)
   register(660, -216, fineArts)
+  register(660, -216, fountainDetails)
   register(590,-277,museum)
   register(193, 11, (root) => historic(root, 'well'))
   register(50, 88, (root) => historic(root, 'observatory'))

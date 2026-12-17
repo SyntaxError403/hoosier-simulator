@@ -31,7 +31,7 @@
   background: #8d1429;
   color: white;
 }
-#poseBench, #joinDance {
+#poseBench, #joinDance, #tradition {
   position: fixed;
   right: max(18px, env(safe-area-inset-right));
   top: 100px;
