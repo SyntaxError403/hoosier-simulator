@@ -518,3 +518,10 @@ header b {
   body #sideline {margin-left: env(safe-area-inset-left)}
   body #tennis .tennis-serve {bottom: max(5px,env(safe-area-inset-bottom))}
 }
+
+body:has(:is(#playPool, #alleyPlay, #cadePlay, #sitBiz):not([hidden])) #orderDrink {
+  bottom: calc(174px + env(safe-area-inset-bottom)) !important;
+}
+body:has(dialog[open], #groupPanel:not([hidden])) :is(#orderDrink, #orderAMF) {
+  display: none;
+}

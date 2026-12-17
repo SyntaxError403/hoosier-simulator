@@ -13,7 +13,7 @@ import { poolTable } from './pool'
 import {portrait} from './portrait'
 import {busRide} from './campusBus'
 import {busPins} from './busStops'
-import { upstairsOrder } from './upstairsOrder'
+import { barOrder } from './barOrder'
 import { trades, demoTick } from './trades'
 import { makeCampusRoom } from './campusRooms'
 import { franklinView } from './franklinSite'
@@ -213,7 +213,7 @@ let homes:ReturnType<typeof housing>
 let data: MapData, stream: ReturnType<typeof streamedWorld>
 let upstairs = false
 let hallDoor: ReturnType<typeof pub>['hall'] | undefined
-let orderTick: ReturnType<typeof upstairsOrder>|undefined
+const orderTick = barOrder(sound)
 let lemonsTick: ((dt: number, camera: T.PerspectiveCamera, upper: boolean) => void) | undefined
 let hoops: ReturnType<typeof createHoops> | undefined
 type Office = Awaited<ReturnType<typeof buildInnovates>>
@@ -735,7 +735,7 @@ function shot(id: number) {
   steps = 0
   lastLocation = 0
   pose()
-  orderTick?.(0, camera, upstairs)
+  orderTick(0, camera, scene, upstairs ? "pub" : undefined)
 }
 function resize() {
   if (stopped || !innerWidth || !innerHeight) return
@@ -1454,7 +1454,10 @@ function frame(t: number) {
   locationLabel(t)
   demoTick(x,z,outdoors() && !scooters?.active,jump,reset)
   groupFrame?.update(dt,room?.scene||(inHall&&hall)||scene,camera,phone||budget.tier===2)
-  orderTick?.(dt,camera,upstairs&&!room&&!inHall)
+  const ordering = !photo.active && !pool?.active && !nicks?.seated && !inHall && !scooters?.active
+  const bar = room ? (roomID === 'vid' && !room.admitted?.() ? undefined : roomID) :
+    upstairs ? 'pub' : x > -135 && x < -114 && z > 39.5 && z < 52 && outdoors() ? 'yard' : undefined
+  orderTick(dt, camera, room?.scene ?? scene, ordering ? bar : undefined)
   lemonsTick?.(dt, camera, upstairs && !inHall)
   hallDoor?.tick(dt, reduced.checked)
   hoops?.update(dt, inHall, reduced.checked, get('audio').textContent === 'Sound on')
@@ -1666,7 +1669,6 @@ async function init() {
     root.position.set(pubX, pubY, pubZ)
     root.rotation.y = Math.PI
     const result = pub(root)
-    orderTick=upstairsOrder(root,sound)
     lemonsTick = result.toss
     hallDoor = result.hall
     return result.update
