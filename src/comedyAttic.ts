@@ -5,11 +5,19 @@ import { phone, safeStart } from './resources'
 
 const pi = Math.PI
 // The Comedy Attic, 123 S Walnut at Fourth. The club is upstairs from the
-// street door, a low-ceilinged attic room with small tables packed close
-// together facing a brick-backed stage (IDS, "Uncovering Bloomington", 2016).
+// street door: a black drop-tile ceiling hung under the old water-damaged
+// cathedral roof, small tables packed close, red chairs, red and mustard walls
+// hung with framed posters, and a barely raised stage against bare brick under
+// a black scalloped valance, with the grey stair-step logo panel, PA speakers,
+// a stool and a mic stand. After:
+//  Visit Bloomington room photo: https://www.visitbloomington.com/listing/the-comedy-attic/1035/
+//  IDS stage photos 2015–2025, e.g. https://snworksceo.imgix.net/ids/19edcf61-2745-40d0-b393-6ace93155761.sized-1000x1000.jpg
+//    and https://snworksceo.imgix.net/ids/2c9d5562-75b4-457f-b04e-667628300a12.sized-1000x1000.jpg
+//  IDS 2025-04 (drop ceiling, 164 seats, stairs only): https://www.idsnews.com/article/2025/05/behind-closed-doors-former-comedy-attic-employees-comedians-allege-pattern-of-manipulation-from-owner
 // Room: x ±4.8, stage at −z, the stair door at z ≈ 1.6.
 export const featuring = 'Parker Busick'
-const ceiling = 2.72
+const ceiling = 2.92,
+  riser = 0.22
 
 export function showPoster(width = 512, height = 768) {
   return paint(width, height, (c, w, h) => {
@@ -56,64 +64,97 @@ export function comedyAttic() {
       light.intensity *= 0.62
       light.color.set(0xffd9b0)
     }
-  const boards = wood(0x3a2620, 12, 0.39, 8, 6),
+  const boards = wood(0x2f2420, 12, 0.39, 8, 6),
     brick = brickwork(),
-    plaster = finish(0x4a2126, 0.85, 0),
-    joist = wood(0x241713, 6, 0.5, 2, 1),
-    curtain = finish(0x5c0f1c, 0.92, 0)
-  // Shell: floor, low flat ceiling with attic knee walls sloping to the sides.
+    red = finish(0x8e1d24, 0.85, 0),
+    mustard = finish(0xc79a3c, 0.85, 0),
+    tile = finish(0x121214, 0.95, 0),
+    grid = finish(0x26262a, 0.5, 0.3),
+    plaster = red
+  // Shell: floor, red and mustard walls, black drop ceiling on a grid.
   k.box(boards, 0, -0.066, -5.5, 9.8, 0.13, 14.6)
-  k.box(0x16100f, 0, ceiling + 0.08, -5.5, 6.2, 0.14, 14.6)
-  for (const s of [-1, 1]) {
-    const slope = Math.atan2(ceiling - 1.9, 1.8)
-    k.box(0x1d1514, s * 3.95, (ceiling + 1.9) / 2 + 0.06, -5.5, 2.0, 0.12, 14.6, 0, 0, 0, -s * slope)
-    k.box(plaster, s * 4.9, 0.95, -5.5, 0.14, 1.9, 14.6)
-    k.box(joist, s * 4.82, 0.12, -5.5, 0.06, 0.24, 14.6)
-    for (let z = 1.2; z > -12.4; z -= 1.2) {
-      k.box(joist, s * 3.95, (ceiling + 1.9) / 2, z, 2.0, 0.16, 0.12, 0, 0, 0, -s * slope)
-    }
+  k.box(tile, 0, ceiling + 0.06, -5.5, 9.8, 0.1, 14.6)
+  for (let x = -4.8; x <= 4.81; x += 1.2) k.box(grid, x, ceiling, -5.5, 0.03, 0.02, 14.6)
+  for (let z = 1.8; z > -12.8; z -= 0.6) k.box(grid, 0, ceiling, z, 9.8, 0.02, 0.03)
+  k.box(red, -4.9, ceiling / 2, -5.5, 0.14, ceiling, 14.6)
+  k.box(mustard, 4.9, ceiling / 2, -5.5, 0.14, ceiling, 14.6)
+  for (const s of [-1, 1]) k.box(k.black, s * 4.82, 0.06, -5.5, 0.04, 0.12, 14.6)
+  // Recessed cans and a track of spots aimed at the stage.
+  const can = glowing(0xfff0d8, 1.6)
+  for (const z of [-7.8, -5.4, -3, -0.6])
+    for (const x of [-3, 0, 3]) k.bar(can, [x, ceiling, z], [x, ceiling - 0.01, z], 0.09, 0.09, 14)
+  k.box(k.black, 0, ceiling - 0.04, -8.6, 6.4, 0.05, 0.06)
+  for (const x of [-2.4, -1.2, 1.2, 2.4]) {
+    k.bar(k.black, [x, ceiling - 0.06, -8.6], [x, ceiling - 0.2, -8.75], 0.012)
+    k.bar(k.black, [x, ceiling - 0.2, -8.7], [x, ceiling - 0.32, -8.95], 0.07, 0.09, 12)
   }
-  for (let z = 1.2; z > -12.4; z -= 1.2) k.box(joist, 0, ceiling - 0.04, z, 6.2, 0.16, 0.12)
   // Stair door end.
-  k.box(plaster, 0, 1.4, 1.9, 9.8, 2.8, 0.14)
+  k.box(plaster, 0, ceiling / 2, 1.9, 9.8, ceiling, 0.14)
   k.box(k.black, -3.2, 1.05, 1.82, 1.1, 2.1, 0.08)
   k.label('EXIT', -3.2, 2.32, 1.8, 0.5, 0.2, pi, '#a90010')
   k.label('TO STREET ↓', -3.2, 1.25, 1.77, 0.8, 0.16, pi, '#1b1414', '#e8d5b5')
 
-  // Stage: raised platform, brick back wall, red side curtains, sign.
+  // Stage: a low riser against bare brick under a black scalloped valance.
   const stageZ = -10.9
-  k.box(brick, 0, 1.4, -12.85, 9.8, 2.8, 0.2)
-  k.box(k.black, 0, 0.18, stageZ, 5.6, 0.36, 3.6)
-  k.box(0x2a1d18, 0, 0.365, stageZ, 5.64, 0.02, 3.64)
-  k.block(0, stageZ, 5.6, 3.6, 0.05)
-  for (const s of [-1, 1]) k.box(curtain, s * 3.35, 1.4, -12.6, 1.1, 2.8, 0.18)
-  const sign = paint(1024, 256, (c, w, h) => {
-    c.fillStyle = '#120d0d'
-    c.fillRect(0, 0, w, h)
-    c.textAlign = 'center'
-    c.textBaseline = 'middle'
-    c.shadowColor = '#ff5b4a'
-    c.shadowBlur = 26
-    c.fillStyle = '#ffd7c2'
-    c.font = 'bold 120px Georgia'
-    c.fillText('the comedy attic', w / 2, h / 2 + 6, w * 0.92)
+  k.box(brick, 0, 1.46, -12.85, 9.8, ceiling, 0.2)
+  k.box(finish(0x1f3a3c, 0.7, 0), 0, riser / 2, stageZ, 6.4, riser, 3.6)
+  k.box(k.black, 0, riser / 2, stageZ + 1.81, 6.4, riser, 0.02)
+  k.block(0, stageZ, 6.4, 3.6, 0.05)
+  const drape = finish(0x0c0c0e, 0.95, 0)
+  k.box(drape, 0, ceiling - 0.14, -12.6, 9.8, 0.28, 0.08)
+  for (let x = -4.4; x <= 4.41; x += 0.98) {
+    const swag = new T.SphereGeometry(0.49, 14, 6, 0, pi * 2, pi / 2, pi / 2).scale(1, 0.62, 0.16)
+    k.add(swag, drape, x, ceiling - 0.27, -12.58)
+  }
+  for (const s of [-1, 1]) k.box(drape, s * 4.4, 1.4, -12.4, 0.8, 2.8, 0.14)
+  // Grey stair-step logo panel, as on the brick since the 2020s.
+  const sign = paint(512, 512, (c, w) => {
+    c.fillStyle = '#3b3d40'
+    c.fillRect(0, 0, w, w)
+    c.strokeStyle = '#c9c7c0'
+    c.lineWidth = w * 0.035
+    c.beginPath()
+    c.moveTo(w * 0.06, w * 0.08)
+    c.lineTo(w * 0.42, w * 0.08)
+    c.lineTo(w * 0.42, w * 0.38)
+    c.lineTo(w * 0.66, w * 0.38)
+    c.lineTo(w * 0.66, w * 0.66)
+    c.lineTo(w * 0.94, w * 0.66)
+    c.lineTo(w * 0.94, w * 0.94)
+    c.stroke()
+    c.fillStyle = '#e6e3da'
+    c.shadowColor = '#000'
+    c.shadowBlur = 14
+    c.shadowOffsetY = 8
+    c.font = `bold ${w * 0.2}px "Arial Narrow", "Helvetica Neue", Arial`
+    c.fillText('THE', w * 0.08, w * 0.3, w * 0.32)
+    c.fillText('COMEDY', w * 0.08, w * 0.58, w * 0.56)
+    c.font = `bold ${w * 0.24}px "Arial Narrow", "Helvetica Neue", Arial`
+    c.fillText('ATTIC', w * 0.08, w * 0.88, w * 0.82)
   })
-  k.flat(new T.MeshBasicMaterial({ map: sign, toneMapped: false }), 0, 2.18, -12.73, 3.4, 0.85)
+  k.box(k.black, -0.9, 1.62, -12.74, 2.1, 1.9, 0.03)
+  k.flat(new T.MeshStandardMaterial({ map: sign, roughness: 0.6 }), -0.9, 1.62, -12.72, 2.04, 1.84)
+  // PA speakers hung either side.
+  for (const s of [-1, 1]) {
+    k.box(0x111113, s * 3.5, 2.2, -12.4, 0.55, 0.85, 0.45)
+    k.box(0x1d1d20, s * 3.5, 2.2, -12.17, 0.47, 0.74, 0.01)
+  }
   // Mic, stand, stool and water.
   const steel = finish(0x2b2b2f, 0.3, 0.6)
-  k.bar(steel, [0, 0.38, -10.35], [0, 1.52, -10.35], 0.012)
-  k.bar(steel, [0, 0.38, -10.35], [0, 0.4, -10.35], 0.16, 0.16, 16)
-  k.bar(steel, [0, 1.52, -10.35], [0, 1.6, -10.22], 0.009)
-  k.bar(0x111114, [0, 1.6, -10.22], [0, 1.66, -10.13], 0.02, 0.016)
-  k.bar(k.black, [1.25, 0.38, -11.4], [1.25, 1.05, -11.4], 0.025)
-  k.bar(k.black, [1.25, 1.05, -11.4], [1.25, 1.09, -11.4], 0.19, 0.19, 18)
-  k.bar(finish(0xbfe3f5, 0.1, 0), [1.32, 1.09, -11.4], [1.32, 1.3, -11.4], 0.032)
+  k.bar(steel, [0, riser, -10.35], [0, 1.4, -10.35], 0.012)
+  k.bar(steel, [0, riser, -10.35], [0, riser + 0.02, -10.35], 0.16, 0.16, 16)
+  k.bar(steel, [0, 1.4, -10.35], [0, 1.48, -10.22], 0.009)
+  k.bar(0x111114, [0, 1.48, -10.22], [0, 1.54, -10.13], 0.02, 0.016)
+  for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]])
+    k.bar(k.black, [-1.55 + a * 0.14, riser, -11.2 + b * 0.14], [-1.55 + a * 0.12, riser + 0.74, -11.2 + b * 0.12], 0.018)
+  k.bar(k.black, [-1.55, riser + 0.36, -11.2], [-1.55, riser + 0.38, -11.2], 0.16, 0.16, 16)
+  k.bar(k.black, [-1.55, riser + 0.74, -11.2], [-1.55, riser + 0.78, -11.2], 0.18, 0.18, 18)
+  k.bar(finish(0xbfe3f5, 0.1, 0), [-1.5, riser + 0.78, -11.2], [-1.5, riser + 1.0, -11.2], 0.032)
   // Spotlight cone and fixture.
-  k.bar(k.black, [0, ceiling - 0.05, -7.4], [0, ceiling - 0.3, -7.6], 0.11, 0.13)
-  const cone = new T.MeshBasicMaterial({
+    const cone = new T.MeshBasicMaterial({
     color: 0xfff1d6,
     transparent: true,
-    opacity: 0.06,
+    opacity: 0.03,
     depthWrite: false,
     side: T.DoubleSide,
   })
@@ -124,17 +165,18 @@ export function comedyAttic() {
 
   // Posters for the featured act.
   const poster = new T.MeshStandardMaterial({ map: showPoster(), roughness: 0.7 })
-  for (const s of [-1, 1]) {
-    k.box(k.black, s * 4.81, 1.42, -2.2, 0.04, 1.12, 0.78)
-    k.flat(poster, s * 4.78, 1.42, -2.2, 0.7, 1.05, (-s * pi) / 2)
-  }
+  for (const s of [-1, 1])
+    for (const z of [-8.4, -5.8, -3.2, -0.6]) {
+      k.box(k.black, s * 4.81, 1.62, z, 0.04, 1.12, 0.78)
+      k.flat(poster, s * 4.78, 1.62, z, 0.7, 1.05, (-s * pi) / 2)
+    }
   k.box(k.black, 1.2, 1.45, 1.81, 0.78, 1.12, 0.04)
   k.flat(poster, 1.2, 1.45, 1.78, 0.7, 1.05, pi)
-  k.label('FEATURING ' + featuring.toUpperCase(), 0, 0.2, -9.09, 3.6, 0.22, 0, '#120d0d', '#e8b54a')
+  k.label('FEATURING ' + featuring.toUpperCase(), 0, riser / 2, -9.085, 3.6, 0.22, 0, '#120d0d', '#e8b54a')
 
   // Small round two-tops in tight rows, with an aisle on the left.
   const top = wood(0x2b1b16, 2, 0.4, 1, 1),
-    chair = finish(0x1a1414, 0.5, 0.1),
+    chair = finish(0xa3202a, 0.55, 0.05),
     flame = glowing(0xffb45a, 3)
   const tables: [number, number][] = []
   for (const z of [-8.3, -6.9, -5.5, -4.1, -2.7])
@@ -163,11 +205,11 @@ export function comedyAttic() {
   for (let i = 0; i < 6; i++)
     k.bar(finish([0x4a6b3a, 0x7a3b1c, 0xc9b27a][i % 3], 0.15, 0), [2.75 + i * 0.32, 1.09, 0.35], [2.75 + i * 0.32, 1.38, 0.35], 0.035)
 
-  k.point(0, 2.3, -9.6, phone ? 9 : 14, 6, 0xfff0d8)
+  k.point(0, 2.5, -9.6, phone ? 9 : 14, 6, 0xfff0d8)
   k.point(0, 2.3, -4.5, 7, 8, 0xff9a5c)
   if (!phone && !safeStart) k.point(3.5, 2.2, 0.4, 5, 5, 0xffc480)
   // The comedian at the mic, facing the room.
-  const stage = patrons(k, [[0, 0.37, -10.75, 0, 2]], false)
+  const stage = patrons(k, [[0, riser + 0.01, -10.75, 0, 2]], false)
   k.done()
   return {
     scene: k.scene,

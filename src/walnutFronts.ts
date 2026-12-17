@@ -741,41 +741,6 @@ function sportsPatio(f: Wall, green: Mat) {
   }
 }
 
-// The Comedy Attic, 123 S Walnut at Fourth: a street door in the entrance
-// bay of the corner building, the club upstairs. Marquee bills tonight's act.
-export function atticFront(root: T.Group) {
-  root.name = 'The Comedy Attic'
-  const f = facade(lettering(), glassPane(), -618.86, 85.8, east)
-  const { block: b, text, door, windowBay, at } = f
-  const night = material(0x15111a)
-  b(night, 0, 2.2, -0.12, 5.82, 4.4, 0.3)
-  b(burgundy, 0, 4.48, 0.02, 5.9, 0.16, 0.36)
-  door(0, 0, 1.6, 0.06, iron)
-  text('123', 0, 2.98, 0.1, 0.5, 0.2, '#15111a', '#f2e6cc')
-  for (const s of [-1, 1]) windowBay(s * 1.95, 0.5, 1.4, 2.2, 1, 0.06)
-  // Marquee box over the door.
-  b(iron, 0, 3.62, 0.42, 4.6, 0.9, 0.62)
-  b(bulb, 0, 4.1, 0.45, 4.62, 0.05, 0.64)
-  b(bulb, 0, 3.15, 0.45, 4.62, 0.05, 0.64)
-  text('THE COMEDY ATTIC', 0, 3.78, 0.74, 4.3, 0.36, '#15111a', '#ffd7c2', 'bold 88px Georgia')
-  text('FEATURING  PARKER  BUSICK', 0, 3.4, 0.74, 4.3, 0.28, '#15111a', '#e8b54a', 'bold 80px Georgia')
-  for (const u of [-2.1, 2.1]) rail(iron, at(u, 3.6, 0.1), at(u, 4.7, -0.1), 0.02)
-  // Vertical blade sign on the north corner of the bay.
-  b(iron, 2.55, 5.6, 0.75, 0.1, 2.6, 1.0)
-  for (const side of [-1, 1]) {
-    text('COMEDY', 2.55 + side * 0.056, 6.15, 0.75, 0.9, 0.5, '#7a1323', '#fff3dd', 'bold 84px Georgia', (side * pi) / 2)
-    text('ATTIC', 2.55 + side * 0.056, 5.15, 0.75, 0.9, 0.5, '#7a1323', '#fff3dd', 'bold 84px Georgia', (side * pi) / 2)
-  }
-  for (let h = 4.45; h < 6.8; h += 0.32) b(bulb, 2.55, h, 1.27, 0.12, 0.06, 0.04)
-  rail(iron, at(2.55, 6.9, 0.05), at(2.55, 6.9, 1.25), 0.025)
-  // Glass poster case for tonight's show.
-  b(iron, -1.95, 1.62, 0.22, 0.96, 1.36, 0.1)
-  text('TONIGHT', -1.95, 2.12, 0.28, 0.82, 0.2, '#15111a', '#e8b54a', 'bold 80px Georgia')
-  text('PARKER', -1.95, 1.72, 0.28, 0.82, 0.3, '#3b1018', '#ffffff', 'bold 86px Georgia')
-  text('BUSICK', -1.95, 1.4, 0.28, 0.82, 0.3, '#3b1018', '#ffffff', 'bold 86px Georgia')
-  text('STAND-UP · 8 PM', -1.95, 1.08, 0.28, 0.82, 0.16, '#15111a', '#cdb9a0', 'bold 70px Arial')
-}
-
 export function walnutFronts(root: T.Group) {
   root.name = 'Walnut & Seventh'
   const print = lettering(),
