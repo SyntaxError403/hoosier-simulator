@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import { level } from './site'
 import { carModels, type Parking, type Stall } from './parkingData'
 import { patrol } from './patrol'
+import { policeKit, policeWhite } from './iupd'
 import type { RoadTraffic } from './roadTraffic'
 import type { WalkerFactory } from './campusPeople'
 
@@ -116,6 +117,7 @@ export function parkedCars(
     length: number,
     id: number,
     seed: number,
+    paint?: number,
   ) {
     const h = (l: number, w: number) => level(x + l * fx + w * fz, z + l * fz - w * fx)
     const front = h(1.45, 0),
@@ -131,11 +133,20 @@ export function parkedCars(
     transform.updateMatrix()
     const mesh = draw.mesh
     mesh.setMatrixAt(mesh.count, m.multiplyMatrices(transform.matrix, model.fit))
-    mesh.setColorAt(mesh.count++, tint.setHex((id < 2 ? neutrals : colors)[(seed >>> 6) % 8]))
+    mesh.setColorAt(mesh.count++, tint.setHex(paint ?? (id < 2 ? neutrals : colors)[(seed >>> 6) % 8]))
     transform.scale.set(3.5, 1, length * 1.47)
     transform.position.y += 0.049
     transform.updateMatrix()
     contact.mesh.setMatrixAt(contact.mesh.count++, transform.matrix)
+  }
+  // IUPD cruisers ride on the white SUV. Two liveries, two unit numbers.
+  const cruisers: T.Group[] = []
+  function cruiser(i: number, model: Vehicle, length: number) {
+    if (!cruisers[i]) {
+      cruisers[i] = policeKit(model.lod[0].mesh.geometry, length, ['91', '27'][i])
+      fleet.add(cruisers[i])
+    }
+    return cruisers[i]
   }
   function publish(batches: Draw[]) {
     for (const { mesh } of batches) {
@@ -158,6 +169,7 @@ export function parkedCars(
     if (cars && !indoors) {
       if (cars.length && !loading) populate()
       for (const { mesh } of moving) mesh.count = 0
+      let units = 0
       for (const c of cars) {
         const model = models[c.model]
         if (!model || tyres.mesh.count >= tyres.limit) continue
@@ -166,8 +178,15 @@ export function parkedCars(
         if (!frustum.intersectsSphere(sphere)) continue
         const d = eye.distanceToSquared(sphere.center)
         const k = d < [24, 18, 13][tier] ** 2 ? 0 : d < [71, 54, 40][tier] ** 2 ? 1 : 2
-        place(model.rolling[k], tyres, model, x, z, c.dir.x, c.dir.z, c.length, c.model, c.seed)
+        place(model.rolling[k], tyres, model, x, z, c.dir.x, c.dir.z, c.length, c.model, c.seed,
+          c.police ? policeWhite : undefined)
+        if (c.police && k < 2 && units < 2) {
+          const kit = cruiser(units++, model, c.length)
+          kit.matrix.copy(m)
+          kit.visible = true
+        }
       }
+      for (let i = units; i < cruisers.length; i++) cruisers[i].visible = false
       publish(moving)
     }
     cam.getWorldDirection(dir)

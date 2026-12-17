@@ -37,6 +37,8 @@ type Point = {
 }
 type Driver = Vehicle & {
   model: number
+  // IUPD cruiser: a white sedan or SUV in IU Police livery.
+  police: boolean
   seed: number
   path: Point[]
   at: number
@@ -273,8 +275,12 @@ export class RoadTraffic {
     const lane = site.lane
     const at = site.distance
     const seed = Math.floor(this.random() * 32767)
-    const model = seed % carLengths.length
+    // Now and then an IUPD cruiser joins the traffic; at most two at once.
+    const police =
+      seed % 12 === 5 && this.active.reduce((n, d) => n + Number(d.police), 0) < 2
+    const model = police ? 1 : seed % carLengths.length
     const c: Driver = {
+      police,
       p: new Vector3(),
       dir: new Vector3(),
       length: carLengths[model],
