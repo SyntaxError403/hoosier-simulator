@@ -51,6 +51,16 @@ export function clean(t: string, n: number) {
     .slice(0, n)
 }
 
+// Keep the short denylist centralized so local names and names received over
+// multiplayer use the same checks. Normalize common leetspeak before matching.
+const nameProfanity = /(?:^|[^a-z0-9])(?:ass(?:hole)?|bastard|bitch(?:es)?|bullshit|cunt|dick(?:head)?|fag(?:got)?s?|fuck(?:er|ing|s)?|motherfucker|nigg(?:a|er)s?|piss|shit(?:head|ty|s)?|slut|whore)(?=$|[^a-z0-9])/i
+export function validDisplayName(value: string) {
+  const normalized = value.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'')
+    .replaceAll('0','o').replaceAll('1','i').replace(/[3]/g,'e').replaceAll('4','a')
+    .replaceAll('5','s').replaceAll('7','t').replaceAll('$','s').replaceAll('@','a')
+  return !nameProfanity.test(normalized)
+}
+
 // The invite is a bearer secret in the URL fragment. Only a digest becomes
 // the Realtime topic. Even coordinates and display names travel encrypted.
 export async function roomCipher(invite: string) {
@@ -91,6 +101,7 @@ function validate(p: Packet, presence = false): Packet | undefined {
     !/^[-a-f0-9]{36}$/.test(p.id) ||
     typeof p.name !== 'string' ||
     !clean(p.name, 20) ||
+    !validDisplayName(clean(p.name,20)) ||
     typeof p.place !== 'string' ||
     !Number.isSafeInteger(p.seq) ||
     p.seq < 1 ||
@@ -124,7 +135,7 @@ function validate(p: Packet, presence = false): Packet | undefined {
     look: Number.isInteger(p.look) && p.look! >= 0 && p.look! < 6 ? p.look : undefined,
     pose: p.pose === 'read' || p.pose === 'dance' ? p.pose : undefined,
     riding: p.space === 'campus' && p.riding === true,
-    name: clean(p.name, 20),
+    name: validDisplayName(clean(p.name,20)) ? clean(p.name, 20) : 'Hoosier',
     place: clean(p.place, 48),
     text: p.type === 'chat' ? clean(p.text!, 280) : undefined,
   }

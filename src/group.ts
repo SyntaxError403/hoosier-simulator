@@ -3,6 +3,7 @@ import type { PerspectiveCamera, Scene } from 'three/webgpu'
 import {
   realtimeConfigured,
   clean,
+  validDisplayName,
   newInvite,
   readInvite,
   connect,
@@ -52,8 +53,13 @@ export function groups(
   let invite = readInvite(),
     solo = !realtimeConfigured || preference('solo') === 'yes' || !crypto.subtle,
     cooldown = 0
+  let savedName = clean(preference('name') || '', 20)
+  if (savedName && !validDisplayName(savedName)) {
+    savedName = ''
+    preference('name', '')
+  }
   let name =
-    clean(preference('name') || '', 20) ||
+    savedName ||
     'Hoosier-' + (1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000))
   nick.value = name
   preference('name', name)
@@ -259,11 +265,13 @@ export function groups(
   $('profile').onsubmit = (e) => {
     e.preventDefault()
     const newName = clean(nick.value, 20)
-    if (!newName) {
+    if (!newName || !validDisplayName(newName)) {
       nick.value = name
+      nick.setCustomValidity(newName ? 'Please choose a name without profanity.' : 'Enter a name.')
       nick.select()
       return
     }
+    nick.setCustomValidity('')
     nick.value = name = newName
     preference('name', name)
     void world.channel?.rename()
