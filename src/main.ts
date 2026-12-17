@@ -37,8 +37,6 @@ import { atBalloon, balloonView } from './balloon'
 import { atPickup,tours } from './tour'
 import { groups } from './group'
 import { setupSharing } from './share'
-import { srscRoom } from './srsc'
-import { createHorsePanel, createHorseSync, type HorseSnapshot } from './horse'
 import type { Spot,Member } from './groupNetwork'
 import { arboretum, carillon } from './arboretum'
 import { arboretumView, carillonView, gateX, gateZ, towerX, towerZ } from './arboretumSite'
@@ -227,10 +225,10 @@ const nicksView=[-184.51,-6.7,0,9]
 const roomNames = {
   ...walnutNames,
   nicks:'Nick’s English Hut', union:'Indiana Memorial Union', dorm:'McNutt Quadrangle',
-  media:'The Media School', wright:'Wright Dining Hall', read:'Read Hall', srsc:'Student Recreational Sports Center',
+  media:'The Media School', wright:'Wright Dining Hall', read:'Read Hall',
 }
 type RoomID = keyof typeof roomNames
-const entryNames = { ...walnutNames, nicks:'Nick’s', union:'IMU', dorm:'McNutt', media:'Media School', wright:'Wright dining', read:'Read Hall party', srsc:'SRSC' }
+const entryNames = { ...walnutNames, nicks:'Nick’s', union:'IMU', dorm:'McNutt', media:'Media School', wright:'Wright dining', read:'Read Hall party' }
 const residenceCodes = { dorm: 'BL439', wright: 'BL237', read: 'BL227' }
 const residenceDoors = new Map<RoomID, number[]>()
 function interiorShortcut(id?: string): RoomID | undefined {
@@ -253,60 +251,9 @@ let pool: ReturnType<typeof poolTable> | undefined
 const rooms = new Map<RoomID,Interior>()
 let nicks:ReturnType<typeof makeNicks>|undefined
 let room:Interior|undefined, roomID:RoomID|undefined
-let horsePanel: ReturnType<typeof createHorsePanel> | undefined
-let horseSync: ReturnType<typeof createHorseSync> | undefined
-let horseSyncTimer = 0
-let horseRole: 'you' | 'opponent' = 'you'
-let horseReady = false
-let horseButton: HTMLButtonElement | undefined
-function flipHorse(s: HorseSnapshot): HorseSnapshot {
-  return { ...s, active: s.active === 'you' ? 'opponent' : 'you', letters: { you: s.letters.opponent, opponent: s.letters.you } }
-}
-function startHorse() {
-  const transport = groupFrame?.horseTransport()
-  const self = transport?.playerId
-  const nearby = [...(groupFrame?.worldPlayers() ?? [])].filter(p =>
-    p.space === 'srsc' || Math.hypot(p.x - 1225, p.z + 785) < 70)
-  if (horsePanel && horseSync) { horsePanel.open(); return }
-  if (self && nearby.length === 1 && transport) {
-    horsePanel?.dispose()
-    horsePanel = undefined
-    horseReady = false
-    const opponent = nearby[0].id
-    const pair = [self, opponent].sort()
-    horseRole = self === pair[0] ? 'you' : 'opponent'
-    const gameId = `srsc-horse:${pair[0]}:${pair[1]}`
-    let panel: ReturnType<typeof createHorsePanel>
-    panel = createHorsePanel(undefined, snapshot => {
-      const shared = horseRole === 'you' ? snapshot : flipHorse(snapshot)
-      void horseSync?.publish(shared)
-    }, snapshot => horseReady && snapshot.active === 'you')
-    horsePanel = panel
-    horseSync = createHorseSync(gameId, self, transport, (snapshot, remote) => {
-      if (remote) { horseReady = true; panel.setSnapshot(horseRole === 'you' ? snapshot : flipHorse(snapshot)) }
-    }, opponent)
-    panel.open()
-    // Host sends an initial board and a low-rate state heartbeat so a player
-    // joining the court after the host still receives the current turn.
-    if (horseRole === 'you') {
-      horseReady = true
-      void horseSync.publish(panel.game.snapshot())
-      horseSyncTimer = window.setInterval(() => { void horseSync?.publish(panel.game.snapshot()) }, 1800)
-    }
-    return
-  }
-  if (horsePanel) { horsePanel.open(); return }
-  horseRole = 'you'
-  horseReady = true
-  horsePanel = createHorsePanel()
-  horsePanel.open()
-}
 let localX=0,localY=0,localZ=0,returnYaw=0,returnPitch=0
 function roomDoor():RoomID|undefined {
   if(!outdoors())return
-  // BL475's south entrance is along the mapped front edge; keep the trigger
-  // restricted to the doors rather than making the whole building clickable.
-  if (x >= 1165 && x <= 1260 && z >= -755 && z <= -726) return 'srsc'
   if(Math.abs(x-206.84)<4.3 && z>=-200 && z< -158)return 'union'
   for (const [key, view] of residenceDoors)
     if (Math.hypot(x - view[0], z - view[1]) < (key === 'dorm' ? 22 : 16)) return key
@@ -320,10 +267,6 @@ function closeRoom(){
   joinDance.hidden = true
   if (roomID === 'vid') pool?.leave()
   room.leave()
-  horsePanel?.close()
-  horseReady = false
-  window.clearInterval(horseSyncTimer); horseSyncTimer = 0
-  horseSync?.dispose(); horseSync = undefined; horsePanel = undefined
   room=roomID=undefined
   heading=returnYaw;pitch=returnPitch
   lastLocation=0
@@ -334,7 +277,6 @@ function openRoom(key:RoomID){
   hide()
   if(!rooms.has(key)){
     if(key==='nicks')rooms.set(key,nicks=makeNicks(sound))
-    else if(key==='srsc')rooms.set(key,srscRoom())
     else rooms.set(key,makeCampusRoom(key,()=>{ reset(); closeRoom() }))
   }
   if(!rooms.has(key))return
@@ -344,10 +286,7 @@ function openRoom(key:RoomID){
   localX=localY=localZ=heading=0
   if (key === 'sports' && z < -288.4) localX = 12.8
   if (room && key === 'vid') pool ??= poolTable(room.scene, camera, sound, reset, pose)
-  pitch = key === 'media' ? .205 : key === 'cellar' ? -.28 : key === 'vid' ? .34 : key === 'sports' ? .045 : key === 'srsc' ? .01 : -.07
-  if (key === 'srsc') {
-    horsePanel?.close()
-  }
+  pitch = key === 'media' ? .205 : key === 'cellar' ? -.28 : key === 'vid' ? .34 : key === 'sports' ? .045 : -.07
   lastLocation=0
   pose()
 }
@@ -532,7 +471,6 @@ function locationLabel(t: number) {
   const inside = n === 'Football field'
   portal.disabled = atTrack() && !ridersReady
   portal.hidden =
-    !door && !roomID && !(x >= 1165 && x <= 1260 && z >= -755 && z <= -726) &&
     !court &&
     !atTrack() &&
     officeY === undefined &&
@@ -569,17 +507,6 @@ function locationLabel(t: number) {
     portal.hidden=false
     portal.textContent=roomID ? 'Go outside · E' : 'Enter '+entryNames[entranceRoom]+' · E'
   }
-  if (roomID === 'srsc') {
-    horseButton ??= (() => {
-      const button = document.createElement('button')
-      button.type = 'button'; button.textContent = 'Play HORSE · H'
-      button.style.cssText = 'position:fixed;z-index:60;left:50%;bottom:76px;transform:translateX(-50%);border:1px solid #ffffff65;border-radius:999px;padding:11px 18px;background:#98253a;color:white;font:600 15px system-ui;box-shadow:0 5px 20px #0006;touch-action:manipulation'
-      button.onclick = startHorse
-      document.body.append(button)
-      return button
-    })()
-    horseButton.hidden = false
-  } else if (horseButton) horseButton.hidden = true
   if(!tour?.flying) checkIn(n,x,z)
   inBowl = inside && !tour?.flying
   const entrance = Math.hypot(x - 76.45, z + 1457) <= 25
@@ -911,7 +838,6 @@ function groupSpot():Spot{
 function roomView(id: RoomID) {
   const stop = walnutPins.find(p => p.id === id)
   if (stop) return stop.view
-  if(id==='srsc')return [1212,-744,0,2]
   if(id==='media')return franklinView
   return id === 'nicks' ? nicksView : id === 'union' ? cameras[20] : residenceDoors.get(id)!
 }
@@ -1116,11 +1042,6 @@ function events() {
       return
     }
     if (e.code==='KeyE'&&!e.repeat&&!tourEntry.hidden&&(atPickup(x,z)||atBalloon(x,z))){tourEntry.click();return}
-    if (roomID === 'srsc' && e.code === 'KeyH' && !e.repeat) {
-      e.preventDefault()
-      startHorse()
-      return
-    }
     if (e.code === 'KeyE' && !e.repeat && !get('tradition').hidden) {
       get('tradition').click()
       return
