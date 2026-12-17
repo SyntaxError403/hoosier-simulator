@@ -31,12 +31,15 @@
   background: #8d1429;
   color: white;
 }
-#poseBench {
+#poseBench, #joinDance {
   position: fixed;
-  right: 18px;
+  right: max(18px, env(safe-area-inset-right));
   top: 100px;
   background: #231e18e0;
   color: white;
+}
+body:has(#groupPanel:not([hidden])) #joinDance {
+  display: none;
 }
 #openPhoto {
   margin: 0 0 10px;

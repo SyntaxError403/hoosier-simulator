@@ -199,13 +199,25 @@ let office: Office | undefined, loadingOffice: Promise<void> | undefined
 let ballantineY:number|undefined
 let officeY: number | undefined
 const checkIn=journal()
+const joinDance = get<HTMLButtonElement>('joinDance')
 const photo = portrait(scene, canvas, settings, reset, () =>
-  outdoors() && !scooters?.active && !atTailgate(x, z) && !courtAt(x, z)
+  roomID === 'read' || (outdoors() && !scooters?.active && !atTailgate(x, z) && !courtAt(x, z))
 )
 const nicksView=[-184.51,-6.7,0,9]
-const roomNames = { nicks:'Nick’s English Hut',union:'Indiana Memorial Union',dorm:'McNutt Quadrangle',media:'The Media School' }
+const roomNames = {
+  nicks:'Nick’s English Hut', union:'Indiana Memorial Union', dorm:'McNutt Quadrangle',
+  media:'The Media School', wright:'Wright Dining Hall', read:'Read Hall',
+}
 type RoomID = keyof typeof roomNames
-const entryNames = { nicks:'Nick’s', union:'IMU bowling', dorm:'McNutt', media:'Media School' }
+const entryNames = { nicks:'Nick’s', union:'IMU', dorm:'McNutt', media:'Media School', wright:'Wright dining', read:'Read Hall party' }
+const residenceCodes = { dorm: 'BL439', wright: 'BL237', read: 'BL227' }
+const residenceDoors = new Map<RoomID, number[]>()
+function interiorShortcut(id?: string): RoomID | undefined {
+  if (id === 'WRIGHT') return 'wright'
+  if (id === 'READ') return 'read'
+  if (id === 'IMU') return 'union'
+  if (id === 'MEDIA') return 'media'
+}
 function isRoom(space: Spot['space']): space is RoomID {
   return Object.hasOwn(roomNames, space)
 }
@@ -221,12 +233,15 @@ let localX=0,localY=0,localZ=0,returnYaw=0,returnPitch=0
 function roomDoor():RoomID|undefined {
   if(!outdoors())return
   if(Math.abs(x-206.84)<4.3 && z>=-200 && z< -158)return 'union'
-  if(Math.hypot(x-640,z+1100)<22)return 'dorm'
+  for (const [key, view] of residenceDoors)
+    if (Math.hypot(x - view[0], z - view[1]) < (key === 'dorm' ? 22 : 16)) return key
   if(Math.abs(x-franklinView[0])<3.9 && z>=-30 && z< -22)return 'media'
   if(Math.abs(x+184.51)<5 && z>=-13 && z< -3.8)return 'nicks'
 }
 function closeRoom(){
   if(!room)return
+  if (photo.active) photo.leave()
+  joinDance.hidden = true
   room.leave()
   room=roomID=undefined
   heading=returnYaw;pitch=returnPitch
@@ -242,6 +257,7 @@ function openRoom(key:RoomID){
   }
   if(!rooms.has(key))return
   roomID=key;room=rooms.get(key)
+  joinDance.hidden = key !== 'read'
   returnYaw=heading;returnPitch=pitch
   localX=localY=localZ=heading=0
   pitch = key === 'media' ? .205 : -.07
@@ -469,6 +485,10 @@ function locationLabel(t: number) {
   const entrance = Math.hypot(x - 76.45, z + 1457) <= 25
   kickEntry.hidden = !inside && !entrance
   if (!kickEntry.hidden) kickEntry.textContent = inside ? 'Kick field goals · F' : 'Red Lot tailgate · T'
+  const label = innerWidth < 560 && n === roomNames.union ? 'IMU'
+    : innerWidth < 560 && n === roomNames.wright ? 'Wright Dining' : n
+  const place = get('place')
+  if (place.textContent !== label) place.textContent = label
   if (n === name) {
     if (roomID || door || n==='Woodlawn Tennis Courts' || n==='Ballantine Hall' || officeY !== undefined || n === 'IU Innovates') {
       const sub = get('subtitle')
@@ -482,13 +502,23 @@ function locationLabel(t: number) {
     camera.updateProjectionMatrix()
   }
   name = n
-  get('place').textContent = name
   get('subtitle').textContent = subtitle(n)
 }
 
 function subtitle(place: string) {
+  if (innerWidth < 560) {
+    if (place === roomNames.union) return roomID ? localY >= 3.59 ? 'South Lounge' : 'Bowling · Lane 6' : '7th Street'
+    if (place === roomNames.wright) return roomID ? 'Seven food stations' : 'Wright Quadrangle'
+    if (place === roomNames.read) return roomID && localZ > 1.8 ? 'Double room' : 'Dorm party'
+  }
   if(place===roomNames.nicks)return roomID?'Front room · Sink the Biz':'423 E Kirkwood Avenue'
-  if(place===roomNames.union)return roomID?'Bowl on lane 6 · Billiards behind you':'Indiana Memorial Union · 7th Street'
+  if(place===roomNames.union)return roomID
+    ? localY >= 3.59 ? 'South Lounge · Fireplace & study tables' : 'Lane 6 · Billiards behind you · South Lounge upstairs'
+    : 'Indiana Memorial Union · 7th Street'
+  if(place===roomNames.wright)return roomID?'Food stations · Dining hall':'Wright Quadrangle'
+  if(place===roomNames.read)return roomID
+    ? localZ > 1.8 ? 'Double room · Party down the hall' : 'Dorm party · Double room behind you'
+    : 'Dorm party'
   if(place===roomNames.dorm&&roomID)return 'Dining atrium · Double room behind you'
   if(place===roomNames.media)return roomID?'Franklin Hall · The Commons':'Franklin Hall · 601 E Kirkwood Avenue'
   if(tradePins.some(p=>p.name===place))return 'Trades District · Bloomington'
@@ -751,14 +781,15 @@ function groupSpot():Spot{
    riding:scooters?.active || undefined,
    yaw:+(heading%(2*Math.PI)).toFixed(2),
    look:photo.look,
-   ...(photo.active ? photo.spot(x,footHeight(x,z),z,Math.atan2(Math.sin(heading),Math.cos(heading))) : {}),
+   ...(photo.active ? photo.spot(room ? localX : x, room ? localY : footHeight(x,z), room ? localZ : z,
+     Math.atan2(Math.sin(heading),Math.cos(heading))) : {}),
    space:roomID??(busy?'busy':inHall?'hall':officeY!==undefined?'office':upstairs?'pub':'campus'),
    place:busRide.active?'Campus bus':tennis?.active?'Woodlawn · Tennis':tour?.active?'Tour · '+tour.name:busy?(sprint.game?'Little 500 race':'Field goals'):officeY!==undefined?subtitle(name):name
  }
 }
 function roomView(id: RoomID) {
   if(id==='media')return franklinView
-  return id === 'nicks' ? nicksView : id === 'union' ? cameras[20] : destination('BL439')!
+  return id === 'nicks' ? nicksView : id === 'union' ? cameras[20] : residenceDoors.get(id)!
 }
 function playerPosition(p: Member) {
   // These rooms use local coordinates. Show their campus entrance on the map.
@@ -794,9 +825,11 @@ function meetPlayer(p:Member){
  }
 }
 function destination(id:string | undefined) {
+  const interior = interiorShortcut(id)
+  if (interior) return roomView(interior)
   if(id==='BUS')return busPins[0].view
   if(id==='NICKS')return nicksView
-  if(id==='MEDIA'||id==='BL007')return franklinView
+  if(id==='BL007')return franklinView
   if(id==='FORGE')return tradePins[2].view
   if(id==='KILN')return tradePins[3].view
   if(id==='MILL')return tradePins[0].view
@@ -807,6 +840,7 @@ function destination(id:string | undefined) {
   return homes.sites.find(h=>h.codes.includes(id||''))?.view
 }
 function events() {
+  joinDance.onclick = () => photo.joinDance()
   setupSharing(reset)
   groupFrame=groups(groupSpot,meetPlayer,reset,()=>!photo.active&&!nicks?.seated&&!tennis?.active&&!sprint.game&&!kicks?.active&&!stopped)
   watchPower(() => {
@@ -915,6 +949,7 @@ function events() {
       if((e.code==='KeyV'||e.code==='Escape')&&!e.repeat)photo.leave()
       return
     }
+    if (e.code === 'KeyV' && !e.repeat && roomID === 'read') { photo.joinDance(); return }
     if(e.code==='KeyV'&&!e.repeat&&outdoors()){photo.toggle();return}
     if(roomID==='nicks' && nicks?.key(e))return
     if(busRide.active){
@@ -1030,9 +1065,11 @@ function events() {
   document.querySelectorAll<HTMLButtonElement>('[data-place]').forEach((b) => {
     const site = destination(b.dataset.place)
     if (!site) { b.hidden=true; return }
+    const interior = interiorShortcut(b.dataset.place)
     b.onclick=()=>{
       const [u,v,yaw,tilt]=site
       jump(u,v,yaw,tilt)
+      if (interior === 'wright' || interior === 'read') openRoom(interior)
       settings.close()
     }
   })
@@ -1296,9 +1333,10 @@ function frame(t: number) {
     pitch = tracking.pitch
     pose()
   }
-  photo.update(dt, camera, x, z, heading, reduced.checked)
+  const party = roomID === 'read' && room && 'allowed' in room ? room : undefined
+  photo.update(dt, camera, party ? localX : x, party ? localZ : z, heading, reduced.checked, party)
   scooters?.update(camera, outdoors()&&!photo.active, reduced.checked)
-  sound.move(x, z, walked, inHall, scooters?.drive.speed, !!room)
+  sound.move(x, z, walked, inHall, scooters?.drive.speed, !!room, party ? localZ : undefined)
   camera.updateMatrixWorld()
   locationLabel(t)
   demoTick(x,z,outdoors() && !scooters?.active,jump,reset)
@@ -1313,6 +1351,7 @@ function frame(t: number) {
     room.update(dt,camera,reduced.checked)
     renderer.toneMappingExposure=Number(exposure.value)
     renderer.render(room.scene,camera)
+    photo.capture()
     return
   }
   if (inHall) {
@@ -1461,6 +1500,10 @@ async function init() {
   const [loaded, light] = await world
   data = loaded
   homes=housing(data)
+  for (const [id, code] of Object.entries(residenceCodes)) {
+    const view = destination(code)
+    if (view) residenceDoors.set(id as RoomID, view)
+  }
   hallFootprint = data.buildings.find((b) => b.name === 'Simon Skjodt Assembly Hall')?.p || []
   loading(28,'Building Sample Gates…')
   await new Promise((resolve) => requestAnimationFrame(resolve))
@@ -1704,8 +1747,9 @@ async function init() {
   scooters = scooterFleet(scene, footHeight, rideable)
   tick = life(scene, footHeight, data.parking, () => { shadowDirty = true })
   tour=tours(scene,()=>{reset();hide();lastLocation=0},jump)
-  if (params.get('place')==='MEDIA') {
-    openRoom('media')
+  const startRoom = interiorShortcut(params.get('place') || undefined)
+  if (startRoom && startSite) {
+    openRoom(startRoom)
     locationLabel(performance.now())
   }
   if (!startSite && first === 9) {

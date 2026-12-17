@@ -37,6 +37,7 @@
     "test:tennis": "node tests/tennis-view.mjs auto --match && node tests/tennis-view.mjs gl",
     "test:phone": "node tests/phone.mjs",
     "test:media": "node tests/media-school.mjs && node tests/media-school.mjs mobile",
+    "test:interiors": "node tests/interiors.mjs && node tests/interiors.mjs mobile",
     "test:share": "node tests/share.mjs"
   },
   "dependencies": {

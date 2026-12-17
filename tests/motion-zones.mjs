@@ -3,7 +3,7 @@ import { crowdRoutes, motionDelay, movementZone, watchedZones, motionZones } fro
 
 const outdoor = (x, z = 0) => ({ x, z, space: 'campus' })
 assert.deepEqual(watchedZones({ ...outdoor(0), space: 'busy' }), [])
-for (const space of ['nicks', 'hall', 'union', 'office', 'dorm', 'media', 'pub']) {
+for (const space of ['nicks', 'hall', 'union', 'office', 'dorm', 'media', 'wright', 'read', 'pub']) {
   const p = { ...outdoor(0), space }
   assert.deepEqual(watchedZones(p), [movementZone(p)])
   assert(!watchedZones(outdoor(0)).includes(movementZone(p)))

@@ -82,6 +82,11 @@ export function portrait(
     },
     leave,
     toggle,
+    joinDance() {
+      if (active) return
+      open()
+      if (active) dance.click()
+    },
     spot(x: number, y: number, z: number, yaw: number) {
       return {
         x: sit?.[0] ?? x,
@@ -98,6 +103,7 @@ export function portrait(
       z: number,
       yaw: number,
       still: boolean,
+      party?: {scene: T.Scene, allowed: (x:number, z:number) => boolean},
     ) {
       const canPose = available()
       $('openPhoto').disabled = !canPose
@@ -106,7 +112,7 @@ export function portrait(
           ...readingBenches.filter((_, i) => i % 2 === 1),
           ...crescentSeats().filter((_, i) => i % 3 !== 0),
         ]
-        nearby = canPose ? benches.find(([u, v]) => Math.hypot(x - u, z - v) < 3) : undefined
+        nearby = canPose && !party ? benches.find(([u, v]) => Math.hypot(x - u, z - v) < 3) : undefined
         seat.hidden = !nearby
         return
       }
@@ -123,15 +129,16 @@ export function portrait(
         seen: 0,
         seq: 0,
         spoke: 0,
-        space: 'campus',
+        space: party ? 'read' : 'campus',
         place: '',
         ...actor,
       }
-      rigs.get(side)!.update(still ? 0 : dt, p, scene, 3)
+      rigs.get(side)!.update(still ? 0 : dt, p, party?.scene ?? scene, 3)
       const theta = sit ? sit[2] : -yaw
-      let d = sit ? 2.53 : 3.6
+      const clear = party?.allowed ?? walkable
+      let d = sit ? 2.53 : party ? 2.4 : 3.6
       for (let n = sit ? 1.35 : 0.68; n < d; n += 0.18)
-        if (!walkable(actor.x + Math.sin(theta) * n, actor.z + Math.cos(theta) * n)) {
+        if (!clear(actor.x + Math.sin(theta) * n, actor.z + Math.cos(theta) * n)) {
           d = n - 0.13
           break
         }

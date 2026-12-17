@@ -77,7 +77,7 @@ const landmarks: Pin[] = [
   { name: 'Kirkwood Observatory', view: [65.7, 100.8, 313, 11], alias: 'Daniel Kirkwood' },
   { name: 'Sundial Circle', view: [144.4, -29.3, 297, 10], alias: 'Klopsch sundial' },
   { name: 'Dunn Meadow', view: [83.6, -153.3, 43, -2] },
-  { name: 'Indiana Memorial Union', label: 'Memorial Union', view: [206.84, -196.7, 180, 20.5], alias: 'IMU bowling billiards' },
+  { name: 'Indiana Memorial Union', label: 'Memorial Union', view: [206.84, -196.7, 180, 20.5], alias: 'IMU bowling billiards IMU South Lounge fireplace' },
   {name:'Eskenazi Museum of Art',label:'Art Museum',view:museumView,alias:'Indiana Arc red sculpture Perry light totem BL153',side:-1},
   { name: 'Showalter Fountain', view: [642, -216.34, 90, 6], alias: 'Fine Arts Plaza' },
   { name: 'IU Auditorium', view: auditoriumView, alias: 'Fine Arts Plaza auditorium BL171', side:-1 },

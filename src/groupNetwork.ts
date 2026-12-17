@@ -2,6 +2,7 @@ import { crowdRoutes, rosterDelay, motionDelay, movementZone, watchedZones, moti
 import { readSeat, type Seat } from './tableMatch'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 
+const spaces = ['nicks', 'union', 'dorm', 'media', 'wright', 'read', 'campus', 'office', 'hall', 'pub', 'busy'] as const
 export type Spot = {
   x: number
   y: number
@@ -10,7 +11,7 @@ export type Spot = {
   look?: number
   pose?: 'read' | 'dance'
   seat?: Seat
-  space: 'nicks' | 'union' | 'dorm' | 'media' | 'campus' | 'office' | 'hall' | 'pub' | 'busy'
+  space: typeof spaces[number]
   place: string
   riding?: boolean
 }
@@ -95,7 +96,7 @@ function validate(p: Packet, presence = false): Packet | undefined {
     !Number.isSafeInteger(p.at) ||
     (!presence && Math.abs(Date.now() - p.at) > 120000) ||
     !['hello', 'chat', 'move', 'leave'].includes(p.type) ||
-    !['nicks', 'union', 'dorm', 'media', 'campus', 'office', 'hall', 'pub', 'busy'].includes(p.space) ||
+    !spaces.includes(p.space) ||
     ![p.x, p.y, p.z, p.yaw].every(Number.isFinite) ||
     Math.abs(p.y) > 200 ||
     Math.abs(p.yaw) > 7 ||

@@ -4,6 +4,7 @@ import { trident } from './arenaFloor'
 import { RoomKit, paint, finish, glowing, wood, rug, seeded } from './campusFurniture'
 import { rack } from './tenPin'
 import { bowling } from './bowling'
+import { southLounge, stairX } from './imuLounge'
 
 const pi = Math.PI
 const width = 1.68
@@ -248,8 +249,10 @@ export function unionRoom() {
     k.box(stripe, 0.84 + s * 10.735, 1.62, -10.17, 0.075, 0.33, 29.7)
     k.box(black, 0.84 + s * 10.735, 0.14, -10.17, 0.075, 0.28, 29.7)
     const x = s > 0 ? right : left
-    k.box(walls, (x + 1.85 * s) / 2, 1.4, back, Math.abs(x) - 1.85, 2.78, 0.16)
-    k.label('INDIANA MEMORIAL UNION', s * 5.54, 1.7, back - 0.083, 3.84, 0.51, pi)
+    const edge = s > 0 ? stairX - 1.4 : x
+    k.box(walls, (edge + 1.85 * s) / 2, 1.4, back, Math.abs(edge) - 1.85, 2.78, 0.16)
+    if (s > 0) k.box(walls, (x + stairX + 1.4) / 2, 1.4, back, x - stairX - 1.4, 2.78, 0.16)
+    k.label('INDIANA MEMORIAL UNION', s * 4.37, 1.7, back - 0.083, 3.84, 0.51, pi)
     for (let j = 0; j < 5; j++) {
       const z = -2 - j * 4.6
       k.box(black, x - s * 0.048, 2.6, z, 0.13, 0.35, 0.32, 0.019)
@@ -383,6 +386,7 @@ export function unionRoom() {
     k.point(x, 2.66, -19.34, 8, 11)
   }
   poolHall(k)
+  const lounge = southLounge(k)
   k.done()
   const game = bowling(scene, pins, line, activeDisplay.set)
   function allowed(x: number, z: number) {
@@ -397,5 +401,13 @@ export function unionRoom() {
       k.clear(x, z)
     )
   }
-  return { scene, allowed, ...game }
+  function step(x: number, z: number) {
+    if (allowed(x, z)) return 0
+    return lounge.height(x, z)
+  }
+  function update(dt: number, camera: T.PerspectiveCamera, still: boolean) {
+    game.update(dt, camera)
+    lounge.update(dt, camera, still)
+  }
+  return { scene, step, update, leave: game.leave }
 }

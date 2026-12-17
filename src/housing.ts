@@ -15,6 +15,8 @@ const searchTerms = {
   Landmark: 'alumni',
 }
 const aliases: Record<string, string> = {
+  BL237: 'Wright dining hall Wright Eatery food court dining commons',
+  BL227: 'Read Hall dorm party Read party student DJ double room',
   BL404: 'Luddy School of Informatics Computing Engineering Woodlawn',
   BL111: 'Ballentine Hall BH Elisha west entrance stairs flights',
   BL177: 'Jacobs School of Music MAC Peau Rouge Indiana Calder',

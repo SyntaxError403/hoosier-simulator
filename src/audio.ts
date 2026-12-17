@@ -17,10 +17,13 @@ export class PlazaAudio {
   private enabled = false
   private music?: GainNode
   private retryAt = 0
-  private eventMusic(c: AudioContext, x: number, z: number) {
+  private eventMusic(c: AudioContext, x: number, z: number, readZ?: number) {
     const hall = inMarathon(x, z)
+    // The DJ is at the north end of the lounge. Fade through the doorway
+    // to the double, then use outdoor distances again after leaving Read.
     let volume = hall ? 0.48 : 0
-    if (!hall)
+    if (readZ !== undefined) volume = 0.085 + 0.36 * Math.max(0, Math.min(1, (3 - readZ) / 6))
+    else if (!hall)
       for (const p of parties) {
         const d = Math.hypot(x - p.x, z - p.z)
         volume = Math.max(volume, 0.38 * Math.max(0, Math.min(1, (22 - d) / 18)) ** 2)
@@ -151,11 +154,11 @@ export class PlazaAudio {
       this.tone(t+.03,2106,2056,.18,.016)
     }
   }
-  move(x: number, z: number, distance: number, court = false, ridingSpeed = 0, indoors=false) {
+  move(x: number, z: number, distance: number, court = false, ridingSpeed = 0, indoors=false, readZ?: number) {
     if (!this.enabled || !this.ctx) return
     const c = this.ctx,
       t = c.currentTime
-    this.eventMusic(c, x, z)
+    this.eventMusic(c, x, z, readZ)
     const rolling = Math.min(1, Math.abs(ridingSpeed) / cruise)
     if (rolling && !this.motor) {
       this.motor = c.createOscillator()

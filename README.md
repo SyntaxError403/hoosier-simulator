@@ -40,6 +40,13 @@ Visit the [Upstairs terrace](https://iu-sim.vercel.app/?view=74) or [scoreboard 
 
 ### Around campus
 
+* [Read Hall](https://iu-sim.vercel.app/?place=READ) opens on the dance floor. Switch on sound for music. Press **V** or tap **Dance & photo** to join the dancers, change outfits and save a picture. Choose **Done** to walk again. Turn around to visit the double room.
+* [Wright Dining Hall](https://iu-sim.vercel.app/?place=WRIGHT) has seven serving stations on your left and a window gallery on your right. Three cross aisles connect them.
+* [Indiana Memorial Union](https://iu-sim.vercel.app/?place=IMU) starts at lane 6. Back up onto the carpet, go toward the higher-numbered lanes and turn away from the pins to take the stairs to the South Lounge.
+* [IU Innovates](https://iu-sim.vercel.app/?place=INNOVATES) opens on the second floor of Von Lee. To start at the street instead, press **5** and then **E**.
+
+These interiors use approximate dimensions and shortened connections. The South Lounge draws on the [IMU tour](https://imu.indiana.edu/maps-parking/accessible-tour.html). Wright uses [the dining hall photos and station plan](https://dining.indiana.edu/locations/dininghalls/wright.html) with original murals and sample menus. The fictional party connects a lounge based on [Read’s renovation photos](https://cpf.iu.edu/capital-projects/projects/renovation/read-kitchen-dining.html) to a [Read double](https://housing.indiana.edu/residence-centers/read.html).
+
 [Go inside Franklin Hall](https://iu-sim.vercel.app/?place=MEDIA) to watch the Media School video wall. From the center aisle, turn toward the stairs behind the red chairs. Cross the study landing to reach the upper gallery. Press **E** or tap **Go outside** to return to campus. The muted highlights loop uses simulator footage. Reduced motion shows a still instead.
 
 Open **Views & settings** for your bucket list, personal bests, and outdoor lighting. Progress and outfit choices stay in this browser. The six-minute day and night cycle, spring shower and fall colors are optional. The walking compass shows a straight-line bearing and distance. Use the map to find paths around buildings.
