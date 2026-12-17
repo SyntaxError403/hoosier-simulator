@@ -1,3 +1,4 @@
+import { restaurantRow } from './restaurantRow'
 import { beginChatter, showChatter } from './chatter'
 import { barLife, sidewalkCrowd } from './barLife'
 import { studioName, staffHeight } from './studioSite'
@@ -1683,6 +1684,7 @@ async function init() {
   register(-124,46,root=>kokYard(root,()=>reduced.checked))
   register(-184,186,colstone)
   register(-35,84,deliBlock)
+  register(-230,110,restaurantRow)
   register(-615,-220,walnutFronts)
   register(-766,-14,alleyFront)
   register(-560,11,cellarFront)

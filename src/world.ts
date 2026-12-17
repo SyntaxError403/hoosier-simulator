@@ -1,3 +1,4 @@
+import { fourthPorch } from './fourthSites'
 import { attachStreets, type StreetData, type Front, type Link } from './streetData'
 import { fijiBounds } from './fijiSite'
 import { studioWalls, studioTrees } from './studioSite'
@@ -241,7 +242,7 @@ export async function loadWorld(withParking = true) {
   setLand(new Int16Array(heights), (x, z) => {
     const tradeAccess = tradesAccess(x, z)
     if (tradeAccess !== undefined) return tradeAccess
-    if (tennisBlocked(x,z)) return false
+    if (tennisBlocked(x,z) || fourthPorch(x,z)) return false
     if (luddyApproach(x, z) === null) return false
     const event = socialSpace(x,z)
     if (event !== undefined) return event

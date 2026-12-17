@@ -1,3 +1,4 @@
+import { fourthShell } from './fourthSites'
 import { specialWall } from './streetData'
 import { streetSigns, streetWall, variant } from './frontage'
 import { shopWall } from './shopSites'
@@ -411,6 +412,7 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
       }
       continue
     }
+    const fourth = fourthShell(b.p)
     const front = b.front
     const seed = variant(b)
     const kind = front?.[2]
@@ -439,7 +441,7 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
     const terrainSamples = exterior.map((p) => level(p.x, p.y)).sort((a, b) => a - b)
     const ground = terrainSamples[Math.floor(terrainSamples.length / 2)]
     const low = terrainSamples[0] - 0.9
-    const top = ground + height
+    const top = fourth ? level(fourth.x,fourth.z)+fourth.eave : ground + height
     const floors = levels || Math.max(1, Math.round(height / step))
     const style = rng()
     const modern =
@@ -463,7 +465,7 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
     )
     // Hip only a verified quadrilateral with near-right angles. All complex
     // buildings retain the surveyed perimeter and their original courtyard cutouts.
-    const hip =
+    const hip = !fourth &&
       !holes.length &&
       exterior.length === 4 &&
       !modern &&
@@ -542,6 +544,7 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
         }
         const weather = tint * (court ? 0.819 : 1)
         strip(facade, 0, len, low, eave - low, 0, 0, weather)
+        if (fourth && Math.abs((z+z2)/2-fourth.z)<4.8) continue
         if (b.code === 'BL475') continue
         if (shopWall((x + x2) / 2, (z + z2) / 2)) continue
         if (specialWall(b.name, (x+x2)/2, (z+z2)/2)) continue

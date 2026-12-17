@@ -3,6 +3,7 @@
 // must fit inside the unpaved verge, including every rotated shoot.
 import * as T from 'three/webgpu'
 import { m } from './builder'
+import { phone, safeStart } from './resources'
 import { spray, vegetation } from './canopy'
 import { inside, level, randomSource } from './site'
 import { cell, districts, treeSite } from './world'
@@ -15,6 +16,7 @@ const spiral = 2.399963
 
 export function woodline(group: T.Group, specimens?: number[][]) {
   if (!specimens) group.name = 'Dunn’s Woods • east canopy'
+  const compact = !specimens && (phone || safeStart)
   const random = randomSource(18320)
   const crown = spray(true)
   const p = crown.attributes.position
@@ -142,7 +144,7 @@ export function woodline(group: T.Group, specimens?: number[][]) {
       const width = r * (0.367 - t * 0.154)
       limb(stand, start, mid, width, tint)
       limb(stand, mid, end, width * 0.541, tint)
-      const count = tall ? 6 : 4
+      const count = compact ? (tall ? 4 : 3) : tall ? 6 : 4
       for (let j = 0; j < count; j++) {
         const a = azimuth + j * spiral
         const pos = new T.Vector3().lerpVectors(mid, end, (j + random()) / count)
@@ -198,22 +200,24 @@ export function woodline(group: T.Group, specimens?: number[][]) {
     [178.8, 14.97],
     [165.4, 19.08],
   ]
-  function scatter(count: number, layer: 'upper' | 'lower' | 'ground') {
+  function scatter(count: number, layer: 'upper' | 'lower' | 'ground', outer = false) {
     let placed = 0
-    for (let i = 0; i < 650 && placed < count; i++) {
-      const central = i < 72
-      const pick = layer === 'upper' ? anchors[i] : undefined
-      const x = pick?.[0] ?? (central ? 106 + random() * 76 : 105 + random() * 103)
-      const z = pick?.[1] ?? (central ? -9 + random() * 23 : -14 + random() * 72)
+    for (let i = 0; i < 1900 && placed < count; i++) {
+      const central = !outer && i < 72
+      const pick = !outer && layer === 'upper' ? anchors[i] : undefined
+      const x = outer ? 32 + random() * 193 : pick?.[0] ?? (central ? 106 + random() * 76 : 105 + random() * 103)
+      const z = outer ? 18 + random() * 137 : pick?.[1] ?? (central ? -9 + random() * 23 : -14 + random() * 72)
+      if (outer && x > 105 && x < 208 && z < 58) continue
+      if (Math.hypot(x - 65.7, z - 100.8) < 15) continue
       if (layer === 'upper') {
         const h = 15.8 + random() * 7.8
-        if (!fits(x, z, 1.736, 8.21)) continue
+        if (!fits(x, z, 1.736, 6.43)) continue
         tree(x, z, h, true)
       } else if (layer === 'lower') {
         const h = 4.16 + random() * 3.09
         // Reach includes full horizontal branch spread, lateral offset and
         // a sphere around every possible orientation of a compact shoot.
-        if (!fits(x, z, 0.186 + h * (0.242 + 0.191 * (0.258 + shootRadius)), 4.05)) continue
+        if (!fits(x, z, 0.186 + h * (0.242 + 0.191 * (0.258 + shootRadius)), 3.75)) continue
         tree(x, z, h, false)
       } else {
         const h = 0.736 + random() * 0.861
@@ -223,15 +227,17 @@ export function woodline(group: T.Group, specimens?: number[][]) {
       placed++
     }
   }
-  // Worst case with all three tiers visible is 121,032 triangles. The upper
-  // story's 25 six-sided limbs and 70 five-shoot sprays share two draw calls
-  // per patch, along with all its saplings and ground cover.
+  // Seed the approach and southern woods separately so an easy-to-fill
+  // clearing cannot consume the entire budget before the trails are planted.
   if (specimens) {
     for (const [x, z, h] of specimens) tree(x, z, h, h > 10)
   } else {
-    scatter(37, 'upper')
-    scatter(43, 'lower')
-    scatter(78, 'ground')
+    scatter(compact ? 63 : 79, 'upper')
+    scatter(compact ? 48 : 67, 'lower')
+    scatter(compact ? 68 : 100, 'ground')
+    scatter(compact ? 67 : 101, 'upper', true)
+    scatter(compact ? 39 : 62, 'lower', true)
+    scatter(compact ? 67 : 104, 'ground', true)
   }
   for (const { limbs, foliage } of stands.values()) {
     function batch(instances: Instance[], geometry: T.BufferGeometry, mat: T.Material) {
@@ -242,7 +248,7 @@ export function woodline(group: T.Group, specimens?: number[][]) {
         mesh.setColorAt(i, color)
       })
       mesh.receiveShadow = true
-      mesh.castShadow = !!specimens
+      mesh.castShadow = !compact
       mesh.computeBoundingSphere()
       group.add(mesh)
     }

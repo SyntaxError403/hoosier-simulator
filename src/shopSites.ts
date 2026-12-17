@@ -1,6 +1,8 @@
+import { fourth, fourthPins } from './fourthSites'
 // Street-level arrivals, also used as search results and shared links. No door triggers.
 const square = 'Jordan Square · 1400 E 3rd Street'
 export const shopPins = [
+  ...fourthPins,
   {
     id: 'MRCOPY',
     name: 'Mr. Copy',
@@ -66,6 +68,14 @@ export const shopPins = [
 
 const byId = new Map(shopPins.map((p) => [p.id, p]))
 export function shopAt(x: number, z: number) {
+  if (x >= -323 && x < -140 && z >= 95 && z <= 126) {
+    const shop = fourthPins
+      .filter((p) => Math.abs(x - p.view[0]) < 4.9 && Math.abs(z - p.view[1]) < 1.1)
+      .sort((a, b) => Math.abs(x - a.view[0]) - Math.abs(x - b.view[0]))[0]
+    if (shop) return byId.get(shop.id)
+    const front = fourth.find((s) => Math.abs(x - s.x) < s.w / 2 && Math.abs(z - s.z) < 7)
+    return byId.get(front?.id ?? 'FOURTH')
+  }
   if (z > 239 && z < 257 && x > 928 && x < 976) return x < 945 ? byId.get('SUNNY') : byId.get('BEARS')
   if (x > 889 && x < 914 && z > 254 && z < 291) {
     if (z < 272) return byId.get('JORDAN')

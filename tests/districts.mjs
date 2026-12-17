@@ -50,7 +50,27 @@ try {
   assert.equal(below(2,6), undefined)
   slope.dispose()
   pavement.children[0].geometry.dispose()
-  await loadWorld()
+  const data = await loadWorld()
+  const { fourthShell } = await server.ssrLoadModule('/src/fourthSites.ts')
+  assert.equal(data.buildings.filter(b => fourthShell(b.p)).length, 9, 'Fourth Street footprint count')
+  const { woodline } = await server.ssrLoadModule('/src/woodline.ts')
+  const { treeSite } = await server.ssrLoadModule('/src/world.ts')
+  const { level } = await server.ssrLoadModule('/src/site.ts')
+  const woods = new T.Group(), matrix = new T.Matrix4(), base = new T.Vector3()
+  woodline(woods)
+  let trunks = 0
+  for (const mesh of woods.children) {
+    if (mesh.geometry.type !== 'CylinderGeometry') continue
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix)
+      base.set(0, -0.5, 0).applyMatrix4(matrix)
+      if (base.y >= level(base.x, base.z)) continue
+      assert.ok(treeSite(base.x, base.z, 1.35), 'Dunn’s Woods trunk encroaches on a walk')
+      trunks++
+    }
+  }
+  assert.ok(trunks >= 240, 'Dunn’s Woods canopy too sparse')
+  console.log('Dunn’s Woods trunks', trunks)
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(59, 1.6, 0.06, 238)
   const stream = streamedWorld(scene)
