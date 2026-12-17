@@ -6,6 +6,8 @@ export const cruise = 16.2
 export class ScooterDrive {
   speed = 0
   lean = 0
+  // Top speed: scooters cruise at 16.2 m/s, bikes are pedalled slower.
+  top = cruise
 
   stop() {
     this.speed = this.lean = 0
@@ -43,11 +45,11 @@ export class ScooterDrive {
   }
 
   step(dt: number, throttle: number, steering: number, brake: boolean) {
-    const target = brake ? 0 : clamp(throttle, -1, 1) * (throttle < 0 ? 3.25 : cruise)
+    const target = brake ? 0 : clamp(throttle, -1, 1) * (throttle < 0 ? 3.25 : this.top)
     const rate = brake ? 38 : this.speed * target < 0 ? 29 : Math.abs(target) < Math.abs(this.speed) ? 19 : 11
     this.speed += clamp(target - this.speed, -rate * dt, rate * dt)
     const turn = clamp(steering, -1, 1)
-    this.lean += ((turn * this.speed) / cruise - this.lean) * (1 - Math.exp(-9 * dt))
-    return turn * dt * (2.25 - (0.84 * Math.abs(this.speed)) / cruise)
+    this.lean += ((turn * this.speed) / this.top - this.lean) * (1 - Math.exp(-9 * dt))
+    return turn * dt * (2.25 - (0.84 * Math.abs(this.speed)) / this.top)
   }
 }

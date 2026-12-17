@@ -2,22 +2,26 @@ import * as T from 'three/webgpu'
 import { scooter } from './studentActivities'
 import { contactTexture } from './life'
 import { pickupSites, pickupRange } from './scooterSites'
-import { ScooterDrive } from './scooterDrive'
+import { ScooterDrive, cruise } from './scooterDrive'
+import { bike, barY, barZ } from './bike'
 import './scooter.css'
 
 type Spot = { x: number; z: number; heading: number }
+type Kind = 'scooter' | 'bike'
+const pedal = 8.2
 type Ground = (x: number, z: number) => number
 type Clear = (x: number, z: number) => boolean
 const radians = Math.PI / 180
 
 // A perspective-scaled view of the same scooter, close enough to keep the
 // bars in front of scenery. The LCD stays legible across portrait and desktop.
-function handlebars(scene: T.Scene) {
+function handlebars(scene: T.Scene, kind: Kind) {
   const bars = new T.Group()
-  bars.name = 'Scooter handlebars'
+  bars.name = kind === 'bike' ? 'Bike handlebars' : 'Scooter handlebars'
   bars.visible = false
-  const frame = scooter(0)
-  frame.position.set(0, -1.146, 0.395)
+  const frame = kind === 'bike' ? bike(0) : scooter(0)
+  if (kind === 'bike') frame.position.set(0, -barY, barZ)
+  else frame.position.set(0, -1.146, 0.395)
   frame.rotation.y = Math.PI
   bars.add(frame)
   const canvas = document.createElement('canvas')
@@ -70,7 +74,8 @@ function handlebars(scene: T.Scene) {
 
 export function scooterFleet(scene: T.Scene, height: Ground, clear: Clear) {
   const drive = new ScooterDrive()
-  const cockpit = handlebars(scene)
+  const cockpits = { scooter: handlebars(scene, 'scooter'), bike: handlebars(scene, 'bike') }
+  let kind: Kind = 'scooter'
   const button = document.getElementById('rideScooter') as HTMLButtonElement
   const label = button.querySelector('span')!
   const hint = document.getElementById('rideHint')!
@@ -88,11 +93,13 @@ export function scooterFleet(scene: T.Scene, height: Ground, clear: Clear) {
   stand.rotation.z = -0.76
   stand.position.set(-0.145, 0.068, -0.185)
 
-  function parkModel(p: Spot, variant: number) {
-    const model = scooter(variant)
-    model.add(shade.clone(), stand.clone())
+  function parkModel(p: Spot, variant: number, type: Kind = 'scooter') {
+    const model = type === 'bike' ? bike(variant) : scooter(variant)
+    const under = shade.clone()
+    if (type === 'bike') under.scale.set(1.25, 1, 1.3)
+    model.add(under, stand.clone())
     model.visible = false
-    model.name = 'Parked scooter'
+    model.name = type === 'bike' ? 'Parked bike' : 'Parked scooter'
     root.add(model)
     const locate = ({ x, z, heading }: Spot) => {
       const u = Math.sin(heading) * 0.5,
@@ -103,10 +110,24 @@ export function scooterFleet(scene: T.Scene, height: Ground, clear: Clear) {
       model.rotation.set(Math.atan(back - front), Math.PI - heading, 0, 'YXZ')
     }
     locate(p)
-    return { model, locate, spot: p }
+    return { model, locate, spot: p, kind: type }
   }
-  const fleet = pickupSites.flatMap((site) => site.pair.map(parkModel))
-  const personal = parkModel(fleet[0].spot, 0)
+  const fleet = pickupSites.flatMap((site) => site.pair.map((p, i) => parkModel(p, i)))
+  // Each pickup also has a bike, beside the pair where it fits.
+  pickupSites.forEach((site, n) => {
+    const [a, b] = site.pair
+    const dx = b.x - a.x,
+      dz = b.z - a.z,
+      d = Math.hypot(dx, dz) || 1
+    for (const [from, sign] of [[a, -1], [b, 1]] as const) {
+      const p = { x: from.x + (sign * dx * 1.05) / d, z: from.z + (sign * dz * 1.05) / d, heading: from.heading }
+      if (!fit(p, 0.9)) continue
+      fleet.push(parkModel(p, n, 'bike'))
+      break
+    }
+  })
+  const personals = { scooter: parkModel(fleet[0].spot, 0), bike: parkModel(fleet[0].spot, 0, 'bike') }
+  let personal = personals.scooter
   let parked = false
   let lastLabel = ''
   let borrowed: typeof personal | undefined
@@ -117,9 +138,9 @@ export function scooterFleet(scene: T.Scene, height: Ground, clear: Clear) {
     for (let i = 1; i <= 8; i++) if (!clear(x + ((p.x - x) * i) / 8, z + ((p.z - z) * i) / 8)) return false
     return true
   }
-  function fit(p: Spot) {
-    const u = Math.sin(p.heading) * 0.56,
-      v = -Math.cos(p.heading) * 0.56
+  function fit(p: Spot, reach = 0.56) {
+    const u = Math.sin(p.heading) * reach,
+      v = -Math.cos(p.heading) * reach
     return (
       clear(p.x + u, p.z + v) &&
       clear(p.x - u, p.z - v) &&
@@ -151,13 +172,17 @@ export function scooterFleet(scene: T.Scene, height: Ground, clear: Clear) {
     if (!item || !clear(x, z)) return false
     if (item !== personal) borrowed = item
     item.model.visible = false
+    kind = item.kind
+    personal.model.visible = false
+    personal = personals[kind]
+    drive.top = kind === 'bike' ? pedal : cruise
     parked = false
     returnView = undefined
     riding = true
     hintUntil = performance.now() + 6500
     hint.textContent = matchMedia('(pointer: coarse)').matches
-      ? 'Push up to ride · Drag to steer'
-      : 'W to ride · A/D to steer · S to brake'
+      ? (kind === 'bike' ? 'Push up to pedal' : 'Push up to ride') + ' · Drag to steer'
+      : (kind === 'bike' ? 'W to pedal' : 'W to ride') + ' · A/D to steer · S to brake'
     document.body.classList.add('scooting')
     return true
   }
@@ -181,7 +206,7 @@ export function scooterFleet(scene: T.Scene, height: Ground, clear: Clear) {
           z: z - Math.cos(bearing) * distance,
           heading: bearing + 1.23,
         }
-        if (!accessible(x, z, p) || !fit(p)) continue
+        if (!accessible(x, z, p) || !fit(p, kind === 'bike' ? 0.9 : 0.56)) continue
         personal.spot = p
         personal.locate(p)
         parked = true
@@ -198,6 +223,9 @@ export function scooterFleet(scene: T.Scene, height: Ground, clear: Clear) {
     get active() {
       return riding
     },
+    get kind() {
+      return kind
+    },
     get parkedView() {
       return returnView
     },
@@ -210,11 +238,11 @@ export function scooterFleet(scene: T.Scene, height: Ground, clear: Clear) {
       personal.model.visible = parked && Math.hypot(x - personal.spot.x, z - personal.spot.z) < 43
       const canPickUp = outdoors && !riding ? nearest(x, z) : undefined
       const title = riding
-        ? 'Park scooter'
+        ? kind === 'bike' ? 'Park bike' : 'Park scooter'
         : canPickUp === personal
           ? 'Resume ride'
           : canPickUp
-            ? 'Ride scooter'
+            ? canPickUp.kind === 'bike' ? 'Ride bike' : 'Ride scooter'
             : ''
       if (title !== lastLabel) {
         lastLabel = title
@@ -222,7 +250,8 @@ export function scooterFleet(scene: T.Scene, height: Ground, clear: Clear) {
         label.textContent = title
       }
       hint.hidden = !riding || performance.now() > hintUntil
-      cockpit(camera, riding, drive, still)
+      cockpits.scooter(camera, riding && kind === 'scooter', drive, still)
+      cockpits.bike(camera, riding && kind === 'bike', drive, still)
     },
   }
 }

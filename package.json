@@ -27,6 +27,8 @@
     "pretest": "node -e \"require('node:fs').mkdirSync('reports',{recursive:true})\"",
     "test:kirkwood": "node tests/kirkwood.mjs auto && node tests/kirkwood.mjs gl",
     "test:expansion": "node tests/map-guide.mjs && node tests/buses.mjs && node tests/trades-view.mjs && node tests/journal.mjs && node tests/campus-rooms.mjs && node tests/weather.mjs",
+    "test:bikes": "node tests/bikes.mjs",
+    "test:soccer": "node tests/soccer.mjs && node tests/soccer.mjs mobile",
     "test:social": "node tests/social-games.mjs",
     "test:online": "node tests/group.mjs",
     "test:tour": "node tests/tour.mjs",

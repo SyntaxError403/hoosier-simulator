@@ -1468,7 +1468,7 @@ function frame(t: number) {
   scooters?.update(camera, outdoors()&&!photo.active, reduced.checked)
   const musicZ = roomID === 'sports' ? party ? 2 + (localZ + 12) * .45 : 2 - Math.max(localY, localX * .16) :
     roomID === 'cellar' ? 2+(localZ+12)*.45 : roomID === 'bluebird' ? 2 + localZ * .4 : party ? localZ : undefined
-  sound.move(x, z, walked, inHall, scooters?.drive.speed, !!room, musicZ)
+  sound.move(x, z, walked, inHall, scooters?.kind === 'bike' ? 0 : scooters?.drive.speed, !!room, musicZ)
   camera.updateMatrixWorld()
   locationLabel(t)
   demoTick(x,z,outdoors() && !scooters?.active,jump,reset)
