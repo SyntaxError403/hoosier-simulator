@@ -63,10 +63,10 @@ export function paintSurface(ctx: CanvasRenderingContext2D, layers: Surfaces, x:
   }
 }
 // Extra clearance for hand-placed trees, which are built before lane masks.
-export function paved(tile: Surfaces, localX: number, localZ: number) {
+export function paved(tile: Surfaces, localX: number, localZ: number, first = 0, end = 6) {
   const x = localX * 100,
     z = localZ * 100
-  for (let k = 0; k < 6; k++)
+  for (let k = first; k < end; k++)
     for (const rings of tile[k]) {
       let inside = false
       for (const p of rings) {

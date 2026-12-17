@@ -1,22 +1,23 @@
 import * as T from 'three/webgpu'
 import { footway, roadDistance, width } from './paths'
 import { level, walkable } from './site'
-import { walkLift, type MapData, type Road } from './world'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { paved } from './surfaces'
+import { cell, districts, unit, walkLift, type MapData, type Road } from './world'
 
 type Placement = { x: number; z: number; yaw: number }
 const clusterSize = 448
 const dummy = new T.Object3D()
-const offset = new T.Matrix4()
+const offset = new T.Vector3()
 
-function put(mesh: T.InstancedMesh, placements: Placement[], local: T.Vector3, scale: T.Vector3) {
+function put(mesh: T.InstancedMesh, placements: Placement[], local: T.Vector3) {
   for (const [i, p] of placements.entries()) {
     dummy.position.set(p.x, level(p.x, p.z) + walkLift(p.x, p.z), p.z)
     dummy.rotation.set(0, p.yaw, 0)
-    dummy.scale.copy(scale)
+
+    dummy.position.add(offset.copy(local).applyQuaternion(dummy.quaternion))
     dummy.updateMatrix()
-    offset.makeTranslation(local.x, local.y, local.z)
-    offset.premultiply(dummy.matrix)
-    mesh.setMatrixAt(i, offset)
+    mesh.setMatrixAt(i, dummy.matrix)
   }
   mesh.instanceMatrix.needsUpdate = true
   mesh.computeBoundingSphere()
@@ -28,7 +29,6 @@ function batch(
   material: T.Material,
   placements: Placement[],
   local = new T.Vector3(),
-  scale = new T.Vector3(1, 1, 1),
 ) {
   if (!placements.length) return
   const tiles = new Map<string, Placement[]>()
@@ -43,11 +43,22 @@ function batch(
     mesh.name = `Street detail ${key}`
     mesh.castShadow = false
     mesh.receiveShadow = false
-    put(mesh, tile, local, scale)
+    put(mesh, tile, local)
     parent.add(mesh)
   }
 }
 
+// A walking player may cross a road or a parking aisle. Street furniture
+// belongs on the verge or a walk, outside the entire intersection.
+function curbClear(x:number,z:number) {
+  const d = districts.get(cell(x,z))
+  if (!d || !walkable(x,z)) return false
+  if (d.roads.some(r=>!footway(r.type) && roadDistance(x,z,r)<.55)) return false
+  const u=x-unit*Math.floor(x/unit),v=z-unit*Math.floor(z/unit)
+  if (d.surface && (paved(d.surface,u,v,1,3)||paved(d.surface,u,v,4,5)))return false
+  if (x > -373 && x < -283 && z > 56 && z < 100) return false
+  return true
+}
 function sidewalkPoint(x: number, z: number, nx: number, nz: number, half: number, extra: number) {
   // Road centre-lines sit inside the carriageway. Probe outward to the mapped
   // footway and reject lawns, private courts and building footprints.
@@ -56,7 +67,8 @@ function sidewalkPoint(x: number, z: number, nx: number, nz: number, half: numbe
       pz = z + nz * d
     // Keep alley fixtures off the fenced Kirkwood deck.
     if (px > -133.8 && px < -114.9 && pz > 39.3 && pz < 52.25) continue
-    if (walkable(px, pz)) return { x: px, z: pz }
+    if (px > -376 && px < -285 && pz > 95 && pz < 106) continue
+    if (curbClear(px, pz)) return { x: px, z: pz }
   }
 }
 
@@ -77,7 +89,7 @@ function curbsideStopPoint(
     for (const extra of [0.55, 1.1, 1.8, 2.7, 3.8]) {
       const px = x - ux * setback + nx * (half + extra)
       const pz = z - uz * setback + nz * (half + extra)
-      if (!walkable(px, pz)) continue
+      if (!curbClear(px, pz)) continue
       // Keep the entire post/sign assembly on the pedestrian side of the
       // curb. A narrow buffer allowed the sign to visually sit in Kirkwood's
       // wide carriageway near the intersection, so require a clear sidewalk
@@ -90,7 +102,7 @@ function curbsideStopPoint(
 
 function along(roads: Road[], spacing: number, callback: (road: Road, x: number, z: number, dx: number, dz: number) => void) {
   for (const road of roads) {
-    if (footway(road.type) || road.p.length < 2) continue
+    if (footway(road.type) || road.type === 'service' || road.p.length < 2) continue
     let until = spacing * 0.37
     for (let i = 1; i < road.p.length; i++) {
       const [ax, az] = road.p[i - 1], [bx, bz] = road.p[i]
@@ -157,7 +169,7 @@ export function streetProps(scene: T.Scene, data: MapData) {
       const key = `${Math.round(point.x / 4)},${Math.round(point.z / 4)}`
       if (!seenLamp.has(key)) {
         seenLamp.add(key)
-        lamps.push({ ...point, yaw: Math.atan2(dx * side, dz * side) })
+        lamps.push({ ...point, yaw: Math.atan2(nz, -nx) })
       }
       if ((Math.floor((x + z) / 41) & 1) === (side > 0 ? 1 : 0)) {
         const bin = sidewalkPoint(x, z, nx, nz, half, 1.18)
@@ -171,6 +183,15 @@ export function streetProps(scene: T.Scene, data: MapData) {
       }
     }
   })
+
+  // The city's asphalt polygon includes the Fourth Street tree lawn.
+  // Use the restored verge, keeping both driveway mouths free.
+  for (const x of [-370.7,-350.4,-327.6,-290.8]) {
+    const z = 102.8
+    if (!walkable(x,z)) continue
+    lamps.push({x,z,yaw:-Math.PI/2})
+    if(x===-350.4 || x===-290.8)bins.push({x:x+1.3,z,yaw:0})
+  }
 
   // Stop-sign controls are surveyed per road vertex. Signals (kind 2) and
   // uncontrolled intersections must not acquire invented stop signs.
@@ -200,26 +221,35 @@ export function streetProps(scene: T.Scene, data: MapData) {
   const black = new T.MeshStandardMaterial({ color: 0x292d2d, roughness: 0.49, metalness: 0.61 })
   const galvanized = new T.MeshStandardMaterial({ color: 0x6b716f, roughness: 0.42, metalness: 0.68 })
   const globe = new T.MeshStandardMaterial({ color: 0xfff4d9, emissive: 0xffdca1, emissiveIntensity: 0.14, roughness: 0.28 })
-  const lampPole = new T.CylinderGeometry(0.042, 0.079, 4.95, 12, 2)
-  const lampBase = new T.CylinderGeometry(0.18, 0.235, 0.24, 16)
-  const collar = new T.CylinderGeometry(0.104, 0.12, 0.15, 14)
+  // Build the metalwork in metres around one pivot. Scale geometry only,
+  // never the offset from the post to a light's mount.
   const arm = new T.TubeGeometry(new T.CatmullRomCurve3([
-    new T.Vector3(0, 0, 0), new T.Vector3(0.36, 0, 0), new T.Vector3(0.56, 0.08, 0), new T.Vector3(0.67, 0.26, 0),
-  ]), 8, 0.045, 8, false)
-  const shade = new T.CylinderGeometry(0.17, 0.21, 0.14, 16)
-  const glass = new T.SphereGeometry(0.135, 12, 10)
-  batch(group, lampPole, black, lamps, new T.Vector3(0, 2.59, 0))
-  batch(group, lampBase, black, lamps, new T.Vector3(0, 0.12, 0))
-  batch(group, collar, black, lamps, new T.Vector3(0, 4.95, 0))
-  batch(group, arm, black, lamps, new T.Vector3(0, 4.98, 0))
-  batch(group, shade, black, lamps, new T.Vector3(0.67, 5.15, 0), new T.Vector3(1, 0.65, 1))
-  batch(group, glass, globe, lamps, new T.Vector3(0.67, 5.04, 0), new T.Vector3(0.8, 0.78, 0.8))
+    new T.Vector3(0, 4.77, 0), new T.Vector3(.23, 5.04, 0),
+    new T.Vector3(.53, 5.14, 0), new T.Vector3(.82, 5.05, 0),
+    new T.Vector3(.88, 4.89, 0),
+  ]), 12, .039, 8, false)
+  const fixture = mergeGeometries([
+    new T.CylinderGeometry(.045,.08,4.84,12).translate(0,2.49,0),
+    new T.CylinderGeometry(.145,.218,.36,16).translate(0,.09,0),
+    new T.CylinderGeometry(.158,.16,.055,16).translate(0,.28,0),
+    new T.CylinderGeometry(.084,.109,.14,14).translate(0,4.84,0),
+    new T.SphereGeometry(.078,12,8).translate(0,4.937,0),
+    arm,
+    new T.CylinderGeometry(.068,.093,.127,12).translate(.88,4.862,0),
+    new T.CylinderGeometry(.086,.243,.13,20).translate(.88,4.743,0),
+    new T.CylinderGeometry(.25,.25,.032,20).translate(.88,4.677,0),
+  ])
+  fixture.name = 'Cast post, arm and shade'
+  const glass = new T.SphereGeometry(.163,16,10).scale(1,1.13,1).translate(.88,4.57,0)
+  glass.name = 'Pendant globe'
+  batch(group, fixture, black, lamps)
+  batch(group, glass, globe, lamps)
 
-  const canBody = new T.CylinderGeometry(0.27, 0.235, 0.78, 20, 1)
+  const canBody = new T.CylinderGeometry(0.27, 0.235, 0.87, 20, 1)
   const canLid = new T.CylinderGeometry(0.3, 0.27, 0.075, 20)
   const canBand = new T.CylinderGeometry(0.281, 0.281, 0.065, 20)
   const binDark = new T.MeshStandardMaterial({ color: 0x25302e, roughness: 0.68, metalness: 0.21 })
-  batch(group, canBody, galvanized, bins, new T.Vector3(0, 0.42, 0))
+  batch(group, canBody, galvanized, bins, new T.Vector3(0, 0.37, 0))
   batch(group, canLid, black, bins, new T.Vector3(0, 0.84, 0))
   batch(group, canBand, binDark, bins, new T.Vector3(0, 0.63, 0))
 

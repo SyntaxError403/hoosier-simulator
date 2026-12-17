@@ -1,3 +1,4 @@
+import { fourthLots } from './fourthParking'
 import { fourthShell } from './fourthSites'
 import { specialWall } from './streetData'
 import { streetSigns, streetWall, variant } from './frontage'
@@ -19,12 +20,15 @@ import { tilePlanner, tileQueue, type Chunk } from './stream'
 
 // Split the ground and context scenery into blocks. One small lane mask per block
 // blends the same high-resolution surface maps used on the measured crossing.
+function byFourthLots(x:number,z:number){
+  return x < -281 && x + unit > -384 && z < 115 && z + unit > 56
+}
 function laneMask(x: number, z: number, d?: District) {
   const canvas = document.createElement('canvas')
   const atTenth = x + unit > 621 && x < 804 && z + unit > -579 && z < -560
   const copyLot = x < -119 && x + unit > -140 && z < -574 && z + unit > -600
   const jordanLot = x < 926 && x + unit > 890 && z < 292 && z + unit > 256
-  const precise = atTenth || copyLot || jordanLot || (x >= 0 && x < 224 && Math.abs(z) <= 112)
+  const precise = byFourthLots(x,z) || atTenth || copyLot || jordanLot || (x >= 0 && x < 224 && Math.abs(z) <= 112)
   const size = precise ? (phone ? 768 : 1536) : (phone ? 384 : 512)
   canvas.width = canvas.height = size
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
@@ -166,6 +170,7 @@ function laneMask(x: number, z: number, d?: District) {
       ctx.fillRect(613, -566.8 + delta, 26.2, 0.094)
     }
   }
+  if (byFourthLots(x,z)) fourthLots(ctx)
   let pixels: Uint8ClampedArray | undefined = ctx.getImageData(0, 0, size, size).data
   return {
     canvas,
@@ -194,7 +199,7 @@ function terrain(x: number, z: number, canvas: HTMLCanvasElement) {
         .mul(0.91)
     : texture(m.paving.map!, at.div(9.6)).rgb.mul(vec3(1.1, 1.24, 1.38))
   mat.colorNode = mix(mix(mix(grass, road, lane.r), walk, lane.g), vec3(0.038, 0.145, 0.165), lane.b)
-  if (x + unit > 621 && x < 804 && z + unit > -674 && z < -541) {
+  if (byFourthLots(x,z) || (x + unit > 621 && x < 804 && z + unit > -674 && z < -541)) {
     const paint = lane.g.sub(0.16).mul(2.42).clamp().mul(lane.r.sub(0.86).mul(7.2).clamp())
     mat.colorNode = mix(
       mat.colorNode.rgb,
@@ -775,6 +780,7 @@ export function streamedWorld(scene: T.Scene) {
       const trees: number[][] = []
       const place = (u: number, v: number) => {
         if (
+          (u > -374 && u < -283 && v > 55 && v < 102) ||
           courtAt(u,v,3) ||
           parties.some(p => Math.abs(p.x-u)<4.55 && Math.abs(p.z-v)<4.65) ||
           (u>325 && u<473 && v> -1838 && v< -1790) ||
