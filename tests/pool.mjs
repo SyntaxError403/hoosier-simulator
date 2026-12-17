@@ -130,3 +130,21 @@ replay(winning, [packShot(0, 0.87)], 60)
 assert(winning.finished(poolLimit))
 assert(!winning.advance([86, 86], poolLimit))
 console.log('Pool matches passed for proximity, replay, scoring, turn limit, rematch and exit')
+
+// Two matches made before either pair heard the other converge to a single table.
+const four = [sit(5), sit(5), sit(5), sit(5)]
+for (const i of [0, 2]) {
+  read(four[i], four[i + 1])
+  read(four[i + 1], four[i])
+  read(four[i], four[i + 1])
+}
+const snapshot = four.map(peer)
+four.forEach((m, i) =>
+  m.sync(
+    true,
+    snapshot.filter((_, j) => j !== i),
+    () => {},
+  ),
+)
+assert.equal(four.filter((m) => m.playing).length, 2)
+assert.equal(four[0].playing, four[1].playing)

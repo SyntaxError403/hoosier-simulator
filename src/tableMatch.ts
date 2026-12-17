@@ -121,16 +121,15 @@ export class TableMatch {
     const eligible = [...peers].filter(
       (p) => p.seat?.kind === s.kind && p.seat.token !== s.token && p.seat.table === s.table,
     )
-    if (
-      s.kind === 'pool' &&
-      !this.paired &&
-      eligible.some(
-        (p) =>
-          p.seat!.against &&
-          eligible.some((q) => q.seat!.token === p.seat!.against && q.seat!.against === p.seat!.token),
-      )
-    ) {
-      return this.clear('Table in use')
+    if (s.kind === 'pool' && eligible.length >= 2) {
+      // If two pairs claim the same vacant table before their updates cross,
+      // all four clients resolve the tie by the same ordering of seat tokens.
+      const own = s.against && s.against < s.token ? s.against : s.token
+      for (const { seat } of eligible) {
+        if (!seat?.against || seat.token > seat.against || (this.paired && seat.token > own)) continue
+        if (eligible.some(({ seat: q }) => q?.token === seat.against && q.against === seat.token))
+          return this.clear('Table in use')
+      }
     }
     if (!this.partner) {
       const p =
