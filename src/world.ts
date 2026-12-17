@@ -1,3 +1,4 @@
+import { studioWalls, studioTrees } from './studioSite'
 import { inFootballBowl } from './sideline'
 import { tradeShell, tradesAccess, tradeName, millHeight, tradePavement } from './tradesSite'
 import { tennisBlocked } from './tennisSite'
@@ -46,6 +47,16 @@ export type District = {
 export const districts = new Map<number, District>()
 export const auditoriumView = [673.4, -213, 84, 12]
 const custom = [
+  // Copy shop sign, storefronts, patio and East Studio sculpture.
+  [-139.85,-139.3,-577.45,-574.9],[-134.45,-120.56,-587.02,-586.18],
+  [-708.63,-701.39,126.89,132.56],[-702.56,-701.42,121.9,137.55],[-673.5,-669.68,141.6,160.6],
+  [-670,-666.48,143.8,146.9],[-670,-664.85,153.68,160.45],[-670,-668.54,147.85,153.66],
+  [912.98,913.86,258.4,290.5],[891,913.86,289.93,291.78],
+  [930.36,936.82,255.26,256.86],[936.82,975.04,255.89,257.2],
+  [897.6,901,288.88,290.54],
+  ...studioTrees.map(([x,z]) => [x-.16,x+.19,z-.16,z+.16]),
+  [901.98,902.13,231,232.7],[905.87,906.02,231,232.7],
+  [902.94,905.06,226,228], [930.8,933.6,219.4,220.08],
   // Shopfront setbacks, Vid porch and Yogi’s fenced tables.
   [-639.24,-617.03,-209.24,-208.59],[-634.18,-631.82,-211.96,-209.2],
   [-617.55,-616.51,-196.6,-167.8], [-593.44,-592.44,-189.35,-167.9],
@@ -153,6 +164,7 @@ export async function loadWorld(withParking = true) {
         d[k].push(p)
         if (k === 'water') d.obstacles.push(p)
       })
+  for (const p of studioWalls) index(p, 1, (d) => d.obstacles.push(p))
   for (const [x0, x1, z0, z1] of custom) {
     const p = [
       [x0, z0],
@@ -171,6 +183,13 @@ export async function loadWorld(withParking = true) {
       ['Franklin Hall', 'Bryan Hall', 'Student Building', 'Memorial Stadium'].includes(b.name)
     )
       continue
+    // The projection on College is an outdoor stair, not a full-height wing.
+    // Keep the step bounds solid when cutting it back to the actual wall.
+    if (x < -690 && z > 120 && z < 140 && b.p.some(([u,v]) => Math.abs(u + 708.54) < .04 && Math.abs(v - 132.48) < .04)) {
+      b.p = b.p.filter(([u])=>u > -706)
+    }
+    // At the narrow Mother Bear’s parcel the measured roof includes the pitched gable.
+    if (b.name === "Mother Bear's Pizza" && x < 960) b.h = 4.21
     const trades = x < -870 && x > -985 && z < -565 && z > -800 && tradeShell(b.p[0])
     if (trades && !b.name) b.name = trades
     if (

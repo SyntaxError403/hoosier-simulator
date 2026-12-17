@@ -1,3 +1,4 @@
+import { shopWall } from './shopSites'
 import { phone } from './resources'
 import { courtAt } from './tennisSite'
 import { parties } from './eventSites'
@@ -18,7 +19,9 @@ import { tilePlanner, tileQueue, type Chunk } from './stream'
 function laneMask(x: number, z: number, d?: District) {
   const canvas = document.createElement('canvas')
   const atTenth = x + unit > 621 && x < 804 && z + unit > -579 && z < -560
-  const precise = atTenth || (x >= 0 && x < 224 && Math.abs(z) <= 112)
+  const copyLot = x < -119 && x + unit > -140 && z < -574 && z + unit > -600
+  const jordanLot = x < 926 && x + unit > 890 && z < 292 && z + unit > 256
+  const precise = atTenth || copyLot || jordanLot || (x >= 0 && x < 224 && Math.abs(z) <= 112)
   const size = precise ? (phone ? 768 : 1536) : (phone ? 384 : 512)
   canvas.width = canvas.height = size
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
@@ -66,6 +69,39 @@ function laneMask(x: number, z: number, d?: District) {
       ctx.fillRect(u,v,w,h)
     ctx.fillStyle='#ffff00'
     for(let i=0;i<5;i++)ctx.fillRect(-625.09,-272.15+i*3.15,5.6,.14)
+  }
+  // Hardscape within the shop parcels. Keep the alley open to Fourth Street.
+  if (copyLot) {
+    ctx.fillStyle = '#ef0000'
+    ctx.fillRect(-139.9, -599, 19.3, 23.9)
+    ctx.fillStyle = '#00ef00'
+    ctx.fillRect(-134.2, -587, 13.6, 1.36)
+    ctx.fillStyle = '#ffff00'
+    for (let i = 0; i < 6; i++) ctx.fillRect(-135.2 + i * 2.84, -585.6, .115, 5.25)
+  }
+  if (jordanLot) {
+    ctx.fillStyle = '#ef0000'
+    ctx.fillRect(892.3, 258, 21.6, 32.6)
+    ctx.fillStyle = '#00ef00'
+    ctx.fillRect(911.7, 258, 2.1, 32.6)
+    ctx.fillRect(891.7, 288.6, 22.1, 2.1)
+    ctx.fillStyle = '#ffff00'
+    for (let i = 0; i < 11; i++) ctx.fillRect(906.55, 258.65 + i * 2.92, 5.14, .11)
+    for (let i = 0; i < 6; i++) ctx.fillRect(893.15 + i * 2.66, 283.7, .11, 4.9)
+  }
+  if (x < -659 && x + unit > -710 && z < 165 && z + unit > 118) {
+    ctx.fillStyle = '#ef0000'
+    ctx.fillRect(-674, 140.8, 14.7, 24.1)
+    ctx.fillStyle = '#00ef00'
+    ctx.fillRect(-709.8, 121.8, 8.6, 15.7)
+    ctx.fillRect(-703, 118.9, 29, 3.4)
+  }
+  if (x < 976 && x + unit > 895 && z < 258 && z + unit > 219) {
+    ctx.fillStyle = '#00ef00'
+    ctx.fillRect(930.4, 253.9, 44.78, 3.34)
+    ctx.beginPath()
+    ctx.arc(904, 227, 7.33, 0, 2 * Math.PI)
+    ctx.fill()
   }
   // Align the continuations with the hand-laid plaza paving.
   ctx.fillStyle = '#f00000'
@@ -461,6 +497,7 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
         }
         const weather = tint * (court ? 0.819 : 1)
         strip(facade, 0, len, low, eave - low, 0, 0, weather)
+        if (shopWall((x + x2) / 2, (z + z2) / 2)) continue
         // The Walnut storefronts supply their own recessed entries. Generic steps
         // and canopies would otherwise protrude through the new masonry.
         if (b.name === "Kilroy's Sports Bar" && (x+x2)/2 > -625.1 && (z+z2)/2 < -277) continue

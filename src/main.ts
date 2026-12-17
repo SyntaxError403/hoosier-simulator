@@ -1,4 +1,7 @@
+import { studioName, staffHeight } from './studioSite'
 import { walnutNames, walnutPins, walnutDoor } from './walnutSite'
+import { shopAt, shopPins } from './shopSites'
+import { collegeFronts, mrCopy, jordanSquare } from './shopFronts'
 import { walnutFronts } from './walnutFronts'
 import { poolTable } from './pool'
 import {portrait} from './portrait'
@@ -451,7 +454,7 @@ function locationLabel(t: number) {
                   ? 'Bill Armstrong Stadium'
                   : lot
                     ? 'Game day · Red Lot'
-                    : (homes.nearby(x,z)?.name??districtName(x, z))
+                    : (shopAt(x,z)?.name??homes.nearby(x,z)?.name??districtName(x, z))
   const inside = n === 'Football field'
   portal.disabled = atTrack() && !ridersReady
   portal.hidden =
@@ -497,7 +500,10 @@ function locationLabel(t: number) {
   kickEntry.hidden = !inside && !entrance
   if (!kickEntry.hidden) kickEntry.textContent = inside ? 'Kick field goals · F' : 'Red Lot tailgate · T'
   const label = innerWidth < 560 && n === roomNames.union ? 'IMU'
-    : innerWidth < 560 && n === roomNames.wright ? 'Wright Dining' : n
+    : innerWidth < 560 && n === roomNames.wright ? 'Wright Dining'
+    : innerWidth < 560 && n === studioName ? 'East Studio'
+    : innerWidth < 560 && n === 'Serendipity Martini Bar' ? 'Serendipity'
+    : innerWidth < 560 && n === 'Mother Bear’s Pizza' ? 'Mother Bear’s' : n
   const place = get('place')
   if (place.textContent !== label) place.textContent = label
   if (n === name) {
@@ -517,6 +523,9 @@ function locationLabel(t: number) {
 }
 
 function subtitle(place: string) {
+  if (place === studioName) return 'Jacobs · Third & Eagleson'
+  const shop = shopPins.find(p => p.name === place)
+  if (shop) return shop.street
   const stop = walnutPins.find(p => p.name === place)
   if (stop) {
     if (!roomID) return stop.street
@@ -627,6 +636,8 @@ function footHeight(x: number, z: number) {
     return Math.max(20.39-.178*step,level(x,z))
   }
   const y = level(x, z)
+  const step = staffHeight(x, z)
+  if (step) return y + step
   const climb = stairHeight(x, z)
   if (climb >= 0) return pubY + climb
   if (x > 811.7 && x < 897.04 && z > -455.19 && z < -442.99) return y + 0.067
@@ -845,6 +856,8 @@ function meetPlayer(p:Member){
  }
 }
 function destination(id:string | undefined) {
+  const shop = shopPins.find(p => p.id === id?.toUpperCase())
+  if (shop) return shop.view
   const interior = interiorShortcut(id)
   if (interior) return roomView(interior)
   if(id==='BUS')return busPins[0].view
@@ -1586,6 +1599,9 @@ async function init() {
     })
   register(-927,-657,trades)
   register(-615,-220,walnutFronts)
+  register(-682,144,collegeFronts)
+  register(-127,-591,mrCopy)
+  register(909,275,jordanSquare)
   register(120, 0, woodline)
   register(134, -34, crescent)
   register(263, -125, union)

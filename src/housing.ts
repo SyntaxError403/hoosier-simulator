@@ -19,6 +19,7 @@ const aliases: Record<string, string> = {
   BL227: 'Read Hall dorm party Read party student DJ double room',
   BL404: 'Luddy School of Informatics Computing Engineering Woodlawn',
   BL111: 'Ballentine Hall BH Elisha west entrance stairs flights',
+  BL150: 'Jacobs School of Music East Studio Building Eagleson Third Music sculpture',
   BL177: 'Jacobs School of Music MAC Peau Rouge Indiana Calder',
   BL181: 'Jacobs School of Music Simon Recital Hall',
   BL147: 'Jacobs School of Music Merrill',

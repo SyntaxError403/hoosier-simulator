@@ -1,7 +1,9 @@
+import { studioName, studioBeds, studioTrees, bedStep, bedPoint, staffSteps } from './studioSite'
 import * as T from 'three/webgpu'
 import { add, box, rail, m, material, type Mat, type Point } from './builder'
 import { lettering } from './lettering'
-import { level } from './site'
+import { level, randomSource } from './site'
+import { spray, vegetation } from './canopy'
 import type { LandmarkSite } from './housingSite'
 import type { MapData, Poly } from './world'
 
@@ -522,23 +524,253 @@ function merrill(p: Poly, round?: Poly) {
   back.place(m.cast, 0, base + 3.44, 0.86, 6.44, 0.45, 2.45)
 }
 
+// Third & Eagleson. The stainless steel ribbons roll outwards in three tiers.
+function staffPlaza() {
+  const x = 904,
+    z = 227,
+    base = level(x, z)
+  const steel = material(0xd3e2e9, '', 0.32, 0.62)
+  const round = (mat: Mat, y: number, r: number, h: number, tint = 1) =>
+    rail(mat, [x, base + y - h, z], [x, base + y, z], r, r, 72, tint)
+  for (const [radius, rise] of staffSteps) round(m.cast, rise, radius, 0.86, 1.14)
+  round(m.stone, 1.28, 1.06, 1.03)
+  round(m.white, 1.35, 1.1, 0.09)
+  round(seam, 1.39, 0.93, 0.045)
+  // Build the curved faces as strips, with rolled edges that catch light from either side.
+  function curve(u: number, t: number): T.Vector3 {
+    const r = 0.7 + 0.12 * t,
+      a = 0.96 * u + 0.34 * Math.sin(t * 3.8) + 0.15 * t
+    return new T.Vector3(
+      x + Math.sin(a) * r + 0.17 * Math.cos(3 * t),
+      base + 1.4 + 1.93 * t + 0.15 * u * t,
+      z + Math.cos(a) * r - 0.95 - 0.24 * t + 0.28 * Math.sin(4 * t),
+    )
+  }
+  function strip(line: (t: number) => T.Vector3, width: number, depth: number, n: number) {
+    const pos: number[] = [],
+      idx: number[] = []
+    for (let i = 0; i <= n; i++) {
+      const t = i / n
+      const p = line(t),
+        dir = line(t + 0.001)
+          .sub(line(t - 0.001))
+          .normalize()
+      const side = dir
+        .clone()
+        .cross(new T.Vector3(0.5, 0, 1))
+        .normalize()
+      const normal = dir.clone().cross(side)
+      for (let j = 0; j < 4; j++) {
+        pos.push(
+          ...p
+            .clone()
+            .addScaledVector(side, ((j < 2 ? 1 : -1) * width) / 2)
+            .addScaledVector(normal, ((j === 0 || j === 3 ? 1 : -1) * depth) / 2)
+            .toArray(),
+        )
+        if (i < n) {
+          const a = i * 4 + j,
+            b = i * 4 + ((j + 1) % 4)
+          idx.push(a, a + 4, b, b, a + 4, b + 4)
+        }
+      }
+    }
+    const g = new T.BufferGeometry()
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+    g.setAttribute('uv', new T.BufferAttribute(new Float32Array((pos.length / 3) * 2), 2))
+    g.setIndex(idx)
+    g.computeVertexNormals()
+    add(g, steel, [0, 0, 0])
+  }
+  for (const u of [-1, 0, 1]) strip((t) => curve(u, 3.06 * t), 0.17, 0.095, 60)
+  for (let tier = 0; tier < 3; tier++) {
+    for (let i = 0; i < 5; i++) strip((t) => curve(2 * t - 1, tier + 0.51 + i * 0.103), 0.091, 0.035, 22)
+    for (const u of [-0.63, 0.35]) {
+      const p = curve(u, tier + 0.63)
+      add(new T.SphereGeometry(0.124, 12, 8).scale(1.48, 0.72, 1), steel, p.toArray())
+      rail(steel, p.toArray(), curve(u, tier + 0.98).toArray(), 0.025)
+    }
+  }
+  for (const sign of [-1, 1]) {
+    const a: Point = [x + 1.95 * sign, base + 1.26, z + 4.06],
+      b: Point = [x + 1.95 * sign, base + 0.85, z + 5.61]
+    rail(m.lamp, a, b, 0.039)
+    for (const p of [a, b]) rail(m.lamp, p, [p[0], base - 0.26, p[2]], 0.036)
+  }
+}
+
+// Curved garden walls along Third and the taller foundation beds under the studio windows.
+function studioGardens(root: T.Group) {
+  const random = randomSource(150)
+  const count = studioBeds.reduce((sum, bed) => sum + bed[2] * 4, 0) + studioTrees.length * 40
+  const shoots = new T.InstancedMesh(spray(true), vegetation(true), count)
+  const leaf = new T.Object3D()
+  let index = 0
+  function foliage(x: number, y: number, z: number, size: number, light: number) {
+    leaf.position.set(x, y, z)
+    leaf.rotation.set(random() * 0.53 - 0.21, random() * 6.28, random() * 0.62 - 0.31)
+    leaf.scale.set(size, size * (0.62 + random() * 0.39), size)
+    leaf.updateMatrix()
+    shoots.setMatrixAt(index, leaf.matrix)
+    shoots.setColorAt(index++, new T.Color(light).multiplyScalar(0.63 + random() * 0.45))
+  }
+  for (const [x, z, n, r, a] of studioBeds) {
+    const y = level(x, z) + 0.62
+    for (let i = 0; i < n; i++) {
+      const angle = a + i * bedStep
+      const at = (rad: number) => bedPoint(x, z, rad, angle)
+      const [u, v] = at(r)
+      box(m.rough, u, y - 0.62, v, r * 0.153, 1.24, 0.48, 0, 0.94, -angle)
+      box(m.white, u, y + 0.027, v, r * 0.158, 0.112, 0.56, 0, 1, -angle)
+      for (let k = 0; k < 4; k++) {
+        const [px, pz] = at(r - 0.7 - random() * 0.67)
+        foliage(px + random() - 0.5, level(px, pz) - 0.08, pz, 0.67 + random() * 0.38, 0x507132)
+      }
+    }
+  }
+  for (const [x, z] of studioTrees) {
+    const y = level(x, z)
+    const scale = 0.81 + random() * 0.39
+    rail(m.bark, [x, y - 0.15, z], [x + 0.15, y + 3.97 * scale, z], 0.146, 0.056)
+    for (let j = 0; j < 8; j++) {
+      const a = j * 2.4
+      const r = scale * (1.41 - j * 0.106)
+      const p: Point = [x + r * Math.sin(a), y + (2.84 + j * 0.37) * scale, z + r * Math.cos(a)]
+      rail(m.bark, [x + 0.09, y + (1.66 + j * 0.299) * scale, z], p, 0.047, 0.014, 7)
+      for (let i = 0; i < 5; i++)
+        foliage(
+          p[0] + random() - 0.5,
+          p[1] - 0.54 + random(),
+          p[2] + random() - 0.5,
+          scale * (1.21 + random() * 0.51),
+          i % 2 ? 0x719132 : 0x97a23a,
+        )
+    }
+  }
+  shoots.count = index
+  shoots.castShadow = shoots.receiveShadow = true
+  root.add(shoots)
+}
+
+function eastStudio(p: Poly, root: T.Group) {
+  const y = level(950, 218),
+    h = y + 18.3,
+    slate = material(0x404751, '', 0.54, 0.2)
+  shell(p, h, m.stone, (f, len, x, z) => {
+    const west = x < 941 && len > 20,
+      south = z > 217 && len > 22
+    const recess = (z > 217 && z < 217.8 && x > 954) || (x > 941 && x < 942 && z > 206)
+    const tower = z > 221
+    const corner = z > 217.4 && x < 950 && len < 4
+    if (tower) return
+    if (recess || corner) {
+      f.place(slate, 0, y + 9.18, 0.04, len - 0.03, 18.26, 0.21)
+      for (let i = 0; i < 4; i++) {
+        if (!i && recess) {
+          f.doorway(0, level(x, z), 0.34)
+          f.place(slate, 0, y + 3.49, 1.23, len + 0.65, 0.32, 2.66)
+          f.place(bronze, 0, y + 3.59, 2.53, len + 0.68, 0.085, 0.12)
+        } else f.window(0, y + 2.28 + 4.53 * i, len - 0.38, 4.06, 2, slate, 0.22)
+      }
+      return
+    }
+    if (west || south) {
+      // Alternating pairs and triples of narrow studio lights below the clerestory.
+      const bays = west ? 6 : 7,
+        pitch = (len - 1.15) / bays
+      f.place(slate, 0, y + 15.94, 0.08, len, 4.35, 0.24)
+      for (let i = 0; i < bays; i++) {
+        const u = pitch * (i + 0.5 - bays / 2)
+        for (let floor = 0; floor < 3; floor++) {
+          const n = i === 0 || i === bays - 1 ? 3 : 2
+          for (let j = 0; j < n; j++)
+            f.window(u + (j + 0.5 - n / 2) * 0.93, y + 2.39 + floor * 4.4, 0.53, 2.72, 1, bronze)
+        }
+        f.window(u, y + 15.94, pitch - 0.52, 3.42, 3, slate, 0.24)
+        f.place(m.white, u - pitch / 2, y + 15.58, 0.26, 0.43, 3.57, 0.69)
+        f.place(m.stone, u - pitch / 2, y + 8.48, 0.04, 0.47, 10.42, 0.28, 1.06)
+      }
+      f.place(m.white, (len - 1.15) / 2, y + 15.58, 0.26, 0.43, 3.57, 0.69)
+      for (const offset of [0.46, 4.4, 8.93, 13.71])
+        f.place(m.white, 0, y + offset, 0.09, len + 0.05, 0.19, 0.36)
+      f.place(slate, 0, h - 0.16, 0.16, len + 0.38, 0.37, 0.45)
+      return
+    }
+    const n = Math.max(1, Math.floor(len / 3.1))
+    for (let j = 0; j < n; j++) {
+      const u = ((j + 0.5 - n / 2) * len) / n
+      for (let i = 0; i < 4; i++) {
+        const wide = i === 3 || (z < 203 && x > 960)
+        f.window(
+          u,
+          y + 2.26 + i * 4.53,
+          wide ? len / n - 0.38 : 1.04,
+          wide ? 3.57 : 2.38,
+          wide ? 2 : 1,
+          slate,
+        )
+      }
+    }
+    f.place(m.white, 0, y + 13.79, 0.12, len, 0.13, 0.25)
+  })
+  // High slotted blade at the corner and projecting glass stair lanterns.
+  box(m.stone, 952.48, y + 10.1, 220.04, 4.13, 22.01, 2.47)
+  const blade = face(952.48, 221.3, 0)
+  blade.window(0.37, y + 17.91, 0.86, 4.58, 1, slate, 0.03)
+  blade.place(m.white, 0, y + 21.13, -1.21, 4.25, 0.13, 2.58)
+  for (const [x, z, a] of [
+    [949.28, 219.12, -east],
+    [995.64, 219.31, 0],
+    [941.58, 215.77, -east],
+  ]) {
+    const f = face(x, z, a)
+    f.place(m.stone, 0, h + 0.84, -0.42, 3.45, 1.78, 1.8)
+    f.window(0, h - 0.88, 3.1, 4.89, 2, slate, 0.56)
+    f.place(slate, 0, h + 1.68, 0.23, 3.67, 0.21, 1.46)
+  }
+  box(m.cast, 972.2, h + 0.88, 206.94, 35.2, 1.9, 10.26)
+  box(slate, 972.2, h + 1.88, 206.94, 35.55, 0.19, 10.58)
+  for (let i = 0; i < 8; i++) box(seam, 972.2, h + 0.36 + 0.17 * i, 212.14, 30, 0.079, 0.15)
+  for (const u of [930.99, 933.39]) box(m.iron, u, level(932, 220) + 0.95, 219.74, 0.08, 2.29, 0.08)
+  box(vermilion, 932.19, level(932, 220) + 1.45, 219.74, 2.42, 1.17, 0.092, 0, 0.51)
+  sign('Jacobs School of Music', 932.19, level(932, 220) + 1.73, 219.8, 2.4, 0.5, 0)
+  sign('East Studio Building', 932.19, level(932, 220) + 1.29, 219.8, 2.4, 0.42, 0)
+  sign('205 S Eagleson Avenue', 932.19, level(932, 220) + 0.975, 219.8, 2.4, 0.23, 0, '#e9dfcc', '#44291b')
+  const tower = face(940.15, 215.92, -east)
+  tower.place(m.stone, 1.96, y + 10.04, 0, 1.46, 22.26, 0.6)
+  tower.place(m.stone, -2.19, y + 9.26, -0.26, 0.53, 20.06, 1.58)
+  for (let i = 0; i < 3; i++) tower.window(0.69, y + 2.29 + i * 4.57, 1.08, 4.21, 1, slate, 0.32)
+  tower.place(slate, 0, h + 0.33, 0.21, 4.91, 0.29, 1.3)
+  const entry = face(940.22, 193.08, -east)
+  entry.place(slate, 0, y + 3.97, 1.09, 23.9, 0.21, 2.37)
+  for (let i = -2; i <= 2; i++) {
+    entry.window(i * 4.09, y + 1.88, 3.9, 3.66, 4, slate, 0.29)
+    for (const offset of [-1, 1])
+      entry.place(m.stone, i * 4.09 + offset * 2.02, y + 1.81, 2.1, 0.33, 4.14, 0.45)
+  }
+  staffPlaza()
+  studioGardens(root)
+}
+
 export function jacobsSites(buildings: MapData['buildings']): LandmarkSite[] {
   const sites: LandmarkSite[] = []
   const outline = (id: string) => buildings.find((b) => b.code === id)?.p
   const simonBlock = outline('BL181'),
     historic = outline('BL147'),
     annex = outline('BL148')
-  function site(name: string, codes: string[], view: number[], build: () => void) {
+  function site(name: string, codes: string[], view: number[], build: (root: T.Group) => void) {
     sites.push({
       name,
       codes,
       view,
-      draw() {
+      draw(root) {
         sign ??= lettering(4)
-        build()
+        build(root)
       },
     })
   }
+  const studio = outline('BL150')
+  if (studio) site(studioName, ['BL150'], [891.4, 238.42, 61, 10], (root) => eastStudio(studio, root))
   if (outline('BL177'))
     site('Jacobs School of Music · Musical Arts Center', ['BL177'], [868, 9, 300, 12], musicalArts)
   if (simonBlock) site('Simon Music Center', ['BL181'], [869, 110, 249, 9], () => simon(simonBlock))

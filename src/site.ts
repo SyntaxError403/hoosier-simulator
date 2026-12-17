@@ -79,6 +79,11 @@ export function level(x: number, z: number) {
     const blend=smooth(Math.min((27-Math.abs(x-397))/3,(21-Math.abs(z+1814))/2.5))
     return ground+(4.32-ground)*blend
   }
+  if (x>896 && x<912 && z>219 && z<235) {
+    const radius=Math.hypot(x-904,z-227)
+    // Keep a level pad below the shallow circular steps.
+    return ground+(elevation(904,227)-ground)*smooth((7.7-radius)/1.98)
+  }
   // Keep the interpolated DEM below the lower Ballantine corridor.
   if(x>435&&x<463&&z> -18.5&&z<34){
     const ceiling=z<6?6.92:z<14?8.7:z<22?10.49:12.26

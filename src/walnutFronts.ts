@@ -26,7 +26,7 @@ for (const surface of [buff, ivory]) {
   surface.emissiveNode = null
   surface.emissive.copy(surface.color).multiplyScalar(0.105)
 }
-function glassPane() {
+export function glassPane() {
   const glass = material(0x62707b, '', 0.22, 0.22)
   const t = paint(1024, 256, paintStreet)
   t.wrapS = T.RepeatWrapping
@@ -40,7 +40,7 @@ const bulb = material(0xffeed1)
 bulb.emissiveNode = null
 bulb.emissive.setRGB(2.3, 1.7, 0.98)
 
-function facade(print: ReturnType<typeof lettering>, glass: Mat, x: number, z: number, a: number) {
+export function facade(print: ReturnType<typeof lettering>, glass: Mat, x: number, z: number, a: number) {
   const y = level(x, z),
     c = Math.cos(a),
     s = Math.sin(a)
@@ -112,7 +112,7 @@ function facade(print: ReturnType<typeof lettering>, glass: Mat, x: number, z: n
   }
   return { block, text, at, windowBay, door, gooseneck }
 }
-type Wall = ReturnType<typeof facade>
+export type Wall = ReturnType<typeof facade>
 
 // One cutout atlas for the street's irregular silhouettes and illuminated lettering.
 // None of the reference photography is loaded by or distributed with the game.

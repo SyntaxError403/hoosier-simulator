@@ -1,3 +1,4 @@
+import { shopPins } from './shopSites'
 import { walnutPins } from './walnutSite'
 import { approach, guide, mapAction, searchKey } from './mapGuide'
 import { franklinView } from './franklinSite'
@@ -67,6 +68,7 @@ const landmarks: Pin[] = [
   {name:'Upstairs · Terrace bar', label:'Terrace bar', alias:'Blue AMF order Upstairs Pub drink', view:barViews[0]},
   {name:'Upstairs · Scoreboard bar', label:'Sports bar', alias:'Blue AMF order Upstairs Pub drink', view:barViews[1]},
   ...walnutPins,
+  ...shopPins,
   ...tradePins,
   { name: 'Courthouse Square', view: [-684, -19.8, 33, 15], alias: 'Monroe County downtown', side: -1 },
   {

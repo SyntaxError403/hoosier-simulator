@@ -25,13 +25,8 @@ export function readParking(raw: ArrayBuffer) {
     if (list) list.push(car)
     else grid.set(key, [car])
   }
-  let i = 2
-  for (let n = 0; n < words[1]; n++) {
-    const x = words[i++] / 10,
-      z = words[i++] / 10
-    const yaw = words[i++] / 10000,
-      seed = words[i++],
-      model = seed % 4
+  function stall(x: number, z: number, yaw: number, seed: number) {
+    const model = seed % 4
     const length = carLengths[model] + (((seed >> 2) % 9) - 4) * 0.027
     const car = { x, z, yaw, seed, model, fx: Math.sin(yaw), fz: Math.cos(yaw), length }
     stalls.push(car)
@@ -40,6 +35,16 @@ export function readParking(raw: ArrayBuffer) {
       for (let b = Math.floor((z - 3) / 8); b <= Math.floor((z + 3) / 8); b++)
         add(blockers, a + 1024 * b, car)
   }
+  let i = 2
+  for (let n = 0; n < words[1]; n++) stall(words[i++] / 10, words[i++] / 10, words[i++] / 10000, words[i++])
+  // The small storefront lots lie outside the striped campus lot survey.
+  stall(-122.42, -582.96, Math.PI, 22)
+  stall(-133.78, -582.96, 0, 32)
+  stall(909.12, 259.99, Math.PI / 2, 17)
+  stall(909.12, 271.8, -Math.PI / 2, 36)
+  stall(909.12, 286.4, Math.PI / 2, 11)
+  stall(894.48, 286.1, 0, 30)
+  stall(905.1, 286.1, Math.PI, 13)
   // Lower-detail meshes reuse the GLB vertex buffers and paint textures.
   const indices = carModels.map(() =>
     [0, 1].map(() => {

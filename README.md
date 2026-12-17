@@ -60,6 +60,18 @@ Stand within 3 meters of the same table and press **B** or tap the table prompt.
 
 Clear all 15 balls in as few shots as possible. Tap or drag on the cloth to aim. The circle previews first contact. On a keyboard use left and right arrows to aim, Shift for fine adjustment, up and down for power and Space to shoot. A scratch returns the cue ball to a free spot. Leave with **Esc** or **Leave table** and come back to the same rack during this visit. Re-rack starts over.
 
+### Street views
+
+These nine stops open outdoors. Search the map by name, or search **Jordan Square** for all three shops facing its parking lot. The buildings use local footprints and [state aerial imagery](https://di-ingov.img.arcgis.com/arcgis/rest/services/DynamicWebMercator/Indiana_Current_Imagery/ImageServer). The signs and mural are drawn in the game. Storefront measurements, landscaping and the positions of some windows are approximate.
+
+| Stop | Details and references |
+| --- | --- |
+| [Jacobs · East Studio](https://iu-sim.vercel.app/?place=BL150) | The [corner plaza and steel sculpture](https://cpf.iu.edu/capital-projects/leed-projects/gold-projects/jacobs-east-studio-building.html) face Third and Eagleson. Walk around the [limestone wings](https://www.polycor.com/projects/indiana-university-jacobs-school-of-music/) to see the recessed entries. |
+| [Dragon Express](https://iu-sim.vercel.app/?place=JORDAN), [Hair Jordan](https://iu-sim.vercel.app/?place=HAIRJORDAN), [Soma](https://iu-sim.vercel.app/?place=SOMAEAST) | At 1400 E Third, follow the covered walk from the [red Dragon Express sign](https://www.visitbloomington.com/listing/dragon-express/1215/) past the salon to [Soma’s blue storefront](https://www.idsnews.com/article/2024/02/soma-coffeehouse-world-coffee-tasting-event). The [salon](https://nextdoor.com/pages/hair-jordan-bloomington-in-1/) frontage is an estimate. |
+| [Sunny Poke & Tea](https://iu-sim.vercel.app/?place=SUNNY), [Mother Bear’s Pizza](https://iu-sim.vercel.app/?place=BEARS) | Continue east to [Sunny’s sunburst](https://www.visitbloomington.com/listing/sunny-poke-%26-tea/1939/) and the [timber gable and projecting sign](https://www.idsnews.com/article/2024/10/homecoming-bloomington-indiana-iu-pizza-tracks-landlocked-restaurants) at 1428 E Third. |
+| [The Back Door](https://iu-sim.vercel.app/?place=BACKDOOR) | Look in the alley off Fourth for the [painted wall](https://guides.idsnews.com/happenings/venue/back-door) and [raised patio](https://www.pbs.org/newshour/arts/21-lesbian-bars-remain-in-the-america-owners-share-why-they-must-be-protected). |
+| [Serendipity](https://iu-sim.vercel.app/?place=SERENDIPITY) and [Mr. Copy](https://iu-sim.vercel.app/?place=MRCOPY) | The stair entrance at [201 S College](https://www.serendipitymartini.com/contact.html) and the [print shop](https://copysales.com/) at Tenth and Dunn use estimated façade details. |
+
 ### Around campus
 
 * [Read Hall](https://iu-sim.vercel.app/?place=READ) opens on the dance floor. Switch on sound for music. Press **V** or tap **Dance & photo** to join the dancers, change outfits and save a picture. Choose **Done** to walk again. Turn around to visit the double room.
@@ -112,7 +124,7 @@ npm run build
 npm run preview -- --host 127.0.0.1 --port 4190
 ```
 
-For browser checks, install Chromium with `npx playwright install chromium`. With preview running, use `npm run test:ambient`, `npm run test:ballantine`, `npm run test:alumni`, `npm run test:tour`, `npm run test:kirkwood`, or `npm run test:expansion`. The multiplayer checks `npm run test:online`, `npm run test:pool` and `npm run test:social` require Realtime configuration at build time. The browser tests need hardware acceleration or a compatible WebGL 2 backend.
+For browser checks, install Chromium with `npx playwright install chromium`. With preview running, use `npm run test:exteriors`, `npm run test:ambient`, `npm run test:ballantine`, `npm run test:alumni`, `npm run test:tour`, `npm run test:kirkwood`, or `npm run test:expansion`. The multiplayer checks `npm run test:online`, `npm run test:pool` and `npm run test:social` require Realtime configuration at build time. The browser tests need hardware acceleration or a compatible WebGL 2 backend.
 
 ## Phone rendering and multiplayer capacity
 
