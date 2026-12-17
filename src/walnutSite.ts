@@ -1,6 +1,7 @@
 // Street-side map arrivals and the corresponding first-person door triggers.
 // The first two view coordinates stay outside the GIS collision polygons.
 export const walnutNames = {
+  kok: 'Kilroy’s on Kirkwood',
   dagwoods: 'Dagwood’s Deli & Sub Shop',
   gables: 'Gables Bagels',
   buffalouies: 'BuffaLouie’s at the Gables',
@@ -26,6 +27,16 @@ type Stop = {
   inside: string
 }
 const stops: Stop[] = [
+  {
+    id: 'kok',
+    label: 'Kilroy’s',
+    alias: 'KOK Kilroys 502',
+    view: [-119.92, 9.1, 180, 9],
+    door: [-119.92, 12.8],
+    side: 1,
+    street: '502 E Kirkwood Avenue',
+    inside: 'Bar · Upstairs booths · Backyard',
+  },
   {
     id: 'buffalouies',
     label: 'BuffaLouie’s',
@@ -153,6 +164,8 @@ export const walnutPins = stops.map((p) => ({
   alias: p.alias + ' ' + p.street,
 }))
 export function walnutDoor(x: number, z: number) {
+  if (z > 7 && z < 12.86 && Math.min(Math.abs(x+119.92), Math.abs(x+130.62)) < 1.8) return 'kok'
+  if (z >= 39.34 && z < 41.3 && Math.abs(x+125.6) < 1.7) return 'kok'
   if (x > -35.35 && x < -27 && z > 60 && z < 76) {
     if (Math.abs(z - 63.87) < 3.6) return 'buffalouies'
     if (Math.abs(z - 72.1) < 3.55) return 'dagwoods'

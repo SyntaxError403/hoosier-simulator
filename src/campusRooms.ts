@@ -1,3 +1,4 @@
+import { kok } from './kok'
 import { dagwoods } from './dagwoods'
 import { buffaLouies } from './buffaLouies'
 import { gablesBagels } from './gablesBagels'
@@ -18,6 +19,7 @@ import { wrightDining } from './wrightDining'
 import { readHall } from './readHall'
 
 export function makeCampusRoom(kind: 'union' | 'dorm' | 'media' | 'wright' | 'read' | WalnutID, onEject:()=>void) {
+  if (kind === 'kok') return kok()
   if (kind === 'dagwoods') return dagwoods()
   if (kind === 'buffalouies') return buffaLouies()
   if (kind === 'gables') return gablesBagels()

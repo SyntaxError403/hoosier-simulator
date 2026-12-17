@@ -54,7 +54,7 @@ const landmarks: Pin[] = [
     side: -1,
   },
   { name: 'Nick’s English Hut', label: 'Nick’s', view: [-184.51,-6.7,0,9], alias: "Nicks Nick's Sink the Biz 423 East Kirkwood Avenue" },
-  { name: 'Kilroy’s on Kirkwood', view: [-125,-4,182,9], alias:'KOK Kilroys 502' },
+  { name:'KOK · The Backyard',label:'KOK patio',view:[-135.3,46,90,7],alias:'Kilroys on Kirkwood backyard bar Dunn gate deck' },
   { name: 'Starbucks · Indiana Avenue', view: [-26,56.3,316,10], alias:'Bapu Teahouse coffee 110 S Indiana' },
   { name: 'South Kirkwood shops', view: [-86.9,-7.6,164,4], alias:'Lennies Fish Beef Underground Printing Urban Outfitters' },
   { name: 'Greetings · North Dunn', view: [-140.9,-21.7,270,8], alias:'Hartzells ice cream shirts' },

@@ -13,6 +13,7 @@ export const searchKey = (s: string) =>
 const activities: Record<string, string> = {
   'Dagwood’s Deli & Sub Shop': 'Enter · E   /   Deli counter',
   'BuffaLouie’s at the Gables': 'Enter · E   /   Dining room & gallery',
+  'Kilroy’s on Kirkwood': 'Enter · E   /   Bar & upstairs booths',
   'Gables Bagels': 'Enter · E   /   Colstone Square',
   'Video Saloon': 'Enter · E   /   Game ID check before pool',
   'The Root Cellar':'Enter · E   /   Dance downstairs · V',

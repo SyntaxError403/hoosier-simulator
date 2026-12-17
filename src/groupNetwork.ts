@@ -3,7 +3,7 @@ import { poolAt } from './poolSite'
 import { readSeat, type Seat } from './tableMatch'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 
-const spaces = ['nicks', 'union', 'dorm', 'media', 'wright', 'read', 'vid', 'cade', 'dagwoods', 'buffalouies', 'gables', 'bluebird', 'brothers', 'yogis', 'taco', 'sports', 'alley', 'cellar', 'campus', 'office', 'hall', 'pub', 'busy'] as const
+const spaces = ['nicks', 'union', 'dorm', 'media', 'wright', 'read', 'vid', 'cade', 'dagwoods', 'buffalouies', 'gables', 'kok', 'bluebird', 'brothers', 'yogis', 'taco', 'sports', 'alley', 'cellar', 'campus', 'office', 'hall', 'pub', 'busy'] as const
 export type Spot = {
   x: number
   y: number

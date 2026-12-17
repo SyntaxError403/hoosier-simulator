@@ -792,3 +792,12 @@ export function dunnFront() {
   kilroys()
   greetings()
 }
+
+// Share the storefront artwork with the indoor sign and souvenir cups.
+export function kokEmblem(){
+  const map=atlas.clone()
+  map.repeat.set(.24,.24)
+  map.offset.set(.005,.755)
+  map.needsUpdate=true
+  return new T.MeshBasicMaterial({map,toneMapped:false})
+}

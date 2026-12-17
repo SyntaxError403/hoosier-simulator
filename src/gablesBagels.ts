@@ -187,28 +187,73 @@ export function gablesBagels() {
   const brick = brickwork(),
     oak = wood(0x8d5338)
   brick.map!.repeat.set(5, 4)
+  // Looking along the pickup aisle from the front door:
+  // https://www.restaurantji.com/in/bloomington/gables-bagels-/photos/
   const tiles = pattern(
-    paint(128, 128, (c) => {
-      c.fillStyle = '#aca097'
-      c.fillRect(0, 0, 128, 128)
-      c.fillStyle = '#e1d5c4'
-      c.fillRect(1, 1, 126, 126)
-      const rnd = seeded(73)
-      c.fillStyle = '#5848341f'
-      for (let i = 0; i < 620; i++) c.fillRect(rnd() * 128, rnd() * 128, 1, 1)
+    paint(512, 512, (c) => {
+      const rnd = seeded(28)
+      c.fillStyle = '#19181b'
+      c.fillRect(0, 0, 512, 512)
+      for (let j = 0; j < 64; j++) {
+        c.fillStyle = ['#764a35', '#674936', '#584d40', '#474647', '#774e36'][Math.floor(rnd() * 5)]
+        c.fillRect((j % 8) * 64 + 1, Math.floor(j / 8) * 64 + 1, 62, 62)
+      }
     }),
-    11,
-    13,
-    0xaaa39f,
+    1.4,
+    2.25,
+    0xffffff,
   )
-  k.flat(tiles, 1.975, 0, -2.3, 6.65, 7.6, 0, -pi / 2)
-  k.flat(0x403c39, 1.975, 2.85, -2.3, 6.65, 7.6, 0, pi / 2)
-  for (let i = 0; i <= 11; i++) k.box(0x302a29, -1.35 + i * 0.6, 2.84, -2.3, 0.02, 0.023, 7.6)
-  for (let i = 0; i <= 12; i++) k.box(0x302a29, 1.975, 2.84, 1.5 - i * 0.6, 6.65, 0.024, 0.021)
-  k.flat(brick, -1.35, 1.425, -2.3, 7.6, 2.85, pi / 2)
-  k.flat(brick, 5.3, 1.425, -2.3, 7.6, 2.85, -pi / 2)
-  k.flat(brick, 1.975, 1.425, -6.1, 6.65, 2.85)
+  k.flat(wood(0xb17a49, 26, 0.54, 2, 4), 1.975, 0, -3.9, 6.65, 10.8, 0, -pi / 2)
+  k.flat(tiles, 1.975, 2.85, -3.9, 6.65, 10.8, 0, pi / 2)
+  k.flat(brick, -1.35, 1.425, 0.24, 2.52, 2.85, pi / 2)
+  k.flat(0xf7f1dc, -1.35, 1.425, -5.16, 8.28, 2.85, pi / 2)
+  k.flat(brick, 5.3, 1.425, -3.9, 10.8, 2.85, -pi / 2)
+  k.flat(brick, 1.975, 1.425, -9.3, 6.65, 2.85)
   k.flat(0xfff4e4, 1.975, 1.425, 1.5, 6.65, 2.85, pi)
+  k.label(
+    'If a seagull flies over the sea,',
+    -1.336,
+    2.12,
+    -3.8,
+    4.24,
+    0.33,
+    pi / 2,
+    '#eee8d6',
+    '#953626',
+    '66px Georgia',
+  )
+  k.label(
+    'what flies over the bay?',
+    -1.336,
+    1.74,
+    -4.12,
+    3.58,
+    0.33,
+    pi / 2,
+    '#eee8d6',
+    '#953626',
+    '66px Georgia',
+  )
+  k.box(k.silver, -1.13, 1.06, -4.2, 0.45, 0.074, 5.92)
+  k.block(-1.13, -4.2, 0.45, 5.92)
+  for (const z of [-1.62, -3.14, -4.66, -6.18]) {
+    k.box(oak, -1.21, 0.86, z, 0.28, 0.34, 0.057)
+    k.bar(k.black, [-1.35, 2.44, z], [-1.04, 2.44, z], 0.025)
+    k.bar(k.black, [-1.04, 2.34, z], [-1.04, 2.46, z], 0.133, 0.052)
+    k.bar(k.lamp, [-1.04, 2.31, z], [-1.04, 2.34, z], 0.09)
+    k.bar(0xfff8ee, [-1.12, 1.1, z], [-1.12, 1.34, z], 0.061)
+  }
+  k.box(k.black, 0.72, 0.49, -8.9, 3.47, 0.98, 0.75)
+  k.box(k.silver, 0.72, 1, -8.9, 3.55, 0.07, 0.78)
+  k.block(0.72, -8.9, 3.55, 0.78)
+  for (const x of [-0.46, 0.13]) {
+    k.bar(k.black, [x, 1.04, -8.77], [x, 1.68, -8.77], 0.185)
+    k.bar(k.silver, [x, 1.66, -8.77], [x, 1.75, -8.77], 0.196)
+    k.label('COFFEE', x, 1.47, -8.58, 0.32, 0.09)
+  }
+  k.box(k.black, 1.56, 1.89, -9.24, 1.99, 1.37, 0.06)
+  k.flat(0x9aafae, 1.56, 1.89, -9.19, 1.89, 1.26)
+  k.box(k.silver, 1.56, 1.89, -9.14, 0.047, 1.27, 0.044)
   storefront(k, 2, 1.48, 5.92, 2.3, 4, pi)
   k.box(k.black, -0.75, 1.21, 1.34, 0.063, 2.42, 0.08)
   k.box(k.black, 0.46, 1.21, 1.34, 0.063, 2.42, 0.08)
@@ -219,17 +264,27 @@ export function gablesBagels() {
       k.bar(k.black, [x, 2.735, z], [x, 2.84, z], 0.193, 0.193, 20)
       k.bar(k.lamp, [x, 2.728, z], [x, 2.737, z], 0.168, 0.168, 20)
     }
-  k.box(k.black, 1.98, 2.78, -5.23, 6.62, 0.043, 0.06)
+  // Rotate the entire display run together, keeping text facing the queue.
+  const display = new RoomKit('Bagel counter', true)
+  counter(display)
+  display.done()
+  const run = new T.Group()
+  run.add(...display.scene.children.filter((child) => child instanceof T.Mesh))
+  run.rotation.y = -pi / 2
+  run.position.set(-0.8, 0, -7.01)
+  k.scene.add(run)
+  k.block(4.18, -5.04, 2.95, 6.68)
+  k.box(brick, 4.19, 1.42, -1.69, 2.22, 2.84, 0.12)
+  k.box(k.black, 4.39, 2.78, -5.04, 0.07, 0.043, 6.65)
   for (let i = 0; i < 7; i++) {
-    const x = -0.9 + 0.93 * i
-    k.bar(k.black, [x, 2.78, -5.23], [x, 2.54, -5.33], 0.07)
-    k.bar(k.lamp, [x, 2.54, -5.33], [x, 2.532, -5.334], 0.058)
+    const z = -8 + i * 0.94
+    k.bar(k.black, [4.39, 2.78, z], [4.52, 2.54, z], 0.07)
+    k.bar(k.lamp, [4.52, 2.54, z], [4.53, 2.52, z], 0.058)
   }
-  if (!small) k.point(0.26, 2.28, -5.37, 4, 3.4)
-  k.point(2.85, 2.2, 0.87, 7, 4.9, 0xfff4e0)
-  counter(k)
+  if (!small) k.point(3.9, 2.32, -5.56, 6, 5)
+  k.point(1.23, 2.45, -3, 7, 6, 0xfff4e0)
   neon(k)
-  people.seat(3.04, 0.83, -4.83, 0.15, true)
+  people.seat(4.03, 0.83, -3.78, -pi / 2, true)
   for (const x of [1.77, 4.05]) {
     k.shade(x, 0.61, 2.23, 1.58)
     k.block(x, 0.61, 1.93, 0.98)
@@ -250,7 +305,7 @@ export function gablesBagels() {
   k.done()
   return {
     scene: k.scene,
-    allowed: (x: number, z: number) => x > -1.09 && x < 5.02 && z > -3.34 && z < 1.06 && k.clear(x, z),
+    allowed: (x: number, z: number) => x > -1.09 && x < 5.02 && z > -8.48 && z < 1.06 && k.clear(x, z),
     update: people.update,
     leave: people.leave,
   }

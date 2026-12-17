@@ -120,7 +120,7 @@ export function guests(k: RoomKit) {
   const glance: ((t: number) => void)[] = []
   let time = 0,
     id = 0
-  function seat(x: number, y: number, z: number, yaw: number, standing = false) {
+  function seat(x: number, y: number, z: number, yaw: number, standing = false, floor = 0) {
     const n = ++id
     if (safeStart || n > (phone ? 2 : 7)) return
     void studentRig(n)
@@ -140,7 +140,7 @@ export function guests(k: RoomKit) {
         }
         const group = new T.Group()
         group.add(model)
-        group.position.set(x, 0, z)
+        group.position.set(x, floor, z)
         group.rotation.y = yaw
         k.scene.add(group)
         const head = bone('head'),

@@ -54,6 +54,8 @@ function sidewalkPoint(x: number, z: number, nx: number, nz: number, half: numbe
   for (const d of [half + extra, half + extra + 0.7, half + extra + 1.5, half + extra + 2.2]) {
     const px = x + nx * d,
       pz = z + nz * d
+    // Keep alley fixtures off the fenced Kirkwood deck.
+    if (px > -133.8 && px < -114.9 && pz > 39.3 && pz < 52.25) continue
     if (walkable(px, pz)) return { x: px, z: pz }
   }
 }

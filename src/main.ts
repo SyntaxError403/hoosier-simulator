@@ -3,6 +3,7 @@ import { alleyFront, cellarFront } from './kirkwoodBars'
 import { walnutNames, walnutPins, walnutDoor } from './walnutSite'
 import { shopAt, shopPins } from './shopSites'
 import { collegeFronts, mrCopy, jordanSquare } from './shopFronts'
+import { kokYard } from './kokYard'
 import { colstone, deliBlock } from './foodBlocks'
 import { srsc } from './srsc'
 import { walnutFronts } from './walnutFronts'
@@ -286,6 +287,10 @@ function openRoom(key:RoomID){
   joinDance.hidden = key !== 'read'
   returnYaw=heading;returnPitch=pitch
   localX=localY=localZ=heading=0
+  if(key==='kok'){
+    localX=z>35?1.3:x< -125?6.3:-4.4
+    if(z>35){localZ=-22.6;heading=Math.PI}
+  }
   if (key === 'sports' && z < -288.4) localX = 12.8
   if (room && key === 'vid') pool ??= poolTable(room.scene, camera, sound, reset, pose)
   pitch = key === 'media' ? .205 : key === 'cellar' ? -.28 : key === 'vid' ? .34 : key === 'sports' ? .045 : -.07
@@ -507,7 +512,7 @@ function locationLabel(t: number) {
   const entranceRoom = roomID || door
   if(entranceRoom){
     portal.hidden=false
-    portal.textContent=roomID ? 'Go outside · E' : 'Enter '+entryNames[entranceRoom]+' · E'
+    portal.textContent=roomID==='kok' ? (localY===0 && localZ< -19 ? 'To the backyard · E' : 'To Kirkwood · E') : roomID ? 'Go outside · E' : 'Enter '+entryNames[entranceRoom]+' · E'
   }
   if(!tour?.flying) checkIn(n,x,z)
   inBowl = inside && !tour?.flying
@@ -549,6 +554,8 @@ function subtitle(place: string) {
   const stop = walnutPins.find(p => p.name === place)
   if (stop) {
     if (!roomID) return stop.street
+    if (roomID === 'kok') return localY >= 3.39 ? 'Upstairs booths' : 'Stairs on the left · Backyard through the rear door'
+    if (roomID === 'buffalouies') return localY >= 2.87 ? 'Upstairs seating' : 'Stairs at the back left · Order straight ahead'
     if (roomID === 'sports') return localY >= 3.49 ? 'The Jungle' : localX > 15 ? 'The Atrium' : stop.inside
     if (roomID === 'vid') return localY < 4 ? 'Head upstairs for pool' : localZ > -13 ? 'Mike · Pool straight ahead' : stop.inside
     return stop.inside
@@ -606,6 +613,8 @@ function subtitle(place: string) {
     case 'Greetings · North Dunn':
     case 'Hartzell’s':
       return 'North Dunn Street'
+    case 'KOK · The Backyard':
+      return 'Kilroy’s on Kirkwood · Dunn Street gate'
     case 'Kilroy’s on Kirkwood':
       return '502 E Kirkwood Ave'
     case 'Starbucks · Indiana Ave':
@@ -885,6 +894,7 @@ function destination(id:string | undefined) {
   if(id==='BALLOON'||id==='MEADOW')return balloonView
   if (code === 'FIJI' || code === 'IUPHIL') return philView()
   if(id==='BUS')return busPins[0].view
+  if(code==='KOKYARD')return [-135.3,46,90,7]
   if(id==='NICKS')return nicksView
   if(id==='BL007')return franklinView
   if(id==='FORGE')return tradePins[2].view
@@ -942,6 +952,10 @@ function events() {
   portal.onclick = () => {
     if (scooters?.active) return
     reset()
+    if(roomID==='kok'){
+      const rear=localY===0 && localZ< -19
+      if(inspection(rear?-125.6:localX>0?-130.62:-119.92,rear?40.38:9.1,rear?180:0,4))return
+    }
     if(room)return closeRoom()
     const door=roomDoor()
     if(door)return openRoom(door)
@@ -1651,6 +1665,7 @@ async function init() {
     })
   register(-927,-657,trades)
   register(1220,-790,root=>srsc(root,data.buildings.find(b=>b.code==='BL475')))
+  register(-124,46,root=>kokYard(root,()=>reduced.checked))
   register(-184,186,colstone)
   register(-35,84,deliBlock)
   register(-615,-220,walnutFronts)
