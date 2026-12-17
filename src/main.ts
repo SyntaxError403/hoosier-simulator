@@ -3,6 +3,7 @@ import { alleyFront, cellarFront } from './kirkwoodBars'
 import { walnutNames, walnutPins, walnutDoor } from './walnutSite'
 import { shopAt, shopPins } from './shopSites'
 import { collegeFronts, mrCopy, jordanSquare } from './shopFronts'
+import { clarkHouse } from './clarkHouse'
 import { walnutFronts } from './walnutFronts'
 import { poolTable } from './pool'
 import {portrait} from './portrait'
@@ -282,7 +283,7 @@ function openRoom(key:RoomID){
   localX=localY=localZ=heading=0
   if (key === 'sports' && z < -288.4) localX = 12.8
   if (room && key === 'vid') pool ??= poolTable(room.scene, camera, sound, reset, pose)
-  pitch = key === 'media' ? .205 : key === 'cellar' ? -.28 : key === 'vid' ? .34 : key === 'sports' ? .045 : -.07
+  pitch = key === 'lsd' ? -.245 : key === 'media' ? .205 : key === 'cellar' ? -.28 : key === 'vid' ? .34 : key === 'sports' ? .045 : -.07
   lastLocation=0
   pose()
 }
@@ -1635,6 +1636,7 @@ async function init() {
     })
   register(-927,-657,trades)
   register(-615,-220,walnutFronts)
+  register(1858.64,49.19,clarkHouse)
   register(-766,-14,alleyFront)
   register(-560,11,cellarFront)
   register(-682,144,collegeFronts)

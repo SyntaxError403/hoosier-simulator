@@ -1,6 +1,7 @@
 // Street-side map arrivals and the corresponding first-person door triggers.
 // The first two view coordinates stay outside the GIS collision polygons.
 export const walnutNames = {
+  lsd: 'LSD',
   vid: 'Video Saloon',
   alley: 'Alley Bar',
   cellar: 'The Root Cellar',
@@ -22,6 +23,16 @@ type Stop = {
   inside: string
 }
 const stops: Stop[] = [
+  {
+    id: 'lsd',
+    label: 'LSD',
+    alias: 'Green Acres basement ping pong 124 South Clark Street 124 S Clark St Bloomington IN 47408',
+    view: [1867, 48.6, 270, 5],
+    door: [1859.8, 46],
+    side: -1,
+    street: '124 S Clark Street',
+    inside: 'Basement',
+  },
   {
     id: 'alley',
     label: 'Alley Bar',
@@ -109,6 +120,7 @@ export const walnutPins = stops.map((p) => ({
   alias: p.alias + ' ' + p.street,
 }))
 export function walnutDoor(x: number, z: number) {
+  if (x >= 1858.5 && x <= 1867.5 && z >= 44 && z <= 49.8) return 'lsd'
   if (x < -779 || x > -548 || z < -305 || z > 14) return
   if (Math.abs(z) < 18)
     return walnutPins.find(

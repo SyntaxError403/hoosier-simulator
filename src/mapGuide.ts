@@ -11,6 +11,7 @@ export const searchKey = (s: string) =>
     .trim()
 
 const activities: Record<string, string> = {
+  LSD: 'Enter · E   /   Basement',
   'Video Saloon': 'Enter · E   /   Game ID check before pool',
   'The Root Cellar':'Enter · E   /   Dance downstairs · V',
   'Alley Bar':'Enter · E   /   Pull tabs at the bar · F',

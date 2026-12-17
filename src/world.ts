@@ -49,6 +49,9 @@ export type District = {
 export const districts = new Map<number, District>()
 export const auditoriumView = [673.4, -213, 84, 12]
 const custom = [
+  // Clark Street front steps, hedge and two tree trunks.
+  [1858.55,1859.8,45.05,46.97], [1859,1860.55,47.35,53.53],
+  [1863.67,1864.33,44.52,45.18], [1862.8,1863.2,54.12,54.52],
   [-769.67,-762.69,-25.81,-13.08], // Alley Bar beyond the larger shared GIS shell
   [-566.55,-562.06,9.39,11.2],[-557.44,-552.95,9.39,11.2], // FARM patio rails
   [109.81,112.19,-195.07,-192.93], // Dunn Meadow balloon basket
@@ -202,6 +205,8 @@ export async function loadWorld(withParking = true) {
     if (trades && !b.name) b.name = trades
     if (
       !trades &&
+      // Keep the Clark house collision polygon and map outline, omit its generic shell.
+      !(b.type === 'house' && x > 1840 && x < 1858 && z > 44 && z < 54) &&
       b.code !== 'BL602' &&
       b.code !== 'BL153' &&
       b.code !== 'BL001C' &&

@@ -1,4 +1,5 @@
 import { alleyBar } from './alleyBar'
+import { clarkBasement } from './clarkBasement'
 import { rootCellar } from './rootCellar'
 import { kilroysSports } from './kilroysSports'
 import { videoSaloon } from './videoSaloon'
@@ -15,6 +16,7 @@ import { readHall } from './readHall'
 
 export function makeCampusRoom(kind: 'union' | 'dorm' | 'media' | 'wright' | 'read' | WalnutID, onEject:()=>void) {
   if (kind === 'alley') return alleyBar()
+  if (kind === 'lsd') return clarkBasement()
   if (kind === 'cellar') return rootCellar()
   if (kind === 'sports') return kilroysSports()
   if (kind === 'vid') return videoSaloon(onEject)
