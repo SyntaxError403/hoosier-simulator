@@ -1,3 +1,5 @@
+import { beginChatter, showChatter } from './chatter'
+import { barLife, sidewalkCrowd } from './barLife'
 import { studioName, staffHeight } from './studioSite'
 import { alleyFront, cellarFront } from './kirkwoodBars'
 import { walnutNames, walnutPins, walnutDoor } from './walnutSite'
@@ -1456,12 +1458,15 @@ function frame(t: number) {
   lemonsTick?.(dt, camera, upstairs && !inHall)
   hallDoor?.tick(dt, reduced.checked)
   hoops?.update(dt, inHall, reduced.checked, get('audio').textContent === 'Sound on')
+  beginChatter(t,!photo.active&&!ride&&!sprint.game&&!kicks?.active&&!tennis?.active&&!rituals?.busy&&!pool?.active&&!nicks?.seated&&!inHall&&!upstairs&&officeY===undefined)
   if(room){
     sound.vehicles(undefined,x,z,heading)
     if(stream.stats().resident){stream.clear();shadowDirty=true}
     room.update(dt,camera,reduced.checked)
+    if(roomID)barLife(roomID,room.scene,camera,reduced.checked?0:dt)
     if (roomID === 'vid' && room.admitted?.()) pool?.update(dt,localX,localY,localZ,groupFrame?.worldPlayers())
     renderer.toneMappingExposure=Number(exposure.value)
+    showChatter(room.scene)
     renderer.render(room.scene,camera)
     photo.capture()
     return
@@ -1498,6 +1503,7 @@ function frame(t: number) {
   const interior = officeY !== undefined || inMarathon(x,z)
   const traffic = tick?.(reduced.checked ? 0 : dt, camera, budget.tier, interior)
   sound.vehicles(interior || upstairs || tour?.flying || ballantineY !== undefined ? undefined : traffic, x, z, heading)
+  showChatter(scene)
   renderer.render(scene, camera)
   photo.capture()
 }
@@ -1678,6 +1684,8 @@ async function init() {
   register(-766,-14,alleyFront)
   register(-560,11,cellarFront)
   register(-682,144,collegeFronts)
+  register(-688,140,root=>sidewalkCrowd(root,false))
+  register(-132,24,root=>sidewalkCrowd(root,true))
   register(-127,-591,mrCopy)
   register(909,275,jordanSquare)
   register(120, 0, woodline)

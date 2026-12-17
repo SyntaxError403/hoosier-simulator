@@ -1,5 +1,6 @@
 import { phone } from './resources'
 import { meadowLife } from './meadowLife'
+import { chatter } from './chatter'
 import { RoadTraffic } from './roadTraffic'
 import type { MapData } from './world'
 import type {Vehicle} from './trafficAudio'
@@ -600,6 +601,7 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
               actor.visible = frustum.intersectsSphere(sphere)
               if (!actor.visible) return
               actor.position.set(x, y, z)
+              chatter(actor,cam,x,y+1.98,z)
               actor.rotation.set(0, walker.yaw, 0, 'YXZ')
               const u = 0.32 * Math.sin(walker.yaw),
                 v = 0.32 * Math.cos(walker.yaw)

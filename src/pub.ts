@@ -147,6 +147,10 @@ export function pub(group: T.Group) {
     add(new T.SphereGeometry(0.238, 18, 12).scale(1, 1.44, 1), m.white, [x, 5.38, v])
     rail(steel, [x, 5.65, v], [x, 5.96, v], 0.161, 0.017, 14)
   }
+  // High tops in the tap room and seats at the Library bar.
+  for (const [x,z] of [[6.63,-5.096],[9.137,-5.114],[1.39,-5.667],[1.39,-11.995]])
+    for (const a of [0,2.15]) patrons.place(x+.64*Math.sin(a),4.319,z+.64*Math.cos(a),a+Math.PI,.8,true)
+  for (const i of [1,2,5]) patrons.place(17.381,4.36,-15.041-i*.915,-Math.PI/2,.68,true)
   scoreboardRoom(patrons)
   dunnkirkLibrary()
   return { hall: pubHall(group), update: patrons.finish(), toss: lemons(group) }

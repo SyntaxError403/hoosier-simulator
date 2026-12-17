@@ -136,6 +136,17 @@ export function kokYard(root: T.Group, reduced: () => boolean) {
       add(new T.ConeGeometry(0.031, 0.078, 6), m.iron, [x, h + 1.296, 10.44])
     }
   }
+  const bannerY = level(-125.25, 10.44) + 0.64
+  box(m.iron, -125.25, bannerY, 10.376, 3.54, 0.87, 0.034)
+  print('LineLeap', -125.25, bannerY, 10.35, 3.49, 0.82, Math.PI, '#0c67ff', '#ffffff', 'italic 900 96px Arial')
+  for (const side of [-1, 1])
+    for (const sign of [-1, 1])
+      rail(
+        m.brass,
+        [-125.25 + side * 1.68, bannerY + sign * 0.35, 10.36],
+        [-125.25 + side * 1.68, bannerY + sign * 0.35, 10.335],
+        0.025,
+      )
   const lasers = stageLasers(root, y)
   let time = 0
   replay(0)
