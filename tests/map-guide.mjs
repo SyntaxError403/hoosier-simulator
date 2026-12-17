@@ -32,6 +32,9 @@ try {
   await p.screenshot({ path: dir + 'map.jpg', quality: 88 })
   for (const [query, place] of [
     ['Wells Library', 'Wells Library'],
+    ['FIJI', 'IU Phil'],
+    ['LeBron', 'IU Phil'],
+    ['MrBeast', 'IU Phil'],
     ['bike race', 'Armstrong'],
     ['Little Five', 'Armstrong'],
     ['hoops', 'Assembly Hall'],

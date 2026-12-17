@@ -28,6 +28,8 @@ import { danceMarathon } from './danceMarathon'
 import { gatherings } from './dancers'
 import { parties, inMarathon, marathonView, tableView } from './eventSites'
 import {ballantineStep,ballantineLabel,westView,northView,globeView,stairView,onApproach,entrance,top,storey,floorAt,centre} from './ballantineSite'
+import { bronzes, philView } from './fijiSite'
+import { fijiStatues } from './fijiStatues'
 import {housing} from './housing'
 import { museum } from './museum'
 import {museumView} from './museumSite'
@@ -876,6 +878,7 @@ function destination(id:string | undefined) {
   const interior = interiorShortcut(id)
   if (interior) return roomView(interior)
   if(id==='BALLOON'||id==='MEADOW')return balloonView
+  if (id === 'FIJI' || id === 'IUPHIL') return philView()
   if(id==='BUS')return busPins[0].view
   if(id==='NICKS')return nicksView
   if(id==='BL007')return franklinView
@@ -1680,6 +1683,7 @@ async function init() {
     }
   })
   register(woodlawn.x,woodlawn.z,(root)=>woodlawnCourts(root,()=>!!tennis?.active))
+  register(bronzes[0].x, bronzes[0].z, root => fijiStatues(root, () => { shadowDirty = true }))
   register(397,-1814,danceMarathon)
   const guests = gatherings(scene)
   const pong=beerPong(jump, () => groupFrame?.profile(), reset)
