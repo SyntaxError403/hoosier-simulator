@@ -5,7 +5,7 @@ Fraunces by Undercase Type under the SIL Open Font License. See fraunces-LICENSE
 
 Map features © OpenStreetMap contributors, available under the Open Database License 1.0
 https://www.openstreetmap.org/copyright
-Derived map database provided alongside this notice in campus.json.
+Derived map database provided alongside this notice in campus.json and streets.json.
 The coordinates are local metres east and south from EPSG 26916 (540896,4335365).
 
 Elevation from USGS 3DEP. Layout and field references from Indiana GIO, Indiana Current Imagery (CC0).

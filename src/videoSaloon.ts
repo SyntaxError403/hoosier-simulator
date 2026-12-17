@@ -6,6 +6,7 @@ import { parts } from './streetParts'
 import { studentRig } from './life'
 import { phone } from './resources'
 import { vidTables } from './poolSite'
+import { vidCheck } from './vidCheck'
 
 const pi = Math.PI
 const sides = [-1, 1]
@@ -284,7 +285,9 @@ function doorUniform(model: T.Object3D) {
   model.parent!.add(patch)
 }
 
-export function videoSaloon() {
+export function videoSaloon(onEject: () => void = () => {}) {
+  let approved = false
+  const check = vidCheck(() => { approved = true }, onEject)
   const k = new RoomKit('Video Saloon · Seventh & Walnut', true)
   k.scene.children.forEach((o) => {
     if (o instanceof T.HemisphereLight) {
@@ -462,7 +465,7 @@ export function videoSaloon() {
         c.fillText('MIKE', 26, 43)
         c.fillStyle = '#fff4dd'
         c.font = '34px Georgia'
-        c.fillText('Grab a table. You break!', 26, 98, 460)
+        c.fillText('ID ready. Stop here, please.', 26, 98, 460)
       }),
       transparent: true,
       depthWrite: false,
@@ -666,14 +669,17 @@ export function videoSaloon() {
   const view = new T.Vector3()
   return {
     scene: k.scene,
+    admitted: () => approved,
     step(x: number, z: number, _y: number) {
       if (z > 1 || z < -28 || Math.abs(x) > 7.2) return
       if (z > top - 0.23 && Math.abs(x) > 0.858) return
+      if (!approved && z < -9.9) return
       if (!k.clear(x, z)) return
       return ground * T.MathUtils.clamp((toe - z) / run, 0, 1)
     },
     update(_dt: number, camera: T.PerspectiveCamera, _still: boolean) {
       const { x, z } = camera.position
+      if (!approved && z < -9.45) check.show()
       greeting.visible = z < -7.63 && z > -11.24 && Math.abs(x) < 1.48
       if (greeting.visible) {
         // Fit the sign into the visible portion of the landing in portrait mode.
@@ -686,6 +692,8 @@ export function videoSaloon() {
       }
     },
     leave() {
+      approved = false
+      check.hide()
       greeting.visible = false
     },
   }

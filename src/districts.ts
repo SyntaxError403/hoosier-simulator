@@ -1,3 +1,5 @@
+import { specialWall } from './streetData'
+import { streetSigns, streetWall, variant } from './frontage'
 import { shopWall } from './shopSites'
 import { phone } from './resources'
 import { courtAt } from './tennisSite'
@@ -60,6 +62,11 @@ function laneMask(x: number, z: number, d?: District) {
     }
   }
   // Fill the narrow gaps between the city sidewalk edges and the storefronts.
+  if (x < -551 && x + unit > -770 && z < 12 && z + unit > -15) {
+    ctx.fillStyle = '#00ef00'
+    ctx.fillRect(-769.59, -14.5, 41.9, 4.93)
+    ctx.fillRect(-566.85, 8.48, 14.28, 3.14)
+  }
   if(x < -590 && x+unit > -660 && z < -167 && z+unit > -315){
     ctx.fillStyle='#de0000'
     ctx.fillRect(-657,-276.7,40.3,22.81)
@@ -302,10 +309,11 @@ function masonryMaps() {
       vertexColors: true,
       side: T.DoubleSide,
     }),
+    new T.MeshStandardMaterial({ vertexColors: true, side: T.DoubleSide, roughness: .72 }),
   ]
 }
 
-class Faces {
+export class Faces {
   p: number[] = []
   uv: number[] = []
   color: number[] = []
@@ -358,7 +366,9 @@ function contour(p: Poly, courtyard = false) {
 
 function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () => number) {
   const sets = materials.map(() => new Faces())
-  const [stone, brick, trim, windows, roof] = sets
+  const [stone, brick, trim, windows, roof, wood] = sets
+  const panels = new Faces()
+  const signs = streetSigns(d.blocks, panels)
   let work = 0
   const batches: T.Mesh[] = []
   for (const b of d.blocks) {
@@ -369,12 +379,38 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
     const area = -rings.reduce((sum, ring) => sum + T.ShapeUtils.area(ring), 0)
     if (area <= 0) continue
 
-    const campus =
-      b.source?.toLowerCase() === 'iu' || !!b.code || b.type === 'university' || b.type === 'college'
+    if (b.name === "Johnson's Creamery Smokestack") {
+      // Shortened to 60 ft in 2022. Keep the surveyed circular outline
+      // and draw a tapered, banded chimney with a recessed opening.
+      const center = exterior.reduce((a,v) => a.add(v), new T.Vector2()).divideScalar(exterior.length)
+      const base = level(center.x,center.y)
+      brick.pigment.setHex(0xd2a190)
+      wood.pigment.setHex(0x3b3330)
+      const pt = (v:T.Vector2, y:number, u:number, scale = 1) => {
+        const r=(1-y*.009)*scale
+        return [center.x+(v.x-center.x)*r,base+y,center.y+(v.y-center.y)*r,u,y/3.6]
+      }
+      for(let j=0; j<exterior.length; j++){
+        const a=exterior[j], b=exterior[(j+1)%exterior.length]
+        const u=3*j/exterior.length, v=3*(j+1)/exterior.length
+        brick.quad(pt(a,-.48,u),pt(b,-.48,v),pt(b,18.29,v),pt(a,18.29,u),.92)
+        for(let h=.8;h<18.3;h+=1.3)
+          wood.quad(pt(a,h,u,1.016),pt(b,h,v,1.016),pt(b,h+.087,v,1.016),pt(a,h+.087,u,1.016),1)
+        brick.quad(pt(a,18.29,u),pt(b,18.29,v),pt(b,18.29,v,.79),pt(a,18.29,u,.79),.98)
+        wood.quad(pt(a,18.29,u,.79),pt(b,18.29,v,.79),pt(b,16,v,.79),pt(a,16,u,.79),.53)
+        wood.triangle(pt(a,16,u,.79),pt(b,16,v,.79),pt(center,16,u),.28)
+      }
+      continue
+    }
+    const front = b.front
+    const seed = variant(b)
+    const kind = front?.[2]
+    const campus = !!b.code || b.type === 'university' || b.type === 'college' ||
+      (b.source === 'iu' && (kind === undefined || kind === 3))
     const dwelling = /^(apartments|house|residential|detached|dormitory|terrace|semidetached_house)$/.test(
       b.type,
     )
-    const utility = area < 42 || /^(shed|garage|garages|carport|roof|utility|storage_tank)$/.test(b.type)
+    const utility = kind === 0 || area < 38 || /^(shed|garage|garages|carport|roof|utility|storage_tank)$/.test(b.type)
     const levels = b.floors && b.floors > 0 && Number.isFinite(b.floors) ? Math.max(1, Math.round(b.floors)) : 0
     const step = dwelling ? 3.12 : campus ? 3.94 : 3.53
     // A recorded metric height wins. Otherwise use recorded levels; estimate
@@ -400,10 +436,10 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
     const modern =
       !utility &&
       (floors >= 6 || /hospital|office|commercial|industrial/.test(b.type) || (area > 450 && style > 0.72))
-    const limestone = campus ? !dwelling && style < 0.86 : exterior[0].x > 0 && area > 640
+    const limestone = kind===1 ? seed%4===0 : campus ? !dwelling && style < 0.86 : exterior[0].x > 0 && area > 640
     const facade = limestone ? stone : brick
     const tint = 0.73 + 0.37 * rng()
-    const palette = limestone
+    const palette = kind===1 && limestone ? [0xe9e1c4,0xe5eceb,0xc1cfda,0xcbd4ca] : limestone
       ? [0xfffaf0, 0xfbf4e5, 0xe5ded5, 0xefe4d8]
       : [0xffebe4, 0xe7c3a9, 0xd6c1b7, 0xf6ddd1]
     facade.pigment.setHex(palette[Math.floor(style * palette.length)])
@@ -498,27 +534,23 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
         const weather = tint * (court ? 0.819 : 1)
         strip(facade, 0, len, low, eave - low, 0, 0, weather)
         if (shopWall((x + x2) / 2, (z + z2) / 2)) continue
-        // The Walnut storefronts supply their own recessed entries. Generic steps
-        // and canopies would otherwise protrude through the new masonry.
-        if (b.name === "Kilroy's Sports Bar" && (x+x2)/2 > -625.1 && (z+z2)/2 < -277) continue
-        if (x > -660 && x < -580 && z > -279 && z < -167) {
-          const cx = (x + x2) / 2, cz = (z + z2) / 2
-          if ((Math.abs(cz+208.7)<.4 && cx < -617 && cx > -640) ||
-              (Math.abs(cx+617.4)<.4 && cz > -197) ||
-              (Math.abs(cx+592.7)<.4 && cz > -190) ||
-              (Math.abs(cx+629.1)<.25 && cz < -259)) continue
-        }
+        if (specialWall(b.name, (x+x2)/2, (z+z2)/2)) continue
         // Preserve short returns in the wall without creating a separate
         // cornice and sill on every few centimetres of a surveyed curve.
         if (len < 0.55) continue
         strip(trim, 0, len, eave - 0.262, 0.262, len > 2.3 ? 0.178 : 0, 0.155, 0.934)
-        if (len < 2.3) continue
+        const isEntry = !court && i === (front?.[0] ?? longest.edge)
+        if (len < (isEntry ? 1.5 : 2.3)) continue
         strip(trim, 0, len, low, ground + 0.45 - low, 0, 0.046, 0.641)
-        if (utility || storey < 1.7) continue
-        const isEntry = !court && i === longest.edge && len > 3.42
+        const profile = kind ?? (utility ? 0 : dwelling ? 1 : 3)
+        const detail = isEntry && streetWall(q,strip,wood,trim,signs,b,len,ground,eave,profile,seed)
+        if (utility || storey < 1.7) {
+          if (detail) detail.garage(len/2,level((x+x2)/2,(z+z2)/2))
+          continue
+        }
         const count = Math.max(1, Math.floor(len / (modern ? 3.67 : 3.334)))
         const bay = len / count
-        const entryBay = Math.floor(count / 2)
+        const entryBay = Math.min(count-1,Math.floor(count * (front?.[1] ?? 50)/100))
         if (modern && len > 8 && floors > 1)
           strip(trim, 0, len, ground + storey - 0.147, 0.176, 0.109, 0.096, 0.876)
         if (!modern && len > 12 && floors > 2)
@@ -526,7 +558,8 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
             strip(trim, pos, 0.282, ground + 0.339, eave - ground - 0.65, 0.149, 0.139, 0.973)
         for (let j = 0; j < count; j++) {
           const a = (j + 0.5) * bay
-          const w = Math.min(bay * (modern ? 0.764 : style < 0.24 ? 0.472 : 0.568), modern ? 2.619 : 1.742)
+          if (b.name === 'The Tap' && x + ca*a < -761.35 && z + sa*a > -14.6) continue
+          const baseWidth = Math.min(bay * (modern ? 0.764 : style < 0.24 ? 0.472 : 0.568), modern ? 2.619 : 1.742)
           const atGrade = level(x + ca * a, z + sa * a)
           for (let k = 0; k < floors; k++) {
             if (++work >= 56) {
@@ -540,13 +573,20 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
               yield
             }
             const door = isEntry && k === 0 && j === entryBay
-            const y = door ? atGrade - 0.044 : ground + storey * k + Math.min(0.921, storey * 0.246)
+            const display = detail && profile===2 && !k && !door
+            const w = display ? bay*.91 : door && profile===1 ? Math.min(1.23,baseWidth) : baseWidth
+            if (detail && profile===5 && !k && !door && j===0) {
+              detail.garage(a,atGrade)
+              continue
+            }
+            const y = door ? atGrade - 0.044 : display ? atGrade+.41 : ground + storey * k + Math.min(0.921, storey * 0.246)
             const h = door
-              ? Math.min(2.89, eave - y - 0.486)
+              ? Math.min(profile===1?2.29:2.79, eave - y - 0.486)
+              : display ? Math.min(2.54,storey-.72,eave-y-.33)
               : Math.min(2.775, storey * (modern ? 0.604 : 0.628))
             if (h < 0.716 || y + h > eave - 0.205 || (!door && y < atGrade + 0.12)) continue
             const u = (door ? 3 : Math.floor(rng() * 3)) * 0.25 + 0.001
-            const v = modern ? 0.002 : 0.502
+            const v = modern || display ? 0.002 : 0.502
             const p0 = a - w * 0.5,
               p1 = a + w * 0.5
             windows.quad(
@@ -556,6 +596,7 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
               q(p0, y + h, 0.037, u, v + 0.496),
               (0.781 + 0.298 * rng()) * (court ? 0.85 : 1),
             )
+            if (detail) detail.bay(a,y,w,h,k,door)
             // Shared trim batches are the costliest part of campus tiles.
             // Tall blocks use thin metal heads and continuous sill ribbons.
             if (!door) {
@@ -576,7 +617,7 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
             } else {
               for (const t of [p0 - 0.16, p1]) strip(trim, t, 0.16, y, h, 0.237, 0.266, 0.87)
               strip(trim, p0 - 0.32, w + 0.64, y + h, 0.235, 0.53, 0.52, 1.03)
-              strip(trim, p0 - 0.48, w + 0.96, y - 0.12, 0.18, 0.73, 0.732, 0.78)
+              strip(trim, p0 - 0.48, w + 0.96, y - 0.12, 0.18, 0.36, 0.365, 0.78)
               for (const t of [a - 0.116, a + 0.075]) strip(trim, t, 0.034, y + 1.068, 0.419, 0.09, 0.116, 0.57)
               if (!modern) strip(trim, p0 - 0.391, w + 0.782, y + h + 0.236, 0.107, 0.631, 0.609, 0.97)
             }
@@ -591,6 +632,13 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
     mesh.userData.solid = i < 2 || i === 4
     batches.push(mesh)
     yield
+  }
+  const ink=signs.material()
+  if (ink) {
+    const mesh=panels.mesh(ink)
+    mesh.castShadow=false
+    mesh.userData.signSheet=signs
+    group.add(mesh)
   }
   for (const mesh of batches) group.add(mesh)
 }
@@ -850,7 +898,14 @@ export function streamedWorld(scene: T.Scene) {
         scene.remove(group)
         for (const child of group.children) {
           if (child instanceof T.InstancedMesh) child.dispose()
-          else if (child instanceof T.Mesh && child !== ground?.mesh) child.geometry.dispose()
+          else if (child instanceof T.Mesh && child !== ground?.mesh) {
+            child.geometry.dispose()
+            if (child.userData.signSheet) {
+              child.material.map.dispose()
+              child.material.dispose()
+              child.userData.signSheet.dispose()
+            }
+          }
         }
         ground?.dispose()
         // A partially built tile can be evicted before terrain is created.

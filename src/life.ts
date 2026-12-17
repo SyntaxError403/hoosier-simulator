@@ -1,4 +1,7 @@
 import { phone } from './resources'
+import { meadowLife } from './meadowLife'
+import { RoadTraffic } from './roadTraffic'
+import type { MapData } from './world'
 import type {Vehicle} from './trafficAudio'
 import { campusBuses } from './campusBus'
 import { parkedCars } from './parking'
@@ -401,7 +404,7 @@ function dress(model:T.Object3D,asset:Asset,index:number){
     m.material = [mat, style.eyes]
   })
 }
-export function life(scene: T.Scene, soleHeight: (x: number, z: number) => number, lots?: Parking, shadows = () => {}) {
+export function life(scene: T.Scene, soleHeight: (x: number, z: number) => number, lots?: Parking, shadows = () => {}, data?: MapData) {
   const grouped = new T.Group()
   grouped.name = 'Little 500 practice · Indiana Avenue'
   scene.add(grouped)
@@ -438,6 +441,8 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
   const parkingTick = lots && parkedCars(scene, lots, loadAsset, shadowGeo, shadowMat, shadows, create)
   const traffic: Vehicle[] = []
   const buses=campusBuses(scene,traffic)
+  const meadow = meadowLife(scene)
+  const network = lots && data?.links?.length ? new RoadTraffic(data, traffic) : undefined
   const frustum = new T.Frustum(),
     matrix = new T.Matrix4()
   function route(
@@ -804,55 +809,57 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
     1,
   )
 
-  // Northbound Indiana Avenue, three-way stop at the south crosswalk.
-  route(
-    'silver-sedan-car',
-    [
-      [-26.56, 72],
-      [-26.56, -72],
-    ],
-    52,
-    6.7,
-    0,
-    false,
-    61.8,
-  )
-  route(
-    'blue-crossover-suv',
-    [
-      [-26.56, 72],
-      [-26.56, -72],
-    ],
-    113,
-    6.7,
-    0,
-    false,
-    61.8,
-  )
-  route(
-    'white-suv',
-    [
-      [-30.82, 72],
-      [-30.82, -72],
-    ],
-    17,
-    5.8,
-    0,
-    false,
-    61.6,
-  )
-  route(
-    'red-sedan-car',
-    [
-      [-30.82, 72],
-      [-30.82, -72],
-    ],
-    84,
-    5.8,
-    0,
-    false,
-    61.6,
-  )
+  if (!network) {
+    // Northbound Indiana Avenue, three-way stop at the south crosswalk.
+    route(
+      'silver-sedan-car',
+      [
+        [-26.56, 72],
+        [-26.56, -72],
+      ],
+      52,
+      6.7,
+      0,
+      false,
+      61.8,
+    )
+    route(
+      'blue-crossover-suv',
+      [
+        [-26.56, 72],
+        [-26.56, -72],
+      ],
+      113,
+      6.7,
+      0,
+      false,
+      61.8,
+    )
+    route(
+      'white-suv',
+      [
+        [-30.82, 72],
+        [-30.82, -72],
+      ],
+      17,
+      5.8,
+      0,
+      false,
+      61.6,
+    )
+    route(
+      'red-sedan-car',
+      [
+        [-30.82, 72],
+        [-30.82, -72],
+      ],
+      84,
+      5.8,
+      0,
+      false,
+      61.6,
+    )
+  }
   const parked: Asset[] = ['silver-sedan-car', 'white-suv', 'blue-crossover-suv', 'red-sedan-car']
   for (const [i, [x, z, yaw]] of parking.entries()) {
     const d = yaw === 90 ? 3 : -3
@@ -950,29 +957,31 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
     1.26,
     0,
   )
-  route(
-    'silver-sedan-car',
-    [
-      [534, -563.2],
-      [648, -563.77],
-      [763, -562.64],
-      [873, -562.91],
-    ],
-    66,
-    7.19,
-  )
-  route(
-    'blue-crossover-suv',
-    [
-      [884, -570.83],
-      [770, -571.13],
-      [721, -570.49],
-      [594, -568.85],
-      [522, -568.23],
-    ],
-    97,
-    8.2,
-  )
+  if (!network) {
+    route(
+      'silver-sedan-car',
+      [
+        [534, -563.2],
+        [648, -563.77],
+        [763, -562.64],
+        [873, -562.91],
+      ],
+      66,
+      7.19,
+    )
+    route(
+      'blue-crossover-suv',
+      [
+        [884, -570.83],
+        [770, -571.13],
+        [721, -570.49],
+        [594, -568.85],
+        [522, -568.23],
+      ],
+      97,
+      8.2,
+    )
+  }
   // The scooter lanes use the street, clear of parked cars, sidewalk
   // furniture and the flower beds. Share the stop and queue logic with bikes.
   scooterRoute(
@@ -1243,6 +1252,7 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
       matrix.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse),
       cam.coordinateSystem,
     )
+    meadow(dt,cam,tier,indoors)
     signs(dt, cam, frustum, indoors ? 32 : tier === 2 ? 54 : 92)
     wildlife(dt, cam, frustum, indoors ? 0 : tier === 2 ? 14 : 25)
     // Wide turns should reveal the street in stages, with the nearest
@@ -1268,9 +1278,10 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
     }
     for (const w of people) if (!resting.has(w)) stepPedestrian(w, people, cam.position, dt, walkable)
     classes.tick(dt,cam.position,frustum,people)
-    parkingTick?.(cam, frustum, tier, indoors, dt)
     buses(dt,cam,indoors)
     for (const update of ticks) update(dt, cam)
+    network?.update(dt,cam.position,tier,indoors)
+    parkingTick?.(cam, frustum, tier, indoors, dt, network?.active)
     return traffic
   }
 }
