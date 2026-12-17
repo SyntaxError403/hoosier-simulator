@@ -24,12 +24,16 @@ body:has(#groupPanel:not([hidden])) #cadePlay {
 #cadeGame::backdrop {
   background: #08031ad9;
 }
-#cadeGame header,
+#cadeGame .cadeTitle,
 #cadeGame footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
+}
+#cadeGame .cadeTitle button {
+  min-width: 44px;
+  min-height: 44px;
 }
 #cadeGame strong {
   color: var(--neon);

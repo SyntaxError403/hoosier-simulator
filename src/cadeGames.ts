@@ -19,7 +19,7 @@ export function arcade() {
   play.id = 'cadePlay'
   play.hidden = true
   dialog.id = 'cadeGame'
-  dialog.innerHTML = `<header><strong></strong><button aria-label="Close game">×</button></header>
+  dialog.innerHTML = `<section class="cadeTitle"><strong></strong><button type="button" aria-label="Close game">×</button></section>
     <div></div><canvas width="400" height="400"></canvas><footer></footer><small>Arrows or WASD · Space to fire · Esc to leave</small>`
   document.body.append(play, dialog)
   const canvas = dialog.querySelector('canvas')!,
