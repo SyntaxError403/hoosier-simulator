@@ -1,24 +1,41 @@
 // Check the short screen edge once. Rotating the phone or opening the
 // keyboard should not change the texture set halfway through loading.
+// iPadOS Safari reports a Mac; a touch screen gives it away.
+export const ios =
+  typeof navigator !== 'undefined' &&
+  (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))
+// Phones and iPads share the mobile budget. An iPad's tab is held to roughly
+// the same memory as a phone's, and the desktop set needs about 1 GB.
 export const phone =
   typeof window !== 'undefined' &&
-  window.matchMedia?.('(pointer: coarse)').matches &&
-  Math.min(window.screen?.width ?? window.innerWidth, window.screen?.height ?? window.innerHeight) <= 600
+  (ios ||
+    (window.matchMedia?.('(pointer: coarse)').matches &&
+      Math.min(window.screen?.width ?? window.innerWidth, window.screen?.height ?? window.innerHeight) <= 600))
 
 // A killed Safari tab can reload without reporting document.wasDiscarded.
 // Cover initial loading and the first walk. Only store a timestamp, and
 // clear it on an ordinary reload, navigation, or a successful first minute.
+// Count interrupted starts in a row: the second drops to the lite set.
+let interruptions = 0
 function interruptedStart() {
   if (!phone) return false
-  const key = 'bloomington.starting'
+  const key = 'bloomington.starting',
+    count = 'bloomington.interrupted'
   try {
     const age = Date.now() - Number(sessionStorage.getItem(key))
     const clear = () => sessionStorage.removeItem(key)
     clear()
-    if (age >= 0 && age < 120000) return true
+    const interrupted = age >= 0 && age < 120000
+    interruptions = interrupted ? Number(sessionStorage.getItem(count) || 0) + 1 : 0
+    sessionStorage.setItem(count, String(interruptions))
+    // Watch this start too, so a crash in safe mode escalates to lite.
     sessionStorage.setItem(key, String(Date.now()))
     window.addEventListener('pagehide', clear, { once: true })
-    setTimeout(clear, 60000)
+    setTimeout(() => {
+      clear()
+      sessionStorage.removeItem(count)
+    }, 60000)
+    return interrupted
   } catch {
     // Storage can be unavailable in private or embedded browsing.
   }
@@ -26,12 +43,19 @@ function interruptedStart() {
 }
 
 // Decide before shared surface textures start loading.
+// Always check for an interrupted start, so a crash in safe mode escalates.
+const interrupted = typeof document !== 'undefined' && interruptedStart()
 export const safeStart =
   typeof document !== 'undefined' &&
   typeof location !== 'undefined' &&
   (new URLSearchParams(location.search).get('safe') === '1' ||
     (document as Document & { wasDiscarded?: boolean }).wasDiscarded === true ||
-    interruptedStart())
+    interrupted)
+
+// Lowest set, for devices that crashed again in safe mode or that ask for it:
+// no shadows and a smaller drawing buffer.
+export const liteStart =
+  typeof location !== 'undefined' && (new URLSearchParams(location.search).get('lite') === '1' || interruptions >= 2)
 
 // Estimates reported by Three, not a measurement of all system/GPU memory.
 // The optional JS heap reading is independent and must never be added to it.
@@ -66,10 +90,10 @@ export function pixelRatio(
   const { pixels, scale } = profiles[tier]
   const budget = native && tier === 0 ? 3840 * 2160 : native && tier === 1 ? 3300000 : pixels
   if (mobile) {
-    const maxPixels = tier === 2 ? 500000 : native ? 980000 : 760000
+    const maxPixels = liteStart ? 330000 : tier === 2 ? 500000 : native ? 980000 : 760000
     return Math.min(
       dpr,
-      tier === 2 ? 1.45 : native ? 2.35 : 1.9,
+      liteStart ? 1 : tier === 2 ? 1.45 : native ? 2.35 : 1.9,
       Math.sqrt(maxPixels / Math.max(1, width * height)),
     )
   }

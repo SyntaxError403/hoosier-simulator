@@ -20,6 +20,7 @@ import {busPins} from './busStops'
 import { barOrder } from './barOrder'
 import { trades, demoTick } from './trades'
 import { makeCampusRoom } from './campusRooms'
+import { report, startTrace, traceReady, traceStage } from './clientLog'
 import { entranceAt, entrances, type Entrance } from './imuPlan'
 import type { ImuInterior } from './imuInterior'
 import { franklinView } from './franklinSite'
@@ -56,7 +57,7 @@ import { kelley } from './kelley'
 import { oneill } from './oneill'
 import './style.css'
 import { textureResidency } from './textureResidency'
-import { FrameClock, profiles, pixelRatio, safeStart, phone } from './resources'
+import { FrameClock, profiles, pixelRatio, safeStart, phone, ios, liteStart } from './resources'
 import { budget, renderMeter, watchPower } from './resourcePanel'
 import { PlazaAudio } from './audio'
 const sound = new PlazaAudio()
@@ -181,6 +182,7 @@ function loading(amount:number,message:string){
   get<HTMLProgressElement>('loadProgress').value=amount
   get('loading').textContent=message
   get('percent').textContent=amount+'%'
+  traceStage(amount,message)
 }
 let stopped = false,
   lastView = 2
@@ -191,6 +193,8 @@ function lowPowerUrl(home = false) {
     url.searchParams.set('view', '2')
   }
   url.searchParams.set('safe', '1')
+  // A restart from safe mode steps down once more, to the lite set.
+  if (safeStart) url.searchParams.set('lite', '1')
   url.searchParams.set('gpu', 'gl')
   url.searchParams.delete('hdr')
   return url
@@ -200,11 +204,13 @@ const slowTimer = setTimeout(() => {
   slowStart.href = lowPowerUrl(safeStart).href
   if (safeStart) slowStart.textContent = 'Restart at Sample Gates'
   slowStart.hidden = false
+  report('slow-start')
 }, 10000)
 function finishStartup() {
   clearTimeout(slowTimer)
   slowStart.hidden = true
   get('boot').hidden = true
+  traceReady()
 }
 const dayTime = get<HTMLSelectElement>('dayTime')
 dayTime.value = params.get('time') || 'afternoon'
@@ -1384,6 +1390,7 @@ function retireBuffers(force = false) {
 }
 function recover(message: string) {
   if (stopped) return
+  report('recover', { message })
   stopped = true
   reset()
   finishStartup()
@@ -1588,6 +1595,7 @@ async function prepareFirstFrame(sun: T.DirectionalLight) {
       if (!document.hidden) timer = window.setTimeout(() => {
         if (stopped) return
         stopped = true
+        report('compile-timeout')
         loading(70, 'Restarting in low power…')
         location.replace(lowPowerUrl())
       }, 18000)
@@ -1611,10 +1619,11 @@ async function init() {
   const maps = Promise.all([sky, new T.TextureLoader().loadAsync('/materials/day.webp'), ...pending])
   const world = Promise.all([loadWorld(), fetchLight()])
 
-  // Prefer the tested WebGL path on iPhones. A simulator without a
-  // WebGPU adapter otherwise takes a different path than Safari on device.
+  // Prefer the tested WebGL path on iPhones and iPads. A simulator without a
+  // WebGPU adapter otherwise takes a different path than Safari on device,
+  // and WebGPU on iPad held the first frame at 70% for some players.
   const api = params.get('gpu')
-  const gl = safeStart || api === 'gl' || (phone && /iPhone|iPod/.test(navigator.userAgent) && api !== 'webgpu')
+  const gl = safeStart || api === 'gl' || (phone && ios && api !== 'webgpu')
   const hdr = !safeStart && !gl && matchMedia('(dynamic-range: high)').matches && params.get('hdr') === '1'
   renderer = new T.WebGPURenderer({
     canvas,
@@ -1623,11 +1632,17 @@ async function init() {
     alpha: false,
     ...(hdr ? { outputType: T.HalfFloatType } : {}),
   })
-  renderer.onDeviceLost = ({ api }) =>
+  renderer.onDeviceLost = ({ api, message, reason }) => {
+    report('device-lost', { api, message: String(message).slice(0, 500), reason })
     recover(api + ' lost its graphics connection. Restart in low power to reopen your last starting view.')
+  }
   const previousError = renderer.onError.bind(renderer)
   renderer.onError = (error) => {
     const info = error as unknown as { type?: string; message?: string }
+    report(/out.?of.?memory/i.test((info.type ?? '') + (info.message ?? String(error))) ? 'renderer-out-of-memory' : 'renderer-error', {
+      type: info.type,
+      message: String(info.message ?? error).slice(0, 500),
+    })
     if (/out.?of.?memory/i.test((info.type ?? '') + (info.message ?? String(error)))) {
       recover('The renderer ran out of graphics memory. Restart in low power to use smaller buffers.')
     } else previousError(error)
@@ -1645,7 +1660,7 @@ async function init() {
   changeGrade()
   renderer.toneMappingExposure = 1.12
   resize()
-  renderer.shadowMap.enabled = true
+  renderer.shadowMap.enabled = !liteStart
   renderer.shadowMap.type = T.PCFShadowMap
   const sun = new T.DirectionalLight(0xfff2df, 5.2)
   sun.position.fromArray(sunPosition)
@@ -1998,7 +2013,25 @@ async function init() {
   requestAnimationFrame(draw)
   setTimeout(hide, 8500)
 }
+startTrace(() => {
+  if (!renderer) return {}
+  const d = diagnostics()
+  return {
+    backend: d.backend,
+    fps: d.fps,
+    p95: d.p95,
+    graphicsMB: d.resources.graphicsMB,
+    texturesMB: d.resources.texturesMB,
+    profile: d.resources.profile,
+    reason: d.resources.reason,
+    triangles: d.triangles,
+    draws: d.draws,
+    room: d.roomID,
+    at: [Math.round(x), Math.round(z)],
+  }
+})
 init().catch((e) => {
   console.error(e)
+  report('init-failed', { message: String(e).slice(0, 500), stack: (e as Error)?.stack?.slice(0, 3000) })
   recover('The scene could not start. ' + String(e).slice(0, 160))
 })
