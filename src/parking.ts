@@ -177,12 +177,14 @@ export function parkedCars(
         sphere.center.set(x, level(x, z) + 0.86, z)
         if (!frustum.intersectsSphere(sphere)) continue
         const d = eye.distanceToSquared(sphere.center)
-        const k = d < [24, 18, 13][tier] ** 2 ? 0 : d < [71, 54, 40][tier] ** 2 ? 1 : 2
+        // Keep the two door wraps on their matching source shell.
+        const k = d >= [71, 54, 40][tier] ** 2 ? 2 : c.police || d < [24, 18, 13][tier] ** 2 ? 0 : 1
         place(model.rolling[k], tyres, model, x, z, c.dir.x, c.dir.z, c.length, c.model, c.seed,
           c.police ? policeWhite : undefined)
         if (c.police && k < 2 && units < 2) {
           const kit = cruiser(units++, model, c.length)
           kit.matrix.copy(m)
+          kit.matrixWorldNeedsUpdate = true
           kit.visible = true
         }
       }

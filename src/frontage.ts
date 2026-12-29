@@ -86,34 +86,96 @@ export function streetSigns(buildings: Building[], sheet: Batch) {
 const paint = [0x334b43, 0x392d31, 0x204164, 0x754033, 0x5b3925, 0x30383f, 0x4c5052]
 const fabric = [0x275449, 0x823239, 0x243b5b, 0x985332, 0x535139, 0x24424a, 0x6a293e]
 
-const downtownSigns = [
-  { area: [-810, -748, -18, -7], name: 'The Tap', color: '#193e4a' },
-  { area: [-804, -785, -52, -20], name: 'Crazy Horse', color: '#6b2227' },
-  { area: [-764, -759, -29, -18], name: 'ALLEY BAR', color: '#36211d' },
-  { area: [-749, -731, -52, -13], name: 'Fountain Square', color: '#263948' },
-  { area: [-733, -708, -31, -12], name: 'Bloomington', color: '#394434' },
-  { area: [-708, -678, -39, -12], name: 'Kirkwood', color: '#283f4d' },
-  { area: [-681, -652, -31, -12], name: 'Downtown', color: '#612c2d' },
-  { area: [-654, -628, -31, -12], name: 'College Square', color: '#34463c' },
-  { area: [-630, -607, -32, -12], name: 'City Shops', color: '#514038' },
-  { area: [-806, -756, -69, -53], name: 'The Bishop', color: '#384651' },
-  { area: [-753, -728, -68, -54], name: 'Farm', color: '#314e3d' },
-  { area: [-724, -694, -67, -52], name: 'Village Deli', color: '#854129' },
-  { area: [-688, -657, -68, -53], name: 'Btown Diner', color: '#304856' },
-]
-
-function mappedStoreSign(q: Project, wood: Batch, sign: ReturnType<typeof streetSigns>,
-  b: Building, len: number, eave: number, seed: number) {
-  const [x, z] = b.p.reduce((a, p) => [a[0] + p[0] / b.p.length, a[1] + p[1] / b.p.length], [0, 0])
-  const found = downtownSigns.find(item => x >= item.area[0] && x <= item.area[1] && z >= item.area[2] && z <= item.area[3])
-  const name = found?.name ?? b.front?.[6]
-  if (!name || len < 3.2) return
-  const width = Math.min(len - 0.28, Math.max(1.5, name.length * 0.2))
-  const center = len * (0.44 + (seed % 13) / 100)
-  const y = Math.max(eave - 1.05, 3.2)
-  const bg = found?.color ?? '#' + paint[seed % paint.length].toString(16).padStart(6, '0')
-  wood.quad(q(center-width/2,y,0.31),q(center+width/2,y,0.31),q(center+width/2,y+.43,0.31),q(center-width/2,y+.43,0.31),.92)
-  sign.draw(q,name,center,y+.215,.329,width-.12,.32,bg)
+// The city footprint combines the ten historic storefronts. Divide its
+// four north-facing runs at the surveyed setbacks, east to west.
+export function fountainSquare(
+  q: Project,
+  strip: Band,
+  wood: Batch,
+  windows: Batch,
+  brick: Batch,
+  limestone: Batch,
+  sign: ReturnType<typeof streetSigns>,
+  len: number,
+  ground: number,
+  roof: number,
+) {
+  const count = len > 35 ? 5 : len > 18 ? 3 : 1
+  const main = len > 13 && len < 15
+  const width = len / count
+  const stone = 0xe3d1ad,
+    green = 0x18463d,
+    brass = 0xd6ae6c
+  function part(color: number, x: number, y: number, w: number, h: number, depth: number, thickness = 0) {
+    wood.pigment.setHex(color)
+    strip(wood, x - w / 2, w, y, h, thickness, depth, 1)
+  }
+  function glass(x: number, y: number, w: number, h: number, d: number, u: number, v: number) {
+    const a = x - w / 2,
+      b = x + w / 2
+    windows.quad(
+      q(a, y, d, u, v),
+      q(b, y, d, u + 0.248, v),
+      q(b, y + h, d, u + 0.248, v + 0.496),
+      q(a, y + h, d, u, v + .496),
+      .89 + .09 * Math.sin(x*7+y*18),
+    )
+  }
+  for (let bay = 0; bay < count; bay++) {
+    const x = width * (bay + 0.5)
+    const cornice = roof + (main ? 1.04 : (bay % 3) * 0.27)
+    const accent = main ? green : [0x4b302a, green, 0x5b2730][bay % 3]
+    const wall = main ? limestone : brick
+    const previous = wall.pigment.getHex()
+    wall.pigment.setHex(main ? 0xffe8cd : [0xf2c8a8, 0xc3a99a, 0xffdcc1][bay % 3])
+    strip(wall, x-width/2, width, ground-.35, cornice-ground+.35,.08,.04,1)
+    wall.pigment.setHex(previous)
+    for (const side of [-1, 1])
+      part(stone, x + side * (width / 2 - 0.14), ground - 0.3, 0.28, cornice - ground + 0.3, 0.21, 0.18)
+    part(accent, x, cornice - 0.62, width, 0.55, 0.23, 0.18)
+    part(stone, x, cornice - 0.08, width, 0.16, 0.44, 0.42)
+    for (let j = 0; j < width * 2 - 1; j++)
+      part(brass, x - width / 2 + 0.36 + j * 0.5, cornice - 0.43, 0.18, 0.28, 0.32, 0.1)
+    const columns = main ? 5 : 3
+    for (let j = 0; j < columns; j++) {
+      const u = x + width * ((j + 0.5) / columns - 0.5)
+      const w = Math.min(1.62, (width / columns) * 0.64)
+      for (let floor = 0; floor < 2; floor++) {
+        const y = ground + 5.1 + floor * 3.78
+        part(stone, u, y - 0.12, w + 0.29, 2.86, 0.14, 0.1)
+        part(accent, u, y, w, 2.58, 0.16)
+        glass(u, y + 0.08, w - 0.16, 2.42, 0.17, 0.001 + 0.25 * ((j + bay + floor) % 3), 0.502)
+        part(stone, u, y - 0.17, w + 0.47, 0.16, 0.32, 0.22)
+        part(stone, u, y + 2.65, w + 0.48, 0.18, 0.31, 0.22)
+        part(accent, u, y, 0.069, 2.58, 0.19)
+        part(accent, u, y + 1.45, w, 0.097, 0.19)
+      }
+    }
+    part(accent, x, ground - 0.3, width - 0.54, 4.45, 0.22, 0.14)
+    const panes = main ? 8 : 4
+    const span = (width - 0.86) / panes
+    for (let j = 0; j < panes; j++) {
+      const u = x + span * (j - (panes - 1) / 2)
+      const door = main && (j === 3 || j === 4)
+      glass(
+        u,
+        ground + (door ? 0.08 : 0.45),
+        span - 0.095,
+        door ? 2.68 : 2.31,
+        0.25,
+        door ? 0.751 : 0.001 + 0.25 * (j % 3),
+        0.002,
+      )
+      part(0x839598, u, ground + 2.86, span - 0.095, 0.45, 0.25)
+      if (door) part(brass, u, ground + 1, 0.064, 0.68, 0.34, 0.09)
+    }
+    part(brass, x, ground + 3.43, width - 0.47, 0.1, 0.38, 0.15)
+    part(accent, x, ground + 4.12, width - 0.35, 0.24, main ? 1.85 : 0.82, main ? 1.7 : 0.68)
+    if (main) {
+      part(brass, x, ground + 3.35, 9, 0.84, 1.9, 1.65)
+      sign.draw(q, 'FOUNTAIN SQUARE', x, ground + 3.77, 1.92, 8.86, 0.73, '#193e35')
+    }
+  }
 }
 
 // A fixed choice per parcel, independent of stream order, quality or lighting.
@@ -133,8 +195,7 @@ export function streetWall(
   style: number,
   seed: number,
 ) {
-  if (b.front?.[6] || (b.p.some(([x,z])=>x > -820 && x < -590 && z > -85 && z < -4) && seed % 4 === 0))
-    mappedStoreSign(q,wood,sign,b,len,eave,seed)
+  // Reserve one atlas row per surveyed label. Door lettering below owns it.
   const accent = seed % paint.length,
     room = b.front?.[5] !== 0
   function part(
@@ -257,6 +318,10 @@ export function streetWall(
           const u = x + s * (w / 2 + 0.25)
           strip(trim, u - 0.111, 0.222, y, h + 0.21, 0.33, 0.36, 0.97)
           fixture(u, y + 1.32, 0.466)
+          if (style === 3) {
+            strip(trim, u - 0.16, 0.32, y, 0.29, 0.41, 0.43, 0.82)
+            strip(trim, u - 0.157, 0.314, top - 0.12, 0.18, 0.4, 0.42, 1)
+          }
         }
         // A wide nameplate spans both projecting stone pilasters (0.36 m).
         lettering(label, x, top - 0.57, 0.404, Math.min(4.86, len - 0.45), 0.42)
@@ -286,7 +351,183 @@ export function streetWall(
       for (const s of [-1, 1])
         strip(trim, x + s * (w * 0.5 + 0.052) - 0.054, 0.108, y - 0.086, h + 0.179, 0.121, 0.134, 0.885)
       if (k === 0) part(coal, x, y + h * 0.756, 0.132, w, 0.068)
+      if (w > 1.32 && k < 4) {
+        part(iron, x, y, 0.093, 0.046, h)
+        part(iron, x, y + h * 0.52, 0.094, w, 0.053)
+      }
     } else if (style === 5) part(iron, x, y + h * 0.63, 0.091, w, 0.094)
   }
   return { bay, garage }
+}
+
+// Matches use the first surveyed vertex, before contour winding is corrected.
+// See the Showers 601 N Morton listing and IU Trades District aerial pp. 9–10.
+export function mortonBuilding([x, z]: number[]) {
+  switch (x + ',' + z) {
+    case '-832.39,-590.18':
+      return 'showers'
+    case '-831.17,-650.01':
+      return 'court'
+    case '-802.35,-586.51':
+      return 'village'
+    case '-808.65,-693.71':
+      return 'horizons'
+    case '-777.5,-704.09':
+      return 'north'
+    case '-868.03,-712.93':
+    case '-832.32,-673.53':
+      return 'workshop'
+    case '-868.54,-560.03':
+      return 'solution'
+  }
+}
+export function mortonWall(
+  site: NonNullable<ReturnType<typeof mortonBuilding>>,
+  q: Project,
+  strip: Band,
+  wood: Batch,
+  trim: Batch,
+  windows: Batch,
+  brick: Batch,
+  len: number,
+  ground: number,
+  top: number,
+  street: number,
+  entry: boolean,
+) {
+  const historic = site === 'showers',
+    industrial = site === 'workshop',
+    village = site === 'village',
+    apartment = village || site === 'horizons' || site === 'north',
+    dark = 0x332d2b,
+    cream = 0xf2e7d2
+  const old = wood.pigment.clone(),
+    previous = windows.pigment.clone()
+  const band = (color: number, a: number, w: number, y: number, h: number, d: number, t = 0.05) => {
+    wood.pigment.setHex(color)
+    strip(wood, a, w, y, h, t, d, 1)
+  }
+  const floors = historic || site === 'court' ? 3 : industrial ? 1 : site === 'solution' ? 2 : village ? 5 : 4
+  const step = (top - ground - 0.39) / floors
+  const n = Math.max(
+      1,
+      Math.round(len / (historic ? 3.18 : industrial ? 5 : site === 'court' ? 4.06 : 3.39)),
+    ),
+    span = len / n
+  const bar = historic ? 0x413732 : industrial ? 0x18232a : 0xe6dfd2
+  strip(trim, 0, len, top - 0.37, 0.34, 0.22, 0.19, 0.95)
+  strip(trim, 0, len, street - 1, 1.43, 0.08, 0.066, 0.71)
+  if (historic) {
+    strip(trim, 0, len, ground + step - 0.37, 0.17, 0.19, 0.15, 0.97)
+    for (let k = 0; k < 3; k++) {
+      const inset = k * len * 0.162
+      strip(brick, inset, len - 2 * inset, top - 0.04 + k * 0.246, 0.26, 0.27, 0.06, 1)
+      strip(trim, inset, len - 2 * inset, top + 0.18 + k * 0.246, 0.062, 0.33, 0.094, 0.8)
+    }
+  } else if (industrial) {
+    band(dark, 0, len, top - 0.74, 0.69, 0.26, 0.3)
+  } else if (apartment) {
+    band(cream, 0, len, ground + step, 0.15, 0.168, 0.18)
+    if (len > 4) strip(trim, 0.08, len - 0.16, top - 0.02, 0.24, 0.29, 0.18, 1)
+  }
+  if (len > 1.62)
+    for (let j = 0; j < n; j++) {
+      const centre = (j + 0.5) * span,
+        door = entry && j === Math.floor(n / 2)
+      const balcony = apartment && (len < 5.6 ? len > 3.6 && len < 4.27 : j % 4 === 1)
+      if (site === 'court' && j % 4 === 2) {
+        band(0x573e39, j * span + 0.11, span - 0.22, ground + 0.53, top - ground - 0.9, 0.059)
+        band(cream, j * span + 0.03, span - 0.06, top - 0.36, 0.514, 0.275, 0.24)
+      }
+      if (village && len > 3.6 && len < 4.3) {
+        band(0x8c5a45, 0.075, len - 0.15, ground + 0.41, top - ground - 0.49, 0.064)
+        strip(trim, 0, len, top - 0.125, 0.485, 0.238, 0.22, 1)
+      }
+      if (historic || industrial) {
+        strip(brick, j * span + 0.03, 0.34, street - 0.26, top - street - 0.11, 0.202, 0.18, 0.85)
+        strip(trim, j * span + 0.008, 0.4, top - 0.66, 0.266, 0.23, 0.21, 0.81)
+      }
+      if (apartment && !balcony && (!village || j % 3 === 1)) {
+        band(
+          village ? 0xbe9369 : 0xcfb188,
+          centre - span * 0.398,
+          span * 0.796,
+          ground + 0.28,
+          top - ground - 0.7,
+          0.041,
+        )
+        for (const s of [-1, 1])
+          band(cream, centre + s * span * 0.399 - 0.053, 0.106, ground + 0.26, top - ground - 0.65, 0.127)
+      }
+      if (site === 'court' && j % 3 === 0)
+        band(0x693d31, j * span, 0.37, street, top - street - 0.37, 0.168, 0.15)
+      for (let k = 0; k < floors; k++) {
+        const entrance = door && k === 0,
+          shop = village && !k
+        const w = Math.min(
+          span * 0.82,
+          entrance
+            ? 1.83
+            : historic
+              ? 1.79
+              : industrial
+                ? 3.62
+                : balcony
+                  ? 2.07
+                  : site === 'court'
+                    ? 2.38
+                    : shop
+                      ? 2.6
+                      : 1.85,
+        )
+        const a = centre - w / 2,
+          y = entrance
+            ? street + 0.015
+            : ground + k * step + (shop ? 0.34 : historic && k === 0 ? 1.07 : 0.746)
+        const h = entrance ? 2.53 : historic && k === 0 ? 1.16 : industrial ? 2.61 : shop ? 2.32 : step * 0.61
+        if (y + h > top - 0.38) continue
+        band(bar, a - 0.083, w + 0.166, y - 0.074, h + 0.148, 0.113, 0.1)
+        const u = (entrance ? 3 : (j * 2 + k) % 3) * 0.25 + 0.002
+        windows.pigment.setHex(historic ? 0xb5d3bd : site === 'court' ? 0xe1d7be : 0xdbe9f2)
+        windows.quad(
+          q(a, y, 0.124, u, 0.004),
+          q(a + w, y, 0.124, u + 0.246, 0.004),
+          q(a + w, y + h, 0.124, u + 0.246, 0.495),
+          q(a, y + h, 0.124, u, 0.495),
+          0.87 + ((k + j) % 3) * 0.128,
+        )
+        const div = historic || industrial ? 3 : 2
+        for (let r = 1; r < div; r++) band(bar, a + (w * r) / div - 0.021, 0.042, y, h, 0.142, 0)
+        for (let r = 1; r < (historic ? 4 : 2); r++)
+          band(bar, a, w, y + (h * r) / (historic ? 4 : 2), 0.043, 0.146, 0)
+        strip(trim, a - 0.124, w + 0.248, y - 0.136, 0.102, 0.175, 0.18, 0.91)
+        if (site === 'court' && k === 0 && j % 4 === 2) {
+          band(0x393d42, a - 0.26, w + 0.52, y + h + 0.19, 0.153, 0.72, 0.67)
+        }
+        if (entrance || shop) {
+          const y0 = y + h + 0.145
+          band(historic ? 0x9a8d78 : 0x396753, a - 0.18, w + 0.36, y0, 0.16, 0.673, 0.65)
+          if (shop || historic) {
+            wood.pigment.setHex(historic ? 0x635449 : 0x4d856e)
+            wood.quad(
+              q(a - 0.18, y0 + 0.15, 0.676),
+              q(a + w + 0.18, y0 + 0.15, 0.676),
+              q(a + w + 0.18, y0 + 0.64, 0.05),
+              q(a - 0.18, y0 + 0.64, 0.05),
+              1,
+            )
+          }
+        } else if (balcony && k) {
+          const wide = w + 0.425,
+            y0 = ground + k * step + 0.065
+          strip(trim, centre - wide / 2, wide, y0, 0.139, 0.968, 0.983, 0.78)
+          for (const v of [0.32, 1.07]) band(dark, centre - wide / 2, wide, y0 + v, 0.048, 0.94)
+          for (let r = 0; r <= 12; r++)
+            band(dark, centre - wide / 2 + (r * wide) / 12, 0.026, y0 + 0.14, 0.96, 0.93, 0.03)
+          for (const s of [-1, 1]) band(dark, centre + (s * wide) / 2, 0.042, y0 + 1.064, 0.048, 0.95, 0.89)
+        }
+      }
+    }
+  wood.pigment.copy(old)
+  windows.pigment.copy(previous)
 }

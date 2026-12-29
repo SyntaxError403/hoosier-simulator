@@ -21,7 +21,7 @@ import { pubBounds } from './pubSite'
 import { inside, level, field, setLand, walkable, clamp } from './site'
 
 export type Poly = number[][]
-export type Road = { p: Poly; name: string; type: string }
+export type Road = { p: Poly; name: string; type: string; oneWay?: number }
 export type Building = Road & { front?: Front; h?: number; holes?: Poly[]; floors?: number; source?: string; code?: string }
 export type MapData = {
   links?: Link[]
@@ -47,6 +47,7 @@ export type District = {
   water: Poly[]
   trees: Poly
   obstacles: Poly[]
+  yards?: [number, number, number][]
   approaches?: [number,number,number,number][]
 }
 export const districts = new Map<number, District>()
@@ -337,6 +338,7 @@ export function districtName(x: number, z: number) {
   if (Math.abs(z) < 17 && x >= -32 && x < 31) return 'Sample Gates'
   if (Math.hypot(x - 193.5, z - 10.8) < 18) return 'Rose Well House'
   if (Math.hypot(x - 49, z - 86) < 35) return 'Kirkwood Observatory'
+  if (x > -703 && x < -616 && z > -16 && z < 12) return 'Fountain Square Mall'
   if (Math.hypot(x + 659, z + 57) < 59) return 'Courthouse Square'
   if (x > 22 && x < 188 && z > -218 && z < -125) return 'Dunn Meadow'
   if (x > 184 && x < 404 && z > -205 && z < -51) return 'Indiana Memorial Union'

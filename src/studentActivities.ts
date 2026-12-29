@@ -318,5 +318,13 @@ export function headwear(rig: T.Object3D, style: number) {
   }
   const hat = hats.get(style)!.clone()
   hat.scale.setScalar(rig.getObjectByName('eye_L')!.position.x / 0.03186)
+  // The bob is wider than the skull at the temples. Clear the hairline
+  // without making the crown taller or moving the visor over the eyes.
+  const portrait = rig.getObjectByProperty('isSkinnedMesh', true)?.userData.campusId
+  if (portrait === 3 && style !== 2) {
+    hat.scale.x *= 1.17
+    hat.scale.z *= 1.076
+    hat.position.z = -0.004
+  }
   head.add(hat)
 }

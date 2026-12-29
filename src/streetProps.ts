@@ -1,3 +1,4 @@
+import { phone } from './resources'
 import * as T from 'three/webgpu'
 import { footway, roadDistance, width } from './paths'
 import { level, walkable } from './site'
@@ -234,6 +235,11 @@ export function streetProps(scene: T.Scene, data: MapData) {
     new T.CylinderGeometry(.158,.16,.055,16).translate(0,.28,0),
     new T.CylinderGeometry(.084,.109,.14,14).translate(0,4.84,0),
     new T.SphereGeometry(.078,12,8).translate(0,4.937,0),
+    // Stepped collars and cast foot flange, sharing the post instance.
+    new T.CylinderGeometry(.228,.242,.062,16).translate(0,.047,0),
+    new T.CylinderGeometry(.124,.15,.12,12).translate(0,.365,0),
+    new T.CylinderGeometry(.095,.128,.058,12).translate(0,.444,0),
+    new T.CylinderGeometry(.071,.076,.052,12).translate(0,4.46,0),
     arm,
     new T.CylinderGeometry(.068,.093,.127,12).translate(.88,4.862,0),
     new T.CylinderGeometry(.086,.243,.13,20).translate(.88,4.743,0),
@@ -245,11 +251,23 @@ export function streetProps(scene: T.Scene, data: MapData) {
   batch(group, fixture, black, lamps)
   batch(group, glass, globe, lamps)
 
-  const canBody = new T.CylinderGeometry(0.27, 0.235, 0.87, 20, 1)
-  const canLid = new T.CylinderGeometry(0.3, 0.27, 0.075, 20)
-  const canBand = new T.CylinderGeometry(0.281, 0.281, 0.065, 20)
+  // Recess the liner inside an open rolled rim. Rib and belt geometry
+  // share one draw for the entire cluster of bins.
+  const canBody = new T.CylinderGeometry(.232,.212,.66,20)
+  const canLid = new T.LatheGeometry([
+    [.242,-.078],[.287,-.055],[.301,-.02],[.30,.005],[.281,.027],
+    [.212,.034],[.19,.018],[.185,-.02],[.193,-.149],
+  ].map(([x,y])=>new T.Vector2(x,y)),24)
+  const count = phone ? 12 : 20
+  const canBand = mergeGeometries([
+    new T.CylinderGeometry(.263,.252,.06,20).translate(0,-.56,0),
+    new T.CylinderGeometry(.278,.278,.051,20),
+    ...Array.from({length:count},(_,i)=>new T.BoxGeometry(.046,.747,.028)
+      .translate(0,-.214,.248).rotateY(i*2*Math.PI/count))
+  ])
+  canBand.name = 'Ribbed cast litter basket'
   const binDark = new T.MeshStandardMaterial({ color: 0x25302e, roughness: 0.68, metalness: 0.21 })
-  batch(group, canBody, galvanized, bins, new T.Vector3(0, 0.37, 0))
+  batch(group, canBody, black, bins, new T.Vector3(0, 0.37, 0))
   batch(group, canLid, black, bins, new T.Vector3(0, 0.84, 0))
   batch(group, canBand, binDark, bins, new T.Vector3(0, 0.63, 0))
 

@@ -132,6 +132,15 @@ try {
         for (const j of [-2048, 0, 2048]) for (const q of lines.get(key + i + j) || []) attempt(p, q)
   records[1] = centres.length
   console.log('Occupied stalls', centres.length)
+  // The simplified material now projects the original body color from five
+  // views. Spend the unchanged triangle budget preserving body normals.
+  // Fit each tier independently against five views of the full mesh.
+  const normalWeights = {
+    'silver-sedan-car': [0.105, 0.25],
+    'white-suv': [0.042, 0.14],
+    'blue-crossover-suv': [0.16, 0.085],
+    'red-sedan-car': [0.14, 0.095],
+  }
   await simplify.ready
   for (const model of carModels) {
     const file = await fs.readFile('public/life/' + model + '.glb')
@@ -149,16 +158,17 @@ try {
       return data
     }
     const pos = attribute(mesh.attributes.POSITION, Float32Array, 3)
-    const uv = attribute(mesh.attributes.TEXCOORD_0, Float32Array, 2)
+    const normals = attribute(mesh.attributes.NORMAL, Float32Array, 3)
     const ids = attribute(mesh.indices, Uint32Array, 1)
-    for (const target of [1950, 480]) {
+    for (const [tier, target] of [1950, 480].entries()) {
+      const weight = normalWeights[model][tier]
       const [index] = simplify.simplifyWithAttributes(
         ids,
         pos,
         3,
-        uv,
-        2,
-        [0.08, 0.08],
+        normals,
+        3,
+        [weight, weight, weight],
         null,
         target * 3,
         0.12,

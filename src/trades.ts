@@ -5,19 +5,43 @@
 // https://engagement.iu.edu/tradesdistrict/ccc-images/617-madison-st-bloomington-in-building-photo-3-large-768x512.webp
 // https://www.iheartsoma.com/contact
 // https://uplandbeer.com/locations/bloomington/
+import { patioSide, patioBeds } from './tradesSite'
+import { terrace, benches } from './millSite'
+import {
+  gallery,
+  galleryHeight,
+  galleryTables,
+  railX,
+  demoJudges,
+  hallStair,
+  hallRise,
+  loft,
+  westDoor,
+  westStep,
+  westEnd,
+  westSteps,
+} from './tradesSite'
+import { millInterior } from './millInterior'
+import { mix, materialColor, vec3 } from 'three/tsl'
 import { recordScore } from './journalScore'
 import { spray, vegetation } from './canopy'
 import * as T from 'three/webgpu'
 import { m, material, add, box, rail, type Mat, type Point } from './builder'
 import { lettering } from './lettering'
 import { level, randomSource } from './site'
-import { fixtures, racks, planters, tradeName, tradePins, millFloor, door, desks, patios } from './tradesSite'
+import { fixtures, racks, planters, tradeName, tradePins, millFloor, door, patios } from './tradesSite'
 
 const pi = Math.PI
 const steel = material(0x25282b, '', 0.54, 0.25),
   zinc = material(0x90999f, '', 0.48, 0.36)
 const brick = material(0xcfa595, 'red', 0.96, 0, 0.62),
   brown = material(0x8a4936, 'red')
+const hallPaint = material(0xeee7d9, '', 0.86)
+hallPaint.emissiveNode = materialColor.rgb.mul(0.32)
+const skirting = material(0xb9ad99)
+skirting.emissiveNode = materialColor.rgb.mul(0.19)
+const stairStone = material(0xbcae9c, 'concrete', 0.83, 0, 0.15)
+stairStone.colorNode = mix(vec3(0.344, 0.322, 0.29), materialColor.rgb, 0.22)
 const oak = material(0xd99a61, '', 0.68),
   rust = material(0x844735, '', 0.72),
   chalk = material(0xece9de)
@@ -108,7 +132,39 @@ function cafe(x: number, z: number, parasol = false) {
   }
 }
 
-function mill(print: Print) {
+function gallerySeating() {
+  for (const [i, { x, z, angle }] of galleryTables.entries()) {
+    const t = wall(x, z, angle)
+    rail(steel, [x, loft, z], [x, loft + 0.036, z], 0.235, 0.207, 24)
+    rail(steel, [x, loft + 0.036, z], [x, loft + 0.716, z], 0.043)
+    rail(steel, [x, loft + 0.706, z], [x, loft + 0.742, z], 0.354, 0.354, 32)
+    // Timber strips cut to the round pedestal top.
+    for (let j = -4; j <= 4; j++) {
+      const half = Math.sqrt(0.346 ** 2 - (j * 0.076) ** 2)
+      t.block(oak, 0, loft + 0.751, j * 0.076, half * 2, 0.018, 0.07, 0.67 + ((j + 4 + i) % 4) * 0.07)
+    }
+    for (const side of [-1, 1]) {
+      const u = side * 0.646
+      for (const d of [-0.19, 0.19]) {
+        rail(steel, t.pos(u + 0.214 * side, loft, d), t.pos(u + 0.177 * side, loft + 0.448, d), 0.018)
+        rail(steel, t.pos(u - 0.195 * side, loft, d), t.pos(u - 0.172 * side, loft + 0.448, d), 0.018)
+        rail(steel, t.pos(u + 0.177 * side, loft + 0.448, d), t.pos(u + 0.245 * side, loft + 0.89, d), 0.016)
+        rail(steel, t.pos(u - 0.196 * side, loft + 0.43, d), t.pos(u + 0.197 * side, loft + 0.43, d), 0.017)
+      }
+      for (let j = -2; j <= 2; j++) t.block(oak, u + j * 0.08, loft + 0.456, 0, 0.074, 0.027, 0.424, 0.74)
+      for (let j = 0; j < 3; j++)
+        t.block(oak, u + side * (0.207 + j * 0.017), loft + 0.631 + j * 0.105, 0, 0.029, 0.084, 0.418, 0.71)
+    }
+    if (i % 2 === 0) {
+      rail(chalk, t.pos(0.16, loft + 0.76, 0.05), t.pos(0.16, loft + 0.892, 0.05), 0.037, 0.05, 12)
+      rail(steel, t.pos(0.16, loft + 0.892, 0.05), t.pos(0.16, loft + 0.904, 0.05), 0.053, 0.053, 12)
+      t.block(green, -0.108, loft + 0.773, -0.04, 0.158, 0.026, 0.223)
+      t.block(chalk, -0.108, loft + 0.774, -0.043, 0.154, 0.016, 0.222)
+    }
+  }
+}
+
+function mill(print: Print, root: T.Group) {
   const floor = millFloor
   const front = wall(0, -638.68, 0),
     left = wall(-903.36, -638.68, -pi / 2 + 0.384),
@@ -119,12 +175,21 @@ function mill(print: Print) {
     [door + 1.47, -879.12],
   ]) {
     front.block(brick, (a + b) / 2, 10.39, -0.215, b - a, 5.32, 0.43)
-    front.block(m.stone, (a + b) / 2, 9.67, -0.195, b - a, 2, 0.47)
+    // Only the outside gets stone veneer. The old foundation shared both
+    // its interior face and its end caps with the brickwork.
+    front.block(m.stone, (a + b) / 2, 9.67, 0.01, b - a - 0.014, 2, 0.06)
+    front.block(skirting, (a + b) / 2, floor + 0.067, -0.444, b - a, 0.134, 0.036)
   }
   front.block(brick, -891.24, 15.27, -0.215, 24.24, 4.44, 0.43)
   front.block(steel, -891.24, 17.5, -0.12, 24.4, 0.179, 0.45)
   front.block(brown, -891.24, 13.78, -0.12, 24.32, 0.15, 0.34)
-  box(brick, -916, 14, -678.75, 0.4, 7.5, 18.3)
+  for (const [a, b] of [
+    [-687.9, westDoor - 1.32],
+    [westDoor + 1.32, -669.6],
+  ])
+    box(brick, -916, 14, (a + b) / 2, 0.4, 7.5, b - a)
+  box(brick, -916, loft - 1.8, westDoor, 0.4, 3.6, 2.64)
+  box(brick, -916, 17.05, westDoor, 0.4, 1.4, 2.64)
   box(brick, -897.6, 14, -687.74, 37.2, 7.5, 0.4)
   left.block(brick, -16.84, 12.86, -0.213, 33.95, 9.26, 0.426)
   east.block(brick, 0, 12.86, -0.216, 49.32, 9.26, 0.432)
@@ -143,12 +208,28 @@ function mill(print: Print) {
   left.block(brown, -16.81, 13.86, 0.046, 33.7, 0.184, 0.14)
   left.block(m.stone, -16.81, 10.23, 0.02, 33.7, 0.58, 0.1)
   const upper = wall(-916.2, -678.72, -pi / 2)
-  for (let k = -2; k <= 2; k++) if (k !== -1) upper.sash(3.43 * k, 13.92, 1.47, 2.33)
-  upper.sash(-3.43, 13.88, 2.88, 3.04, 2, 2)
-  upper.block(steel, -3.43, 15.63, 0.67, 4.82, 0.17, 1.64)
-  upper.sign(print, 'T H E   M I L L', -3.43, 15.99, 1.488, 4.24, 0.63)
-  for (let i = 0; i < 6; i++)
-    upper.block(m.cast, -3.43, 11.53 + 0.151 * i, 2.22 - i * 0.2, 6, 0.19 * (i + 1), 2.1 - i * 0.36)
+  for (const u of [-7.84, -4.82, -1.92, 1.68]) upper.sash(u, 15.56, 1.47, 2.33)
+  const entry = wall(-916.2, westDoor, -pi / 2)
+  entry.block(steel, 0, 16.42, 0.7, 4.27, 0.15, 1.65)
+  entry.sign(print, 'T H E   M I L L', 0, 16.78, 1.52, 3.54, 0.55)
+  for (const z of [westDoor - 1.23, westDoor + 1.23]) box(light, -916.96, 16.322, z, 1.04, 0.046, 0.084)
+  box(stairStone, -916.47, loft - 0.141, westDoor, 1.34, 0.282, 3.42)
+  for (const side of [-1, 1]) {
+    entry.block(steel, side * 1.29, loft + 1.325, 0.05, 0.09, 2.65, 0.17)
+    entry.block(glass, side * 1.28, loft + 1.305, 0.58, 0.056, 2.57, 1.03)
+    entry.block(zinc, side * 1.2, loft + 1.04, 0.954, 0.05, 0.49, 0.054)
+    const z = westDoor + side * 1.57
+    for (const h of [0.52, 1.02])
+      rail(steel, [westEnd, westStep(westEnd) + h, z], [-917.14, loft + h, z], 0.032)
+    for (let i = 0; i <= westSteps; i += 3) {
+      const x = -917.14 - i * 0.275
+      rail(steel, [x, westStep(x) - 0.13, z], [x, loft + 0.99 - i * 0.17, z], 0.035)
+    }
+  }
+  for (let i = 0; i < westSteps; i++) {
+    const x = -917.14 - (i + 0.5) * 0.275
+    box(stairStone, x, westStep(x) - 0.142, westDoor, 0.275, 0.284, 3.32)
+  }
   for (let i = 0; i < 15; i++) {
     const u = -22.86 + i * 3.24
     east.sash(u, 15.65, 1.26, 2.27)
@@ -157,6 +238,9 @@ function mill(print: Print) {
   for (let k = 0; k < 2; k++)
     for (let i = 0; i < 6; i++)
       wall(-897.53, -687.94, pi).sash((i - 2.5) * 6.03, 12.09 + k * 3.64, 1.38, 1.93)
+  // Keep the clear glazing outside the opaque shadow batch. Only its
+  // muntins, frame and adjacent metal roofing interrupt the sunlight.
+  const lights: number[] = []
   // Eight east/west roof monitors with directional glazing and standing seams.
   for (let i = 0; i < 8; i++) {
     const south = -638.68 - i * 6.15,
@@ -167,6 +251,24 @@ function mill(print: Print) {
       [south, ridge, 17.54, 19.13, zinc],
       [ridge, north, 19.13, 17.54, glass],
     ] as const) {
+      if (mat === zinc) {
+        // The state orthophoto shows one solar strip on each south pitch.
+        const left = edge(south) + 1.14,
+          right = -881.78
+        const pitch = Math.atan2(1.59, 4.72)
+        const n = Math.floor((right - left) / 1.14),
+          w = (right - left) / n
+        for (let j = 0; j < n; j++) {
+          const x = left + (j + 0.5) * w
+          add(new T.BoxGeometry(w - 0.013, 0.065, 1.95).rotateX(pitch), steel, [x, 18.725, south - 3.12])
+          for (const d of [-1, 1])
+            add(new T.BoxGeometry(w - 0.05, 0.035, 0.91).rotateX(pitch), blue, [
+              x,
+              18.79 + d * 0.155,
+              south - 3.14 - d * 0.458,
+            ])
+        }
+      }
       const g = new T.PlaneGeometry(1, 1)
       const pos = g.attributes.position
       for (let j = 0; j < 4; j++) {
@@ -174,7 +276,31 @@ function mill(print: Print) {
         pos.setXYZ(j, j % 2 ? -879 : edge(z), j < 2 ? yb : ya, z)
       }
       g.computeVertexNormals()
-      add(g, mat, [0, 0, 0], 1, 1, false)
+      if (mat === glass) {
+        lights.push(...g.toNonIndexed().attributes.position.array)
+        const middle = (za + zb) / 2
+        for (const z of [za, middle, zb]) {
+          const left = edge(z),
+            right = -879
+          box(
+            steel,
+            (left + right) / 2,
+            ya + ((yb - ya) * (z - za)) / (zb - za),
+            z,
+            right - left,
+            z === middle ? 0.047 : 0.122,
+            0.08,
+          )
+        }
+        for (let x = -880.61; x > Math.max(edge(za), edge(zb)); x -= 2.98)
+          add(
+            new T.BoxGeometry(0.04, 0.071, Math.hypot(za - zb, ya - yb)).rotateX(
+              Math.atan2(yb - ya, za - zb),
+            ),
+            steel,
+            [x, (ya + yb) / 2, middle],
+          )
+      } else add(g, mat, [0, 0, 0], 1, 1, false)
       const length = Math.hypot(za - zb, ya - yb)
       for (let x = -879.12; x >= Math.max(edge(za), edge(zb)); x -= 2.98) {
         const r = new T.BoxGeometry(0.065, 0.148, length).rotateX(Math.atan2(yb - ya, za - zb))
@@ -202,81 +328,170 @@ function mill(print: Print) {
     ])
   }
 
+  const clear = new T.BufferGeometry()
+  clear.setAttribute('position', new T.Float32BufferAttribute(lights, 3))
+  clear.computeVertexNormals()
+  const panes = new T.Mesh(
+    clear,
+    new T.MeshStandardMaterial({
+      color: 0xb3d7e9,
+      transparent: true,
+      opacity: 0.22,
+      roughness: 0.12,
+      metalness: 0.17,
+      side: T.DoubleSide,
+      depthWrite: false,
+      forceSinglePass: true,
+    }),
+  )
+  panes.name = 'The Mill · North-facing clerestories'
+  root.add(panes)
   // Entry landing, exterior sign frame, return stair and cable balustrade.
   box(m.brick, -891.29, floor - 0.88, -637.52, 24.28, 1.76, 2.34)
+  box(zinc, door, floor + 0.004, -638.69, 2.76, 0.008, 0.15)
   for (let i = 0; i < 8; i++)
-    box(m.brick, -891.29, floor - 1.525 - 0.081 * i, -636.175 + i * 0.35, 24.28, 2.726 - 0.162 * i, 0.351)
+    box(m.brick, -893.775, floor - 1.525 - 0.081 * i, -636.175 + i * 0.35, 29.25, 2.726 - 0.162 * i, 0.351)
   for (const x of [door - 1.45, door + 1.45]) {
     box(steel, x, 11.74, -638.6, 0.15, 2.73, 0.22)
     box(steel, x, 11.74, -638.1, 0.067, 2.73, 1.08)
     box(glass, x, 11.74, -638.1, 0.074, 2.53, 0.932)
     box(zinc, x + Math.sign(door - x) * 0.082, 11.46, -637.81, 0.036, 0.682, 0.064)
   }
-  front.sign(print, 'EVENT HALL', door, 13.27, 0.118, 2.16, 0.36)
-  for (const x of [-903.29, -900.76, -895.24, -889.8, -884.4, -879.3])
-    box(steel, x, 12.08, -636.73, 0.15, 4.68, 0.151)
-  front.block(steel, -891.25, 13.92, 1.12, 24.32, 0.274, 2.29)
-  front.block(steel, -891.25, 15.07, 2.21, 24.32, 0.09, 0.115)
-  for (let i = 0; i < 7; i++) front.block(steel, -891.25, 14.16 + 0.13 * i, 2.19, 24.31, 0.024, 0.031)
-  for (let i = 0; i <= 16; i++) front.block(steel, -903.29 + i * 1.5, 14.58, 2.19, 0.059, 1.09, 0.059)
-  for (const x of [-903.29, -900.76]) box(steel, x, 16.28, -636.73, 0.161, 4.84, 0.161)
-  front.block(steel, -902.03, 18.16, 1.93, 2.6, 1.05, 0.194)
-  front.sign(print, 'T H E   M I L L', -902.03, 18.16, 2.031, 2.43, 0.594)
-  // Run along west return, terminating at the brick forecourt.
-  for (let i = 0; i < 20; i++)
-    box(steel, -904.12 - i * 0.082, 13.89 - i * 0.192, -637.28 - i * 0.329, 1.66, 0.098, 0.33)
-  for (const d of [-1, 1]) {
-    const a = -904.12 + 0.779 * d
-    for (const y of [0, 0.44, 1])
-      rail(steel, [a, 13.89 + y, -637.28], [a - 1.558, 10.242 + y, -643.531], 0.041)
-    for (let i = 0; i < 20; i += 3)
-      box(steel, a - i * 0.082, 14.38 - i * 0.192, -637.28 - i * 0.329, 0.057, 1.05, 0.057)
+  for (const x of [door - 1.74, door + 1.74]) {
+    box(steel, x, 11.82, -638.585, 0.21, 2.88, 0.18)
+    box(light, x, 12.268, -638.48, 0.147, 0.48, 0.067)
   }
-  box(steel, -904.17, 13.85, -637.49, 1.84, 0.21, 1.98)
-  box(m.brick, -905.27, 9.21, -644.31, 3.87, 1.81, 2.32)
-  for (let i = 0; i < 5; i++)
-    box(m.brick, -907.36 - i * 0.359, 9.14 - i * 0.08, -644.31, 0.362, 1.64 - i * 0.16, 2.32)
+  box(steel, door, 13.22, -638.574, 3.27, 0.433, 0.204)
+  box(light, door, 13.413, -637.58, 2.36, 0.042, 0.086)
+  front.sign(print, 'EVENT HALL', door, 13.22, 0.222, 2.16, 0.36)
+  // Lower plaza and upper walkway are distinct surfaces in the architects'
+  // southeast entry photo. The stair climbs west above the lower plaza.
+  const { foot, steps, run, inner, outer, corner, end } = gallery
+  const head = foot - steps * run
+  const deck = new T.Shape([
+    new T.Vector2(head, -outer),
+    new T.Vector2(corner, -outer),
+    new T.Vector2(railX(end), -end),
+    new T.Vector2(-916.14, -end),
+    new T.Vector2(-916.14, 670.18),
+    new T.Vector2(-903.34, -inner),
+    new T.Vector2(head, -inner),
+  ])
+  add(new T.ExtrudeGeometry(deck, { depth: 0.21, bevelEnabled: false }).rotateX(-pi / 2), steel, [
+    0,
+    loft - 0.21,
+    0,
+  ])
+  function guard(ax: number, az: number, bx: number, bz: number, h1 = loft, h2 = loft) {
+    const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 1.53)
+    for (let i = 0; i <= n; i++) {
+      const f = i / n,
+        y = h1 + (h2 - h1) * f
+      box(steel, ax + (bx - ax) * f, y + 0.493, az + (bz - az) * f, 0.065, 1.2, 0.065)
+    }
+    for (let j = 0; j <= 8; j++) {
+      const h = 0.095 + j * 0.125
+      rail(steel, [ax, h1 + h, az], [bx, h2 + h, bz], j === 8 ? 0.043 : 0.012)
+    }
+  }
+  gallerySeating()
+  const edge = outer - 0.055
+  guard(head, edge, railX(edge), edge)
+  guard(railX(edge), edge, railX(end + 0.08), end + 0.08)
+  guard(railX(end + 0.08), end + 0.08, -917.14, end + 0.08)
+  guard(-917.14, end + 0.08, -917.14, westDoor + 1.57)
+  const mid = (inner + outer) / 2
+  for (let i = 0; i < steps; i++) {
+    const x = foot - run * (i + 0.5)
+    box(steel, x, galleryHeight(x) - 0.05, mid, run, 0.1, 1.72)
+  }
+  for (const s of [-1, 1]) {
+    const z = mid + s * 0.827
+    guard(head, z, foot, z, loft + 0.08, floor + 0.08)
+    rail(steel, [head, loft - 0.18, z], [foot, floor - 0.18, z], 0.122, 0.122, 4)
+    guard(head, z, head, mid + s * 1.11)
+  }
+  // Steel brackets carry the deck around the long diagonal wall.
+  for (let i = 0; i < 6; i++) {
+    const z = -639.41 - i * 5.42,
+      x = railX(z) + 0.29
+    const base = i === 0 ? floor : level(x, z) - 0.17
+    box(steel, x, (base + loft) / 2, z, 0.152, loft - base, 0.152)
+    for (const s of [-1, 1])
+      rail(steel, [x, loft - 1.05, z], [x + s * 0.36, loft - 0.21, z + s * 0.89], 0.07, 0.07, 4)
+    box(steel, x + 0.92, loft - 0.28, z, 2.34, 0.16, 0.138)
+  }
+  for (const x of [-904.82, -902.03, -900.14, -895.54]) box(steel, x, 11.96, -636.61, 0.15, 3.42, 0.15)
+  for (const x of [-904.82, -902.03]) box(steel, x, 16.06, -636.61, 0.161, 4.96, 0.161)
+  front.block(steel, -903.425, 18.04, 2.07, 2.95, 1.05, 0.194)
+  front.sign(print, 'T H E   M I L L', -903.425, 18.04, 2.171, 2.64, 0.594)
+  // Pavers wrap the corner below the steel walk. Capped brick knee walls
+  // retain the far edges and leave the full southern stair open.
+  box(m.brick, -905.915, floor - 0.88, -639.95, 4.97, 1.76, 7.2)
+  const side = patioSide
+  for (const [a, b] of [
+    [-643.55, side.centre - 1.2],
+    [side.centre + 1.2, -636.35],
+  ]) {
+    box(brick, side.edge, floor - 0.62, (a + b) / 2, 0.27, 1.76, b - a)
+    box(stairStone, side.edge, floor + 0.29, (a + b) / 2, 0.32, 0.087, b - a)
+  }
+  for (let i = 0; i < side.steps; i++) {
+    const x = side.edge - (i + 0.5) * side.run
+    box(m.brick, x, floor - side.rise * (i + 1) - 0.83, side.centre, side.run, 1.66, 2.4)
+  }
+  for (const z of [side.centre - 1.1, side.centre + 1.1]) {
+    const bottom = side.edge - side.steps * side.run
+    rail(steel, [bottom, floor - 0.36, z], [side.edge, floor + 0.97, z], 0.037)
+    for (const i of [0, 4, 8]) {
+      const x = side.edge - i * side.run,
+        h = floor - side.rise * i
+      rail(steel, [x, h - 0.16, z], [x, h + 0.97, z], 0.031)
+    }
+  }
+  // Terraced grass framed with pale limestone alongside the raised walk.
+  for (const { x, z } of patioBeds) {
+    const bed = wall(x, z, -0.384),
+      h = level(x, z) + 0.47
+    bed.block(m.lawn, 0, h - 0.48, 0, 2.2, 0.96, 4.22)
+    for (const sign of [-1, 1]) {
+      bed.block(stairStone, sign * 1.17, h - 0.45, 0, 0.14, 1.02, 4.5)
+      bed.block(stairStone, 0, h - 0.45, sign * 2.18, 2.2, 1.02, 0.14)
+    }
+  }
+  box(brick, -906.07, floor - 0.62, -643.55, 4.66, 1.76, 0.27)
+  box(stairStone, -906.07, floor + 0.29, -643.55, 4.67, 0.087, 0.32)
   for (const u of [-901.26, -893.17, -886.33, -881.1]) {
     rail(steel, [u, 10.46, -636.12], [u, 11.32, -636.12], 0.031)
     rail(steel, [u, 9.06, -633.69], [u, 10.06, -633.69], 0.031)
     rail(steel, [u, 10.06, -633.69], [u, 11.32, -636.12], 0.036)
   }
-  hall(print)
+  hall()
 }
 
-function hall(print: Print) {
+function hall() {
   const y = millFloor
-  box(m.paving, -891.37, y - 0.131, -645.76, 23.871, 0.26, 14.28, 0, 0.71, 0, 8)
-  box(brick, -891.29, 13.43, -652.74, 35.75, 8.11, 0.4)
-  box(chalk, -891.4, 17.34, -645.9, 23.8, 0.18, 13.84)
-  box(m.stone, -903.31, 13.84, -645.8, 0.19, 7.01, 14.2)
-  const rear = wall(-891.49, -652.54, 0)
-  const event = 'T H E   M I L L'
-  rear.block(steel, -2.52, 12.81, 0.072, 6.58, 3.4, 0.14)
-  rear.sign(print, event, -2.52, 13.54, 0.15, 5.86, 1.13)
-  rear.sign(print, 'BLOOMINGTON    /    DEMO DAY', -2.52, 12.34, 0.15, 4.59, 0.42, '#202328', '#f7bc53')
-  for (let i = 0; i < 5; i++) {
-    const x = -899 + 4.19 * i
-    box(steel, x, 14.83, -645.82, 0.14, 0.35, 13.6)
-    for (let j = 0; j < 5; j++) box(chalk, x + 0.82 * j, 17.14, -645.82, 0.084, 0.22, 13.6)
-    for (const z of [-641.79, -649.1]) {
-      rail(steel, [x, 15.09, z], [x, 17.27, z], 0.012)
-      add(new T.TorusGeometry(0.64, 0.095, 8, 30).rotateX(pi / 2), light, [x, 15.1, z])
-    }
-  }
-  for (const z of [-643.87, -648.17]) {
-    rail(chalk, [-903.39, 16.29, z], [-879.48, 16.29, z], 0.36, 0.36, 20)
-    for (let i = 0; i < 12; i++)
-      rail(zinc, [-903 + i * 2, 16.29, z], [-902.97 + i * 2, 16.29, z], 0.377, 0.377, 20)
-  }
-  box(steel, -891.59, 14.73, -646, 23.66, 0.42, 0.172)
-  box(steel, -894, 13.89, -646, 0.204, 7.02, 0.204)
-  box(m.cast, -894, 10.72, -646, 0.32, 0.703, 0.32, 0.03)
+
+  for (const [a, b] of [
+    [-909.1, -902.56],
+    [-899.96, -879.4],
+  ])
+    box(brick, (a + b) / 2, 13.43, -652.74, b - a, 8.11, 0.4)
+  box(brick, -901.26, 11.24, -652.74, 2.6, 4.25, 0.4)
+  box(brick, -901.26, 16.96, -652.74, 2.6, 1.05, 0.4)
+
+  box(hallPaint, -903.31, 13.84, -645.8, 0.19, 7.01, 14.2)
+  const corner = -639.12
+  box(skirting, -903.202, y + 0.067, (hallStair.start + corner) / 2, 0.034, 0.134, corner - hallStair.start)
   // Sash reveals facing the room rather than the street.
   for (const s of [-1, 1]) {
     const w = s === 1 ? wall(-903.21, -646, pi / 2) : wall(-879.6, -646, -pi / 2)
     for (const x of [-4.53, -1.5, 1.5, 4.53])
-      for (let i = 0; i < 2; i++) w.sash(x, 11.86 + i * 3.7, 1.27, 2.18, 3, 4, glow)
+      for (let i = 0; i < 2; i++) {
+        // The two lower interior reveals on the west wall intersect the flight.
+        if (s === 1 && i === 0 && Math.abs(x) < 2) continue
+        w.sash(x, 11.86 + i * 3.7, 1.27, 2.18, 3, 4, glow)
+      }
   }
   const south = wall(-891.54, -639.13, pi)
   for (let i = 0; i < 7; i++) {
@@ -284,36 +499,35 @@ function hall(print: Print) {
     if (Math.abs(u - 6.46) > 2.01) south.sash(u, 11.89, 1.16, 1.93, 3, 4, glow)
     south.sash(u, 15.61, 1.23, 2.26, 3, 4, glow)
   }
-  for (let i = 0; i < 19; i++) {
-    box(oak, -901.26, y + 0.169 + i * 0.171, -642.67 - i * 0.32, 2.58, 0.17, 0.328)
-    if (i % 3 === 0) box(oak, -900, y + 0.731 + i * 0.171, -642.67 - i * 0.32, 0.096, 1.15, 0.089)
+  // Extrude one continuous sawtooth profile from the west masonry to
+  // the glass edge. Include the landing so the last riser is flush.
+  const { start, end, count, run } = hallStair
+  const profile = new T.Shape()
+  profile.moveTo(0, 0)
+  for (let i = 0; i < count; i++) {
+    profile.lineTo(i * run, (i + 1) * hallRise)
+    profile.lineTo((i + 1) * run, (i + 1) * hallRise)
+    if (i % 3 === 0)
+      box(oak, -900, y + (i + 1) * hallRise + 0.505, start - (i + 0.5) * run, 0.096, 1.09, 0.089)
   }
-  box(oak, -901.26, 13.56, -650.59, 2.59, 0.21, 3.92)
-  rear.sash(-9.71, 14.95, 2.15, 2.41, 2, 2)
-  box(steel, -901.26, 13.35, -650.59, 2.59, 0.21, 3.92)
+  profile.lineTo(start - end, loft - y)
+  profile.lineTo(start - end, loft - y - 0.21)
+  profile.lineTo(count * run, loft - y - 0.21)
+  profile.lineTo(0, -0.21)
+  profile.closePath()
+  const flight = new T.ExtrudeGeometry(profile, { depth: 3.29, bevelEnabled: false })
+  add(flight.rotateY(pi / 2), oak, [-903.24, y, start])
+  const top = start - count * run
+  box(steel, -901.58, loft - 0.315, (top + end) / 2, 3.24, 0.21, top - end)
   box(steel, -900, 11.91, -648.86, 0.131, 3.26, 0.13)
   for (const h of [0, 0.35, 0.62, 0.97])
-    rail(steel, [-900, y + 3.32 + h, -648.43], [-900, y + 3.32 + h, -652.37], h === 0.97 ? 0.042 : 0.014)
-  for (const x of [-902.45, -900.07]) rail(steel, [x, y, -642.67], [x, y + 3.14, -648.45], 0.112, 0.112, 4)
-  for (let i = 0; i < 4; i++) box(oak, -900, y + 3.87, -648.85 - i, 0.09, 1.039, 0.094)
+    rail(steel, [-900, y + 3.32 + h, -648.43], [-900, y + 3.32 + h, -649.71], h === 0.97 ? 0.042 : 0.014)
+  for (const x of [-902.85, -900.14])
+    rail(steel, [x, y - 0.21, start], [x, loft - 0.21, top], 0.112, 0.112, 4)
+  for (let i = 0; i < 2; i++) box(oak, -900, y + 3.87, -648.85 - i, 0.09, 1.039, 0.094)
 
   for (const h of [0, 0.35, 0.62, 0.97])
     rail(steel, [-900, y + 0.25 + h, -642.67], [-900, y + 3.32 + h, -648.43], h === 0.97 ? 0.042 : 0.014)
-  for (const [x, z] of desks) {
-    box(oak, x, y + 0.76, z, 3.04, 0.085, 1.26, 0.019)
-    for (const s of [-1, 1])
-      for (const d of [-1, 1]) {
-        box(steel, x + 1.39 * s, y + 0.374, z + 0.531 * d, 0.055, 0.749, 0.055)
-        const u = x + 0.755 * s,
-          v = z + 0.919 * d
-        rail(steel, [u, y, v], [u, y + 0.47, v], 0.055)
-        box(steel, u, y + 0.46, v, 0.53, 0.086, 0.514, 0.028)
-        box(steel, u, y + 0.687, v + 0.196 * d, 0.476, 0.53, 0.065, 0.03)
-        box(zinc, u, y + 0.823, z + 0.308 * d, 0.561, 0.025, 0.332, 0.01)
-        box(black, u, y + 1.02, z + 0.158 * d, 0.556, 0.374, 0.027)
-        box(blue, u, y + 1.02, z + 0.181 * d, 0.517, 0.321, 0.013)
-      }
-  }
 }
 
 function forge(print: Print) {
@@ -488,7 +702,42 @@ function upland(print: Print) {
 // Furnish the plaza without occupying the north/south path to the Kiln.
 function plaza(root: T.Group) {
   const rand = randomSource(642)
-  const shrubs = new T.InstancedMesh(spray(true), vegetation(true), planters.length * 30)
+  const canopy = material(0xe65c21)
+  for (const [x, z] of terrace) {
+    const y = level(x, z)
+    rail(steel, [x, y - 0.08, z], [x, y + 0.76, z], 0.04)
+    rail(steel, [x, y + 0.738, z], [x, y + 0.78, z], 0.51, 0.51, 24)
+    rail(steel, [x, y + 0.78, z], [x, y + 2.78, z], 0.025)
+    rail(canopy, [x, y + 2.34, z], [x, y + 2.79, z], 1.43, 0.073, 8)
+    rail(canopy, [x, y + 2.24, z], [x, y + 2.34, z], 1.43, 1.43, 8)
+    for (let i = 0; i < 4; i++) {
+      const a = (i * pi) / 2
+      const seat = wall(x + 0.815 * Math.sin(a), z + 0.815 * Math.cos(a), a)
+      for (const k of [-0.17, 0.17]) {
+        seat.block(steel, k, y + 0.422, 0.175, 0.028, 0.924, 0.028)
+        seat.block(steel, k, y + 0.193, -0.174, 0.028, 0.51, 0.028)
+      }
+      for (let j = 0; j < 5; j++) {
+        seat.block(steel, 0, y + 0.453, j * 0.071 - 0.168, 0.433, 0.029, 0.056)
+        seat.block(steel, 0, y + 0.612 + j * 0.063, 0.172, 0.435, 0.044, 0.024)
+      }
+    }
+  }
+  for (const [x, z] of benches) {
+    const y = level(x, z)
+    for (const d of [-0.74, 0.74]) box(steel, x + d, y + 0.186, z, 0.102, 0.46, 0.48)
+    for (let j = 0; j < 6; j++) box(oak, x, y + 0.47, z - 0.231 + j * 0.092, 1.97, 0.059, 0.08, 0.008)
+  }
+  for (const x of [-916.24, -911.12, -902.33, -887.39, -879.26]) {
+    const y = level(x, -626.74)
+    rail(steel, [x, y - 0.07, -626.74], [x, y + 0.82, -626.74], 0.088)
+    rail(light, [x, y + 0.76, -626.74], [x, y + 0.794, -626.74], 0.09)
+  }
+  for (let j = 0; j < 23; j++) {
+    const z = -620 + j * 1.62
+    box(m.earth, -897, level(-897, z) + 0.08, z, 1.09, 0.32, 1.611)
+  }
+  const shrubs = new T.InstancedMesh(spray(true), vegetation(true), planters.length * 30 + 170)
   const stem = new T.Object3D()
   let id = 0
   for (const [x, z] of planters) {
@@ -503,6 +752,16 @@ function plaza(root: T.Group) {
       shrubs.setMatrixAt(id, stem.matrix)
       shrubs.setColorAt(id++, new T.Color(j % 2 ? 0x839048 : 0x59793e).multiplyScalar(0.74 + rand() * 0.51))
     }
+  }
+  for (let i = 0; i < 170; i++) {
+    const z = -620.65 + i * 0.22,
+      x = -897 + 0.62 * (rand() - 0.5)
+    stem.position.set(x, level(x, z) + 0.52, z)
+    stem.scale.set(0.66, 0.45 + rand() * 0.25, 0.66)
+    stem.rotation.y = rand() * pi
+    stem.updateMatrix()
+    shrubs.setMatrixAt(id, stem.matrix)
+    shrubs.setColorAt(id++, new T.Color(i % 2 ? 0x657944 : 0x425938))
   }
   shrubs.receiveShadow = true
   root.add(shrubs)
@@ -583,11 +842,12 @@ export function trades(root: T.Group) {
   plaza(root)
   root.name = 'Trades District'
   const print = lettering(4)
-  mill(print)
+  mill(print, root)
   forge(print)
   kiln(print)
   upland(print)
   for (const [x, z] of patios) cafe(x, z, z < -750)
+  return millInterior(root)
 }
 
 const ventures = [
@@ -783,6 +1043,7 @@ function panel() {
       best = v.best[step - 1]
     header(stops[step].name + '   /   Demo Day   ' + step + ' of 3')
     title(stops[step].action)
+    if (step === 3) line('Judging panel · ' + demoJudges.join(' · '))
     line(v.need)
     choices.forEach((s, i) =>
       action(s, () => {

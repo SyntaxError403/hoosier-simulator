@@ -140,6 +140,7 @@
       </svg><span>Ride scooter</span><kbd>R</kbd>
     </button>
     <div id="rideHint" hidden></div>
+    <button id="launchFirework" hidden>Launch firework · J</button>
     <button id="tourEntry" hidden><svg width="22" height="20" viewBox="0 0 24 22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 3h17M5 3v10m11-10 2 9m-13 0h7l-1-3M4 17H2v-4h12l2-2 5 2 1 4h-2M9 17h6"/><circle cx="6.5" cy="17" r="2.5"/><circle cx="17.5" cy="17" r="2.5"/></svg>Golf cart tour · E</button>
     <dialog id="tourPicker" aria-labelledby="tourTitle">
       <button id="tourClose" aria-label="Close tours">×</button>
@@ -174,10 +175,12 @@
       <button id="close" aria-label="Close">×</button>
       <h2>Bloomington</h2>
       <label class="daylight-control">Sunlight<select id="dayTime" autocomplete="off">
+        <option value="sunset" selected>Afternoon to night · 3 minutes</option>
         <option value="morning">Morning · 10 am</option>
-        <option value="afternoon" selected>Sunny afternoon · 3:57 pm</option>
+        <option value="afternoon">Sunny afternoon · 3:57 pm</option>
         <option value="evening">Warm evening · 6 pm</option>
         <option value="night">After dark</option>
+        <option value="nye">New Year’s Eve · Fireworks at Dunn Meadow</option>
         <option value="cycle">Day &amp; night cycle</option>
         <option value="rain">Spring shower</option>
         <option value="autumn">Fall colors</option>

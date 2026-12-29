@@ -1,3 +1,5 @@
+import {campusOutfit,schoolBag,campusFabric} from './wardrobe'
+import {carModels,carLengths} from './parkingData'
 import { phone } from './resources'
 import { meadowLife } from './meadowLife'
 import { chatter } from './chatter'
@@ -5,6 +7,7 @@ import { RoadTraffic } from './roadTraffic'
 import type { MapData } from './world'
 import type {Vehicle} from './trafficAudio'
 import { campusBuses } from './campusBus'
+import { millWalks } from './millSite'
 import { parkedCars } from './parking'
 import { campusGroups, pedestrians } from './campusPeople'
 import type { Parking } from './parkingData'
@@ -17,7 +20,7 @@ import { crescentSeats } from './crescent'
 import { activity, headwear, type Activity } from './studentActivities'
 import { gateX } from './arboretumSite'
 
-import { person, sunglasses } from './people'
+import { person, sunglasses,helmetStraps } from './people'
 import * as T from 'three/webgpu'
 import { bibStyle, drawAeroBib } from './aeroBib'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
@@ -66,7 +69,8 @@ export function fit(rig: T.Object3D) {
   }
 }
 
-function cycle(parent: T.Group, rig: T.Object3D, variant: number) {
+export function cycle(parent: T.Group, rig: T.Object3D, variant: number) {
+  helmetStraps(rig)
   const animate = fit(rig),
     material = new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.47 })
   const tire = 0x19191c,
@@ -134,7 +138,14 @@ function cycle(parent: T.Group, rig: T.Object3D, variant: number) {
   frame.done()
   const axle = crank.done()
   axle.position.set(...hub)
-  return (distance: number) => {
+  const rider = rig.getObjectByProperty('isSkinnedMesh',true) as T.SkinnedMesh
+  let seconds=variant*.97
+  return (distance: number, dt=0) => {
+    seconds+=dt
+    if(rider?.morphTargetInfluences?.length){
+      const t=seconds%(3.97+variant*.17)
+      rider.morphTargetInfluences[0]=T.MathUtils.smoothstep(t,0,.07)*(1-T.MathUtils.smoothstep(t,.082,.19))
+    }
     const theta = distance / 0.343
     const phase = (theta * 18) / 46
     axle.rotation.x = phase
@@ -340,7 +351,7 @@ export function silhouette(
 // A route is an open passage, or a loop through a plaza and back on a parallel path.
 const assets = new Map<string, ReturnType<GLTFLoader['loadAsync']>>()
 const kits = new Map<string, T.Texture>()
-function loadAsset(asset:Asset, variant=0) {
+export function loadAsset(asset:Asset, variant=0) {
   const human=asset==='hoodie'||asset==='hiker'
   const key=human?'campus-'+((asset==='hiker'?1:0)+(Math.abs(variant)%2)*2):asset
   if (!assets.has(key)) {
@@ -372,6 +383,9 @@ function loadAsset(asset:Asset, variant=0) {
           }
         }
       })
+      if(key.startsWith('campus-')) gltf.scene.traverse(o=>{
+        if(o instanceof T.SkinnedMesh)o.userData.campusId=Number(key.slice(-1))
+      })
       return gltf
     })
     assets.set(key, model)
@@ -388,36 +402,17 @@ export async function studentRig(index:number){
   })
   return {model,clip:gltf.animations[0]}
 }
-// Variants share the rig, index, UVs, normals and texture. Only shirt tint differs.
-const outfits=new WeakMap<T.BufferGeometry,T.BufferGeometry[]>()
-function campusOutfit(source:T.BufferGeometry,index:number){
-  let variants=outfits.get(source)
-  if(!variants)outfits.set(source,variants=[])
-  const slot=Math.floor(Math.abs(index)/4)%3
-  if(variants[slot])return variants[slot]
-  const g=new T.BufferGeometry()
-  g.setIndex(source.index)
-  g.attributes={...source.attributes}
-  const {position,color}=source.attributes
-  const tint=new T.Color([0xe65051,0xfff7e8,0x779db7][slot])
-  const shade=color.clone()
-  for(let i=0;i<color.count;i++){
-    const shirt=color.getX(i)<.999 && position.getY(i)>.97
-    if(shirt)shade.setXYZ(i,tint.r,tint.g,tint.b)
-    else shade.setXYZ(i,1,1,1)
-  }
-  g.setAttribute('color',shade)
-  return variants[slot]=g
-}
-function dress(model:T.Object3D,asset:Asset,index:number){
+export function dress(model:T.Object3D,asset:Asset,index:number){
   model.traverse((m) => {
     if (!(m instanceof T.Mesh)) return
     if (!(m instanceof T.SkinnedMesh)) return
     if ((m.material as T.Material).name === 'Campus portrait') {
-      m.geometry=campusOutfit(m.geometry,index)
+      m.geometry=campusOutfit(m.geometry,m.userData.campusId,index)
+      m.material=campusFabric(m.material as T.MeshStandardMaterial)
+      m.updateMorphTargets()
       return
     }
-    const style = person(m)
+    const style = person(m,asset==='hoodie'||asset==='hiker'?asset:'cyclist')
     const mat = (m.material as T.MeshStandardMaterial).clone()
     const key = asset + (asset === 'cyclist' ? index : index % 3)
     if (!kits.has(key)) kits.set(key, kit(asset, index, mat.map!, style.cloth))
@@ -516,11 +511,7 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
           let gesture: ReturnType<typeof activity> | undefined
           let stride: ReturnType<typeof gait> | undefined
           const length = car
-            ? asset === 'blue-crossover-suv'
-              ? 4.35
-              : asset === 'white-suv'
-                ? 4.85
-                : 4.66
+            ? carLengths[carModels.findIndex(key=>key===asset)]
             : bike
               ? 1.75
               : scooter
@@ -533,6 +524,7 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
             model.position.y = -box.min.y * ratio
           } else {
             dress(model,asset,index)
+            if (walker && !role && !bike && !scooter && !phone && walker.id % 5 < 2) schoolBag(model)
             if (bike || (asset === 'hiker' && index % 3 === 0) || (asset === 'hoodie' && index % 3 === 2))
               sunglasses(model)
             if (scooter) headwear(model, index === 1 ? 0 : 2)
@@ -767,6 +759,11 @@ export function life(scene: T.Scene, soleHeight: (x: number, z: number) => numbe
   // Keep two unevenly spaced streams through the central opening, with
   // broad corners beyond the beds and different natural walking speeds.
   const path = gatePath
+  for(const [i,points] of millWalks.entries()){
+    for(const [j,offset] of [[0,[43,19,5,13,24][i]],[1,[56,30,11,32,53][i]]]){
+      route(j?'hoodie':'hiker',points,offset,1.12+.08*((i+j)%4),i*2+j)
+    }
+  }
   route('hiker', path, 16, 1.22, 0, true)
   route('hoodie', path, 34, 1.272, 1, true)
   route('hoodie', path, 61, 1.324, 0, true)

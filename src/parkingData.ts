@@ -1,3 +1,4 @@
+import { millStalls } from './millSite'
 import { fourthStalls } from './fourthParking'
 // Each record is a stall centre (decimetres), heading (1/10000 radian) and a
 // stable appearance seed. Keep the same cars in the same spots for all players.
@@ -39,6 +40,7 @@ export function readParking(raw: ArrayBuffer) {
   let i = 2
   for (let n = 0; n < words[1]; n++) stall(words[i++] / 10, words[i++] / 10, words[i++] / 10000, words[i++])
   fourthStalls(stall)
+  millStalls(stall)
   // The small storefront lots lie outside the striped campus lot survey.
   // Leave a clear approach to the bagel shop and the aisle through to Dunn.
   for (const bay of [1, 3, 4, 6, 9, 12, 14, 15, 18, 19, 23])

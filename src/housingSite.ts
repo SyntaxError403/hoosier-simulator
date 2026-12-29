@@ -3,6 +3,7 @@ export type HousingSite = {
   name: string
   kind: 'Residence hall' | 'Fraternity' | 'Sorority' | 'Landmark'
   codes: string[]
+  entry?: [number, number]
   view: number[]
   draw: (group: Group) => void | ((dt: number) => void)
 }

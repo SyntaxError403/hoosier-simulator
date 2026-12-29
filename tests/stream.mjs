@@ -42,6 +42,17 @@ assert.deepEqual(
   'same culling in both coordinate systems',
 )
 
+// Looking down from the balloon, the nearest face of a ground tile
+// can sit below the old camera-relative vertical culling range.
+camera.position.set(56, 72, 56)
+camera.rotation.x = -0.8
+const airborne = plan(camera, 0, 0)
+assert.ok(
+  airborne.some((t) => t.id === id(0, -1) && t.onRay),
+  'ground ahead of balloon stays on the viewing ray',
+)
+north()
+
 // Synthetic jobs have three 1 ms slices. Turning must cancel a partial job's
 // priority immediately, but re-entering the view should resume it from cache.
 let now = 0,

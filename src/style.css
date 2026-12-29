@@ -546,3 +546,19 @@ body:has(:is(#playPool, #alleyPlay, #cadePlay, #sitBiz):not([hidden])) #drinkOrd
   bottom: calc(174px + env(safe-area-inset-bottom));
 }
 body:has(dialog[open], #groupPanel:not([hidden])) #drinkOrders {display: none}
+
+#launchFirework {
+  position: fixed;
+  top: max(76px, calc(env(safe-area-inset-top) + 62px));
+  left: 50%;
+  transform: translateX(-50%);
+  background: #67132eeb;
+  border: 1px solid #ffda87;
+  color: #fff3d6;
+  white-space: nowrap;
+}
+#launchFirework:disabled { opacity: .55 }
+
+.lens-control { display: flex; align-items: center; gap: 12px; margin-bottom: 12px }
+.lens-control input { flex: 1; min-width: 0 }
+#degrees { min-width: 3ch; font-variant-numeric: tabular-nums }

@@ -23,13 +23,16 @@ export function tilePlanner(size: number, capacity: number, overhangs?: Readonly
   const pool: Tile[] = []
   const half = size / 2
   const priority = (a: Tile, b: Tile) => a.rank - b.rank || a.id - b.id
-  return (camera: T.PerspectiveCamera, focusDistance?: number) => {
+  return (camera: T.PerspectiveCamera, focusDistance?: number, ground?: number) => {
     camera.getWorldDirection(forward)
     ray.origin.setFromMatrixPosition(camera.matrixWorld)
     ray.direction.copy(forward)
     const { x, y, z } = ray.origin
     projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     frustum.setFromProjectionMatrix(projection, camera.coordinateSystem)
+    // A balloon or high landing can be well over 33 m above the terrain.
+    // Include ground below the viewer in the frustum and center-ray tests.
+    const bottom = Math.min(y, ground ?? y) - 33
     const reach = Math.min(356, camera.far)
     const hit = focusDistance && focusDistance > 0 && focusDistance < reach ? focusDistance : 0
     const focusI = Math.floor((x + forward.x * hit) / size)
@@ -54,11 +57,11 @@ export function tilePlanner(size: number, capacity: number, overhangs?: Readonly
         if (distance > reach) continue
         // Include adjacent shadow casters and buildings whose footprint extends
         // past their centroid tile. The frustum includes the actual pitch and FOV.
-        area.min.set(west - 13, y - 33, north - 13)
+        area.min.set(west - 13, bottom, north - 13)
         area.max.set(east + 13, y + 76, south + 13)
         const adjacent = distance < 45
         if (!adjacent && !frustum.intersectsBox(area)) continue
-        area.min.set(west, y - 33, north)
+        area.min.set(west, bottom, north)
         area.max.set(east, y + 76, south)
         const onRay = ray.intersectBox(area, nearest) !== null && nearest.distanceTo(ray.origin) <= reach
         const focus = hit > 0 && i === focusI && j === focusJ

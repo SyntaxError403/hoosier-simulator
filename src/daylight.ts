@@ -129,6 +129,7 @@ export function daylight(
   const geom = new T.SphereGeometry(1, 128, 72)
   const { position, uv: coords } = geom.attributes
   let mode = 'afternoon'
+  let elapsed = 0
   let hour = 0,
     sinceShadow = 0,
     bounce = 1
@@ -159,7 +160,7 @@ export function daylight(
   // During twilight the sun sets, then a cool key light rises opposite it.
   // Fade through diffuse skylight while the directional light changes sides.
   function light(clock: number, rotate: boolean) {
-    const dynamic = mode === 'cycle' || mode === 'night'
+    const dynamic = mode === 'cycle' || mode === 'night' || mode === 'sunset'
     const [x, h, z] = solarDirection(clock, mode === 'autumn' ? 292 : 127)
     const t = dynamic
       ? times.afternoon
@@ -198,6 +199,7 @@ export function daylight(
   }
   function align(id: string) {
     mode = id
+    elapsed = 0
     drops?.(0, dome.position)
     autumn.value = id === 'autumn' ? 1 : 0
     rain.value = id === 'rain' ? 1 : 0
@@ -278,7 +280,19 @@ export function daylight(
     light(hour, rotate)
     return rotate
   }
-  return Object.assign(dome, { align, advance, bounceScale: () => bounce })
+  // Run once from the regular afternoon to a fully moonlit sky, then
+  // leave the sun, moon and shadow map stationary until a manual change.
+  function sunset(seconds: number) {
+    if (mode !== 'sunset' || elapsed >= 180 || !seconds) return false
+    elapsed = Math.min(180, elapsed + seconds)
+    hour = T.MathUtils.lerp(times.afternoon.hour, 22, elapsed / 180)
+    sinceShadow += seconds
+    const rotate = sinceShadow >= 1.35 || elapsed === 180
+    if (rotate) sinceShadow %= 1.35
+    light(hour, rotate)
+    return rotate
+  }
+  return Object.assign(dome, { align, advance, sunset, bounceScale: () => bounce })
 }
 
 // Grade in scene-linear RGB during Three's existing output transform. Neutral

@@ -68,7 +68,16 @@ function sides(poly: Poly, court: boolean) {
         const u = along(a, b)
         return Math.hypot(a - x - u * c, b - z - u * s)
       }
-      function block(mat: Mat, u: number, y: number, v: number, width: number, h: number, d: number, tint = 1) {
+      function block(
+        mat: Mat,
+        u: number,
+        y: number,
+        v: number,
+        width: number,
+        h: number,
+        d: number,
+        tint = 1,
+      ) {
         box(mat, ...point(u, y, v), width, h, d, 0, tint, yaw)
       }
       return { point, yaw, w, distance, along, block, court }
@@ -125,12 +134,147 @@ function pitchRoof(
   add(g, mat, [0, 0, 0], 1, 3)
 }
 
+// North Eagleson, 1440. The survey includes the courtyard and the two
+// stepped wings. Project the street arcade from the long southwest wall.
+function thetaChi(front: Side, edges: Side[], y: number, top: number, low: number, brick: Mat, roof: Mat) {
+  const { point, block, yaw } = front
+  const center = front.w / 2
+  const print = lettering(1)
+  for (const e of edges) {
+    const d = e.w / 2
+    e.block(m.cast, d, (low + y) / 2, 0, e.w, y - low, 0.06)
+    e.block(roof, d, top + 0.42, 0.04, e.w + 0.23, 1.02, 0.32)
+    for (let i = 0; i <= 5; i++) e.block(m.iron, d, top - 0.08 + i * 0.2, 0.213, e.w + 0.26, 0.023, 0.04)
+    if (e.w < 2.7) continue
+    const n = e === front ? 7 : Math.max(1, Math.round(e.w / 3.85))
+    for (let j = 0; j < n; j++) {
+      if (e === front && (j === 0 || j === n - 1)) continue
+      const u = ((j + 0.5) * e.w) / n
+      for (let f = 0; f < 2; f++) {
+        const door = !f && e === front && j === 3
+        const h = door ? 2.48 : f ? 1.47 : 1.96
+        const mid = y + (f * (top - y)) / 2 + (door ? h / 2 : 1.56)
+        const w = door ? 2.42 : 1.74
+        e.block(timber, u, mid, 0.032, w + 0.2, h + 0.17, 0.135)
+        for (const k of [-1, 1]) {
+          e.block(m.pane, u + k * w * 0.25, mid, 0.112, w * 0.5 - 0.07, h, 0.05)
+          if (door) e.block(m.brass, u + k * 0.105, y + 1.1, 0.17, 0.04, 0.56, 0.085)
+        }
+        if (!door) e.block(m.cast, u, mid - h * 0.5 - 0.09, 0.093, w + 0.26, 0.1, 0.22)
+      }
+    }
+  }
+  const span = 3.68,
+    depth = 3.1
+  block(m.cast, center, (low + y) / 2, depth / 2, 19.3, y - low, depth)
+  block(m.stone, center, y - 0.04, depth / 2, 19.38, 0.09, depth + 0.07)
+  block(m.cast, center, top - 0.12, depth / 2, span * 5 + 0.6, 0.21, depth)
+  block(roof, center, top + 0.42, depth, span * 5 + 0.72, 1.02, 0.42)
+  for (let i = 0; i <= 5; i++)
+    block(m.iron, center, top - 0.08 + i * 0.2, depth + 0.22, span * 5 + 0.74, 0.024, 0.048)
+  for (const k of [-1, 1])
+    block(roof, center + k * (span * 2.5 + 0.25), top + 0.42, depth / 2, 0.22, 1.02, depth + 0.2)
+  for (let i = 0; i <= 5; i++) {
+    const u = center + (i - 2.5) * span
+    block(brick, u, (top + y) / 2, depth - 0.29, 0.49, top - y, 0.56)
+    if (i === 5) break
+    const arch = new T.Shape()
+    arch.moveTo(0, 0)
+    arch.quadraticCurveTo(span / 2, 1.52, span, 0)
+    arch.lineTo(span, 1.1)
+    arch.lineTo(0, 1.1)
+    add(
+      new T.ExtrudeGeometry(arch, { depth: 0.34, bevelEnabled: false }).rotateY(yaw),
+      m.cast,
+      point(u, top - 1.07, depth - 0.46),
+    )
+  }
+  const ground = (u: number, v: number) => {
+    const [x, , z] = point(u, 0, v)
+    return level(x, z)
+  }
+  const base = ground(center, depth + 1.44)
+  for (let i = 0; i < 5; i++) {
+    const h = y + ((base - y) * (i + 1)) / 6
+    block(m.stone, center, (low + h) / 2, depth + 0.16 + i * 0.32, 3.25, h - low, 0.325)
+  }
+  const cypress = material(0x546526, 'ground')
+  for (const k of [-1, 1]) {
+    const u = center + 1.56 * k
+    rail(m.iron, point(u, y + 0.9, depth), point(u, base + 0.9, depth + 1.5), 0.035)
+    for (const v of [depth, depth + 1.5]) {
+      const h = v === depth ? y : base
+      block(m.iron, u, h + 0.44, v, 0.05, 0.96, 0.05)
+    }
+    for (let i = 0; i < 17; i++) block(m.iron, u + k * i * 0.49, y + 0.45, depth, 0.038, 0.91, 0.038)
+    block(m.iron, u + k * 3.92, y + 0.9, depth, 7.9, 0.05, 0.06)
+    for (const d of [2.36, 8.9]) {
+      const v = depth + 0.83,
+        a = center + k * d,
+        h = ground(a, v)
+      for (let j = 0; j < 5; j++)
+        add(
+          new T.IcosahedronGeometry(1, 1).scale(0.63 - j * 0.09, 0.99, 0.59 - j * 0.08).rotateY(j * 2),
+          cypress,
+          point(a, h + 0.76 + j * 0.52, v),
+          0.71 + j * 0.086,
+        )
+    }
+  }
+  const u = center - 10.82,
+    v = 8.5,
+    h = ground(u, v)
+  block(m.stone, u, h + 0.81, v, 2.12, 1.85, 0.34)
+  for (const k of [-1, 1]) block(m.cast, u + k * 1.12, h + 0.85, v, 0.2, 2, 0.49)
+  for (const [text, dy, w, size] of [
+    ['1440', 1.53, 0.65, 0.22],
+    ['Theta Chi', 1.07, 1.94, 0.46],
+    ['ΘΧ', 0.63, 0.77, 0.37],
+    ['ALPHA IOTA • 1921', 0.29, 1.76, 0.16],
+  ] as const)
+    print(text, ...point(u, h + dy, v + 0.18), w, size, yaw, '#cabea7', '#231f1d', 'bold 98px Georgia')
+  // Individual dark metal letters mounted on the exposed brick return.
+  const cy = top - 1.1
+  add(
+    new T.TorusGeometry(0.34, 0.056, 8, 36).scale(0.86, 1, 1).rotateY(yaw),
+    m.iron,
+    point(center - 11.8, cy, 0.102),
+  )
+  block(m.iron, center - 11.8, cy, 0.102, 0.34, 0.083, 0.092)
+  for (const k of [-1, 1]) {
+    add(
+      new T.BoxGeometry(0.104, 0.92, 0.105).rotateZ(0.65 * k).rotateY(yaw),
+      m.iron,
+      point(center - 10.96, cy, 0.106),
+    )
+    for (const j of [-1, 1])
+      block(m.iron, center - 10.96 + 0.26 * k, cy + 0.36 * j, 0.106, 0.24, 0.065, 0.112)
+  }
+  // Two bistro sets under the outer arches.
+  for (const side of [-1, 1]) {
+    const a = center + side * 7.32
+    rail(m.iron, point(a, y, 1.44), point(a, y + 0.74, 1.44), 0.052)
+    rail(m.iron, point(a, y + 0.735, 1.44), point(a, y + 0.79, 1.44), 0.45, 0.45, 24)
+    for (const k of [-1, 1]) {
+      const seat = a + k * 0.8
+      block(m.iron, seat, y + 0.46, 1.44, 0.48, 0.05, 0.48)
+      block(m.iron, seat + k * 0.22, y + 0.76, 1.44, 0.055, 0.29, 0.46)
+      for (const dx of [-0.2, 0.2])
+        for (const v of [1.24, 1.64]) {
+          const h = dx * k > 0 ? 0.83 : 0.46
+          rail(m.iron, point(seat + dx, y, v), point(seat + dx, y + h, v), 0.019)
+        }
+    }
+  }
+}
+
 function exterior(b: Building, s: HouseSpec) {
   const edges = [...sides(b.p, false), ...(b.holes ?? []).flatMap((h) => sides(h, true))]
   const score = (e: Side) => e.distance(...s.entry) + Math.max(0, 3 - e.w) * 0.42
   const front = edges.filter((e) => !e.court).reduce((best, e) => (score(e) < score(best) ? e : best))
   const door = front.along(...s.entry)
-  const wall = walls[s.wall],
+  const theta = b.code === 'BL991P'
+  const wall = theta ? material(0xffe0c2, 'red', 0.9, 0, 0.45) : walls[s.wall],
     roof = roofs[s.roofTint ?? 'slate']
   const plinth = level(...s.entry) + 0.78
   const low = Math.min(...b.p.map(([x, z]) => level(x, z)), plinth) - 0.85
@@ -146,6 +290,8 @@ function exterior(b: Building, s: HouseSpec) {
   add(shell.rotateX(-Math.PI / 2), wall, [0, low, 0], 1, 2.6)
   if (rise) pitchRoof(outline, holes, edges, top + 0.035, rise, roof, s.roof === 'mansard')
   else add(new T.ShapeGeometry(shape).rotateX(-Math.PI / 2), roof, [0, top + 0.035, 0], 1, 4)
+
+  if (theta) return thetaChi(front, edges, plinth, top, low, wall, roof)
 
   // Collect the many planar lights, glazing bars and reveals by finish.
   const sheets = new Map<Mat, number[]>()
@@ -174,11 +320,15 @@ function exterior(b: Building, s: HouseSpec) {
   // A folded roof and closed tympanum for each dormer, cross gable and portico.
   function gable(e: Side, u: number, y: number, v: number, w: number, h: number, d: number, face: Mat) {
     const tri = new T.Shape([new T.Vector2(-w / 2, 0), new T.Vector2(w / 2, 0), new T.Vector2(0, h)])
-    const geo = new T.ExtrudeGeometry(tri, { depth: d, bevelEnabled: false }).translate(0, 0, -d).rotateY(e.yaw)
+    const geo = new T.ExtrudeGeometry(tri, { depth: d, bevelEnabled: false })
+      .translate(0, 0, -d)
+      .rotateY(e.yaw)
     add(geo, face, e.point(u, y, v), 1, 2.6)
     for (const sign of [-1, 1]) {
       const angle = -sign * Math.atan2(h, w / 2)
-      const slab = new T.BoxGeometry(Math.hypot(h, w / 2) + 0.22, 0.14, d + 0.26).rotateZ(angle).rotateY(e.yaw)
+      const slab = new T.BoxGeometry(Math.hypot(h, w / 2) + 0.22, 0.14, d + 0.26)
+        .rotateZ(angle)
+        .rotateY(e.yaw)
       add(slab, roof, e.point(u + (sign * w) / 4, y + h / 2 + 0.065, v - d / 2))
       const rake = new T.BoxGeometry(Math.hypot(h, w / 2) + 0.24, 0.15, 0.105).rotateZ(angle).rotateY(e.yaw)
       add(rake, trim, e.point(u + (sign * w) / 4, y + h / 2 + 0.02, v + 0.14))
@@ -283,7 +433,12 @@ function exterior(b: Building, s: HouseSpec) {
     block(m.lamp, door + k * 1.58, plinth + 1.94, 0.267, 0.176, 0.36, 0.21)
     const edge = Math.min(width, 4.7) * 0.5 - 0.14
     const end = depth + 0.32 * (steps - 0.5)
-    rail(m.iron, point(door + k * edge, plinth + 0.84, depth), point(door + k * edge, ground + 0.91, end), 0.035)
+    rail(
+      m.iron,
+      point(door + k * edge, plinth + 0.84, depth),
+      point(door + k * edge, ground + 0.91, end),
+      0.035,
+    )
     for (const [v, y] of [
       [depth, plinth],
       [end, ground],
@@ -382,6 +537,7 @@ export function greekHouse(b: Building, s: HouseSpec, kind: HousingSite['kind'])
     kind,
     codes: [b.code || b.name],
     view: s.view,
+    entry: s.entry,
     draw: () => exterior(b, s),
   }
 }

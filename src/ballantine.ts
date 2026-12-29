@@ -1,5 +1,6 @@
 import * as T from 'three/webgpu'
 import { add, box, m, material, rail, type Mat, type Point } from './builder'
+import { materialColor, positionWorld, texture, vec2 } from 'three/tsl'
 import { lettering } from './lettering'
 import { level } from './site'
 import { turningGlobe, polishedStone } from './ballantineGlobe'
@@ -26,6 +27,11 @@ const nickel = material(0xbbb8b1, '', 0.26, 0.48)
 const grout = material(0x847d73)
 const frame = material(0x424643, '', 0.33, 0.42)
 const sandstone = material(0xf3ead0, 'limestone', 0.92, 0, 0.25)
+// Vertical rain staining is continuous across the individual stone panels.
+const course = positionWorld.x.add(positionWorld.z)
+const streak = texture(m.rough.map!, vec2(course.mul(.57), positionWorld.y.mul(.061))).g
+sandstone.colorNode = materialColor.rgb
+  .mul(streak.mul(.36).add(.79))
 const tile = material(0xede5d4, 'concrete', 0.43, 0, 0.14)
 const terrazzo = material(0xe0d9cb, 'sidewalk', 0.51, 0, 0.2)
 const wall = material(0xfaf2db, 'limestone', 0.78, 0, 0.15)
@@ -86,6 +92,11 @@ function facade(
         for (const k of [-1, 1])
           slab(sandstone, u + (k * (w + pitch)) / 4, y, -0.15, (pitch - w) / 2, 1.93, 0.3)
       } else {
+        // Project the jambs and lintel past the glass to give the sash
+        // a real reveal that catches oblique sun and contact shadows.
+        for (const side of [-1,1])
+          slab(sandstone, u + side*(w/2+.04), y, .088, .084, 1.78, .19)
+        slab(m.cast, u, y+.88, .09, w+.17, .095, .20)
         slab(frame, u, y, 0.026, w, 1.71, 0.083)
         slab(
           (i * 3 + j * 5) % 7 === 0 ? ice : (i + j) % 3 === 0 ? blue : m.pane,
@@ -107,10 +118,23 @@ function exterior() {
   const cap = 42.13,
     crown = 45.86
   // The offset wings have different ground lines on the two sides of the hill.
+  // BL111 steps out at the globe lobby. Continue the tower above its roof
+  // and close the narrow return between the tower and the service wing.
+  // End walls above the lower wing roofs and the mechanical block.
+  box(sandstone, 454.06, 15.76, -7.26, .46, 1.18, 22.5)
+  box(sandstone, 473.91, 11.47, -4.34, .56, 2.05, 9.68)
+  box(sandstone, 462.82, 44, 32.76, 17.98, 3.76, .46)
+  box(sandstone, 445.8, 44, 51.52, 17.98, 3.76, .46)
+  facade(453.83, -9.155, west, 26.29, 12, cap, 1)
+  box(sandstone, 454.11, 8.22, -20.4, .57, 14.57, 3.81)
   facade(453.83, 18.25, west, 28.52, 13, cap, -1)
   facade(471.81, 16.5, east, 32.02, 15, cap, -2)
   facade(463.99, -22.3, Math.PI, 20.34, 9, cap, -1)
-  facade(474.19, -10.8, east, 21.98, 10, cap, -2)
+  facade(474.19, -15.73, east, 13.10, 6, cap, -2)
+  facade(474.19, -4.34, east, 9.68, 4, cap, 0)
+  facade(473, .49, 0, 2.38, 1, cap, 0)
+  facade(472.88, 32.52, Math.PI, 2.14, 1, crown, -2)
+  facade(435.87, 51.76, 0, 1.78, 1, crown, 0)
   facade(454.78, 77.34, east, 51.18, 23, cap, 0)
   facade(436.8, 79.1, west, 54.64, 25, cap, 0)
   facade(445.8, 103.03, 0, 18, 8, cap, 0)
@@ -119,7 +143,8 @@ function exterior() {
   facade(473.97, Z, east, 19.21, 8, crown, -2)
   facade(434.98, Z, west, 19.21, 8, crown, 1, true)
   for (const [x, z, w, d, y] of [
-    [463, 5.1, 18.2, 54.9, cap],
+    [464, -10.91, 20.34, 22.78, cap],
+    [462.82, 16.5, 17.98, 32.02, cap],
     [445.8, 77.38, 18.12, 51.22, cap],
     [454.44, Z, 39.1, 19.24, crown],
     [444.4, -7.27, 19.1, 22.57, 15.52],
@@ -142,6 +167,16 @@ function exterior() {
       box(frame, 442.11 + dx, floorAt(j) + 1.8, 106.71, 1.48, 0.07, 0.12)
     }
   box(sandstone, 484.45, 5.4, -4.35, 24.9, 10.17, 9.9)
+  for (const side of [-1, 1]) {
+    const z = -4.35 + side * 5
+    for (let bay = 0; bay < 9; bay++) {
+      const x = 475.6 + bay * 2.34
+      box(frame, x, 8.16, z, 1.7, 1.86, .12)
+      box(m.pane, x, 8.16, z + side * .07, 1.55, 1.71, .04)
+      box(frame, x, 8.16, z + side * .11, .075, 1.72, .05)
+      box(m.cast, x, 7.18, z, 1.95, .14, .36)
+    }
+  }
   for (const side of [-1, 1]) {
     const x = globeX + side * 5.56
     box(sandstone, x, 8.71, -18.44, 7.19, 13.48, 0.3)

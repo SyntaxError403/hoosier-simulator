@@ -14,6 +14,18 @@ export type Front = [
 export type Link = [road: number, oneWay: number, controls: [index: number, kind: number][]]
 export type StreetData = { version: number; ways: number; links: Link[]; fronts: Front[] }
 
+// A café inside a university building should not determine the architecture
+// or replace the building name above the main entrance.
+export function buildingFront(b: MapData['buildings'][number], front: Front): Front {
+  if (!b.code || !b.name || b.type !== 'university' || ![2, 3].includes(front[2])) return front
+  const result: Front = [...front]
+  result[2] = 3
+  const name = b.name.replace(/\s+/g, ' ').trim().replace('Archaeologyand', 'Archaeology and')
+  const short = name.split(' (')[0]
+  if (!/^\d/.test(name)) result[6] = name.length <= 44 ? name : short.length <= 44 ? short : b.code
+  return result
+}
+
 export function attachStreets(data: MapData, survey: StreetData | undefined) {
   if (
     !survey ||
@@ -23,7 +35,8 @@ export function attachStreets(data: MapData, survey: StreetData | undefined) {
   )
     return
   data.links = survey.links
-  for (const [i, b] of data.buildings.entries()) b.front = survey.fronts[i]
+  for (const [index, oneWay] of survey.links) data.roads[index].oneWay = oneWay
+  for (const [i, b] of data.buildings.entries()) b.front = buildingFront(b, survey.fronts[i])
 }
 
 // Only project onto unclaimed walls. A location with an authored frontage

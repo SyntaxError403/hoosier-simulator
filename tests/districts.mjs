@@ -73,7 +73,7 @@ try {
   console.log('Dunn’s Woods trunks', trunks)
   const scene = new T.Scene()
   const camera = new T.PerspectiveCamera(59, 1.6, 0.06, 238)
-  const stream = streamedWorld(scene)
+  const stream = streamedWorld(scene, data.bounds)
   const floor = scene.getObjectByName('Peripheral ground')
   assert.ok(floor)
   const counts = []
@@ -82,6 +82,7 @@ try {
     [-73, 6.8, 327],
     [825, -441, 0],
     [76, -1540, 0],
+    [1267.33, -1695.17, 310],
     [-17.76, 0.24, 90],
   ]) {
     camera.position.set(x, 1.65, z)
@@ -93,7 +94,7 @@ try {
       const stats = stream.stats()
       assert.ok(stats.resident <= stats.limit)
       assert.equal(scene.children.filter(n=>n.userData.district).length,stats.resident)
-      assert.equal(scene.children.length,stats.resident+2,'ground and pooled grass stay resident')
+      assert.equal(scene.children.length,stats.resident+3,'ground, distant scenery and pooled grass stay resident')
       assert.equal(floor.visible, true)
       assert.ok(floor.geometry.boundingSphere.center.distanceTo(camera.position) < 190)
     } while (stream.stats().pending)
@@ -103,12 +104,17 @@ try {
     scene.traverseVisible((node) => {
       if (node.isMesh) vertices += node.geometry.attributes.position.count
     })
+    if (x === 1267.33) {
+      const tile = scene.getObjectByName('District 11,-16')
+      assert.ok(tile?.children.some(m => m.isInstancedMesh && m.geometry.type === 'CylinderGeometry' && m.count > 0),
+        'Greek Row lost its tree trunks after releasing the pavement mask')
+    }
     assert.ok(vertices > 10000)
     counts.push(vertices)
   }
   assert.equal(counts[0], counts.at(-1), 'reconstruction changed after eviction')
   assert.ok(stream.stats().evicted > 0)
-  console.log('District CPU assembly passed including five jumps and deterministic rebuild.', counts)
+  console.log('District CPU assembly passed including six jumps and deterministic rebuild.', counts)
 } finally {
   globalThis.fetch = original
   delete globalThis.document

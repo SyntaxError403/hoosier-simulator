@@ -1,7 +1,9 @@
+import { distantCity } from './distantCity'
+import { millLots, millTrees } from './millSite'
 import { fourthLots } from './fourthParking'
 import { fourthShell } from './fourthSites'
 import { specialWall } from './streetData'
-import { streetSigns, streetWall, variant } from './frontage'
+import { mortonBuilding,mortonWall,fountainSquare, streetSigns, streetWall, variant } from './frontage'
 import { shopWall } from './shopSites'
 import { phone } from './resources'
 import { courtAt } from './tennisSite'
@@ -20,6 +22,7 @@ import { tilePlanner, tileQueue, type Chunk } from './stream'
 
 // Split the ground and context scenery into blocks. One small lane mask per block
 // blends the same high-resolution surface maps used on the measured crossing.
+const nearMill=(x:number,z:number)=>x< -800&&x+unit> -938&&z< -565&&z+unit> -694
 function byFourthLots(x:number,z:number){
   return x < -281 && x + unit > -384 && z < 115 && z + unit > 56
 }
@@ -28,7 +31,7 @@ function laneMask(x: number, z: number, d?: District) {
   const atTenth = x + unit > 621 && x < 804 && z + unit > -579 && z < -560
   const copyLot = x < -119 && x + unit > -140 && z < -574 && z + unit > -600
   const jordanLot = x < 926 && x + unit > 890 && z < 292 && z + unit > 256
-  const precise = byFourthLots(x,z) || atTenth || copyLot || jordanLot || (x >= 0 && x < 224 && Math.abs(z) <= 112)
+  const precise = nearMill(x,z) || byFourthLots(x,z) || atTenth || copyLot || jordanLot || (x >= 0 && x < 224 && Math.abs(z) <= 112)
   const size = precise ? (phone ? 768 : 1536) : (phone ? 384 : 512)
   canvas.width = canvas.height = size
   const ctx = canvas.getContext('2d', { willReadFrequently: true })!
@@ -171,6 +174,7 @@ function laneMask(x: number, z: number, d?: District) {
     }
   }
   if (byFourthLots(x,z)) fourthLots(ctx)
+  if (nearMill(x,z)) millLots(ctx)
   let pixels: Uint8ClampedArray | undefined = ctx.getImageData(0, 0, size, size).data
   return {
     canvas,
@@ -199,7 +203,7 @@ function terrain(x: number, z: number, canvas: HTMLCanvasElement) {
         .mul(0.91)
     : texture(m.paving.map!, at.div(9.6)).rgb.mul(vec3(1.1, 1.24, 1.38))
   mat.colorNode = mix(mix(mix(grass, road, lane.r), walk, lane.g), vec3(0.038, 0.145, 0.165), lane.b)
-  if (byFourthLots(x,z) || (x + unit > 621 && x < 804 && z + unit > -674 && z < -541)) {
+  if (nearMill(x,z) || byFourthLots(x,z) || (x + unit > 621 && x < 804 && z + unit > -674 && z < -541)) {
     const paint = lane.g.sub(0.16).mul(2.42).clamp().mul(lane.r.sub(0.86).mul(7.2).clamp())
     mat.colorNode = mix(
       mat.colorNode.rgb,
@@ -333,17 +337,27 @@ export class Faces {
   uv: number[] = []
   color: number[] = []
   pigment = new T.Color()
+  // Keep hard normals across distinct faces while sharing the diagonal
+  // inside each planar quad. This removes two vertices per facade panel.
+  indices: number[] = []
+  private corner(q: number[], tone: number) {
+    const { r, g, b } = this.pigment
+    this.p.push(q[0], q[1], q[2])
+    this.uv.push(q[3], q[4])
+    this.color.push(tone * r, tone * g, tone * b)
+  }
   triangle(a: number[], b: number[], c: number[], tone: number) {
-    const { r, g, b: blue } = this.pigment
-    for (const q of [a, b, c]) {
-      this.p.push(q[0], q[1], q[2])
-      this.uv.push(q[3], q[4])
-      this.color.push(tone * r, tone * g, tone * blue)
-    }
+    const i = this.p.length / 3
+    this.corner(a, tone)
+    this.corner(b, tone)
+    this.corner(c, tone)
+    this.indices.push(i, i + 1, i + 2)
   }
   quad(a: number[], b: number[], c: number[], d: number[], tone: number) {
+    const i = this.p.length / 3
     this.triangle(a, b, c, tone)
-    this.triangle(c, d, a, tone)
+    this.corner(d, tone)
+    this.indices.push(i + 2, i + 3, i)
   }
   mesh(mat: T.Material) {
     const g = new T.BufferGeometry()
@@ -353,6 +367,7 @@ export class Faces {
       ['color', this.color, 3],
     ] as const)
       g.setAttribute(name, new T.Float32BufferAttribute(data, size))
+    g.setIndex(this.indices)
     g.computeVertexNormals()
     const obj = new T.Mesh(g, mat)
     obj.receiveShadow = obj.castShadow = true
@@ -417,6 +432,7 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
       }
       continue
     }
+    const morton = mortonBuilding(b.p[0])
     const fourth = fourthShell(b.p)
     const front = b.front
     const seed = variant(b)
@@ -453,12 +469,13 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
       !utility &&
       (floors >= 6 || /hospital|office|commercial|industrial/.test(b.type) || (area > 450 && style > 0.72))
     const limestone = kind===1 ? seed%4===0 : campus ? !dwelling && style < 0.86 : exterior[0].x > 0 && area > 640
-    const facade = limestone ? stone : brick
-    const tint = 0.73 + 0.37 * rng()
+    const facade = morton ? (['horizons','north','workshop'].includes(morton)?stone:brick):limestone ? stone : brick
+    const tint = (limestone ? .89 : .79) + .34 * rng()
     const palette = kind===1 && limestone ? [0xe9e1c4,0xe5eceb,0xc1cfda,0xcbd4ca] : limestone
       ? [0xfffaf0, 0xfbf4e5, 0xe5ded5, 0xefe4d8]
       : [0xffebe4, 0xe7c3a9, 0xd6c1b7, 0xf6ddd1]
     facade.pigment.setHex(palette[Math.floor(style * palette.length)])
+    if(morton)facade.pigment.setHex(({showers:0xd5ab96,court:0xffedce,village:0xf6bda4,horizons:0xffeaba,north:0xf5dec0,workshop:0x9b9893,solution:0xaa9089})[morton])
     trim.pigment.setHex(modern ? 0xdedfe0 : 0xfbf3df)
 
     const longest = exterior.reduce(
@@ -549,6 +566,15 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
         }
         const weather = tint * (court ? 0.819 : 1)
         strip(facade, 0, len, low, eave - low, 0, 0, weather)
+        if(morton){
+          const eastEnd=morton==='showers'&&sa<-.98
+          mortonWall(morton,q,strip,wood,trim,windows,brick,len,ground,eave,level((x+x2)/2,(z+z2)/2),eastEnd||(!court&&i===longest.edge&&morton!=='showers'))
+          continue
+        }
+        if (b.name === 'Fountain Square Mall' && ca < -.99 && z < 13 && len > 5) {
+          fountainSquare(q, strip, wood, windows, brick, stone, signs, len, level((x+x2)/2,(z+z2)/2), eave)
+          continue
+        }
         if (fourth && Math.abs((z+z2)/2-fourth.z)<4.8) continue
         if (b.code === 'BL475') continue
         if (shopWall((x + x2) / 2, (z + z2) / 2)) continue
@@ -584,6 +610,7 @@ function* blocks(group: T.Group, d: District, materials: T.Material[], rng: () =
               work = 0
               if (trim.p.length > 46080) {
                 batches.push(trim.mesh(materials[2]))
+                trim.indices = []
                 trim.p = []
                 trim.uv = []
                 trim.color = []
@@ -693,7 +720,7 @@ function backingTerrain(scene: T.Scene) {
     g.computeBoundingSphere()
   }
 }
-export function streamedWorld(scene: T.Scene) {
+export function streamedWorld(scene: T.Scene, bounds: number[]) {
   const wall = masonryMaps()
   const wood = new T.MeshStandardMaterial({ map: m.bark.map, normalMap: m.bark.normalMap, color: 0x998074 })
   const green = vegetation(true)
@@ -743,7 +770,9 @@ export function streamedWorld(scene: T.Scene) {
       return !!mask?.[Math.floor((z - sj * unit) * 3) * vergeSize + Math.floor((x - si * unit) * 3)]
     },
   })
-  const plan = tilePlanner(unit, mobile ? 17 : 24, overhangs)
+  const plan = tilePlanner(unit, 96, overhangs)
+  const context = distantCity(scene,bounds)
+  const stages = new Map<number,number>()
   const queue = tileQueue(mobile ? 22 : 31, createTile)
   function createTile(i: number, j: number): Chunk {
     const x = i * unit,
@@ -753,21 +782,28 @@ export function streamedWorld(scene: T.Scene) {
       rng = randomSource(7813633 + i * 2937 + j * 7261)
     group.userData.district = true
     group.name = 'District ' + i + ',' + j
+    const id = i+128*j
+    let stage = 0
     let ground: ReturnType<typeof terrain> | undefined
     let laneCanvas: HTMLCanvasElement | undefined
     function* build() {
-      const { canvas, clear, releasePixels } = laneMask(x, z, d)
+      const { canvas, clear: unpaved, releasePixels } = laneMask(x, z, d)
       laneCanvas = canvas
       yield
       const verge = new Uint8Array(vergeSize * vergeSize)
       for (let row = 0; row < vergeSize; row++)
         for (let col = 0; col < vergeSize; col++) {
-          if (clear(x + (col + 0.5) / 3, z + (row + 0.5) / 3)) verge[row * vergeSize + col] = 1
+          if (unpaved(x + (col + 0.5) / 3, z + (row + 0.5) / 3)) verge[row * vergeSize + col] = 1
         }
       releasePixels()
+      // Planting runs several frames later. Use the compact verge map once
+      // the original RGBA road mask has been released.
+      const clear = (u: number, v: number) =>
+        verge[clamp(Math.floor((v-z)*3),0,vergeSize-1)*vergeSize + clamp(Math.floor((u-x)*3),0,vergeSize-1)]
       verges.set(i + 128 * j, verge)
       ground = terrain(x, z, canvas)
       group.add(ground.mesh)
+      stage = 1
       yield
       if (d?.walks) {
         sidewalks(group, ground.mesh.geometry, d.walks)
@@ -777,10 +813,15 @@ export function streamedWorld(scene: T.Scene) {
         yield* blocks(group, d, wall, rng)
         yield
       }
+      stage = 2
       const trees: number[][] = []
+      if(nearMill(x,z))for(const [u,v,s] of millTrees)
+        if(u>=x&&u<x+unit&&v>=z&&v<z+unit)trees.push([u,v,level(u,v),s])
       const place = (u: number, v: number) => {
+        if(u> -935 && u< -810 && v< -567 && v> -693)return
         if (
           (u > -374 && u < -283 && v > 55 && v < 102) ||
+          d?.yards?.some(([a,b,r]) => Math.hypot(a-u,b-v)<r) ||
           courtAt(u,v,3) ||
           (u>1822 && u<1868 && v>40 && v<56) || // Clark Street yard and open garage
           parties.some(p => Math.abs(p.x-u)<4.55 && Math.abs(p.z-v)<4.65) ||
@@ -907,12 +948,20 @@ export function streamedWorld(scene: T.Scene) {
       },
       set visible(v) {
         group.visible = v
+        if(v) stages.set(id,stage)
+        else stages.delete(id)
       },
       get casters() {
         return group.children.length - (ground ? 1 : 0)
       },
-      step: () => job.next().done === true,
+      step() {
+        const done = job.next().done === true
+        if(done) stage = 3
+        stages.set(id,stage)
+        return done
+      },
       dispose() {
+        stages.delete(id)
         verges.delete(i + 128 * j)
         job.return()
         scene.remove(group)
@@ -936,7 +985,8 @@ export function streamedWorld(scene: T.Scene) {
   }
   function update(camera: T.PerspectiveCamera, focusDistance?: number, tier = 0, interior = false) {
     backing(camera.position.x, camera.position.z)
-    const targets = plan(camera, focusDistance)
+    const visible = plan(camera, focusDistance, level(camera.position.x, camera.position.z))
+    const targets = visible.slice(0,mobile ? 17 : 24)
     // The planner has already ranked the ground, gaze ray and adjacent
     // casters first. Only give up the low-priority edge of the view.
     const count = phone
@@ -945,6 +995,7 @@ export function streamedWorld(scene: T.Scene) {
     targets.length = Math.min(targets.length, count)
     const limit = phone ? count + 1 : tier || interior ? count + (tier === 2 ? 1 : 3) : undefined
     const updated = queue.update(targets, phone ? 0.8 : tier === 2 ? 1 : mobile || tier ? 1.8 : 2.8, limit)
+    context(visible, stages)
     const { x, z } = camera.position
     grassGroup.visible =
       !interior &&
@@ -953,5 +1004,5 @@ export function streamedWorld(scene: T.Scene) {
     if (grassGroup.visible) grass(camera)
     return updated
   }
-  return Object.assign(update, { stats: queue.stats, clear: () => queue.update([], 0, 0) })
+  return Object.assign(update, { stats: queue.stats, clear: () => { context([], stages); return queue.update([], 0, 0) } })
 }

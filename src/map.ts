@@ -70,6 +70,7 @@ const landmarks: Pin[] = [
   ...walnutPins,
   ...shopPins,
   ...tradePins,
+  { name: 'Fountain Square Mall', view: [-650.9, -12, 180, 11], alias: '101 W Kirkwood downtown shops' },
   { name: 'Courthouse Square', view: [-684, -19.8, 33, 15], alias: 'Monroe County downtown', side: -1 },
   {
     name: 'Dunn’s Woods · Old Crescent',
@@ -81,7 +82,7 @@ const landmarks: Pin[] = [
   { name: 'Rose Well House', view: [184.5, 11.8, 84, 8], alias: 'Dunn Woods' },
   { name: 'Kirkwood Observatory', view: [65.7, 100.8, 313, 11], alias: 'Daniel Kirkwood' },
   { name: 'Sundial Circle', view: [144.4, -29.3, 297, 10], alias: 'Klopsch sundial' },
-  { name: 'Dunn Meadow', view: balloonView, alias: 'Hot air balloon flights picnic frisbee' },
+  { name: 'Dunn Meadow', view: balloonView, alias: 'Hot air balloon flights picnic frisbee New Year’s Eve fireworks' },
   { name: 'Indiana Memorial Union', label: 'Memorial Union', view: [206.84, -196.7, 180, 20.5], alias: 'IMU bowling billiards IMU South Lounge fireplace' },
   {name:'Eskenazi Museum of Art',label:'Art Museum',view:museumView,alias:'Indiana Arc red sculpture Perry light totem BL153',side:-1},
   { name: 'Showalter Fountain', view: [642, -216.34, 90, 6], alias: 'Fine Arts Plaza' },
@@ -231,6 +232,9 @@ function prepare(data: CampusData) {
   }
 }
 
+const reunionStops = ['Sample Gates', 'Ballantine · North entrance', 'Indiana Memorial Union',
+  'Dunn Meadow', 'Nick’s English Hut', 'Fountain Square Mall']
+
 let atlas: ReturnType<typeof prepare> | undefined
 
 export async function openMap({ position, jump, data, housingPins=[], parkedView, players }: MapOptions) {
@@ -248,7 +252,7 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
   dialog.innerHTML = `
     <aside>
       <h2>Bloomington</h2>
-      <input type="search" aria-label="Search campus and streets" placeholder="Find a place, street or scooter">
+      <input type="search" aria-label="Search campus and streets" placeholder="Find a place or try “Class of 91”">
       <div class="map-mode" role="group" aria-label="Travel mode">
         <button aria-pressed="true" id="mapJump">Jump</button>
         <button aria-pressed="false" id="mapWalk">Walk with compass</button>
@@ -373,21 +377,23 @@ export async function openMap({ position, jump, data, housingPins=[], parkedView
   function display() {
     const query = searchKey(search.value)
     const scooterSearch = query.includes('scoot') || query.includes('parked') || query === 'sco' || query === 'scoo'
-    destinations = scooterSearch ? pickups : places
+    const reunion = /^(class of (19)?91|1991|reunion)$/.test(query)
+    destinations = reunion ? reunionStops.flatMap(name => places.filter(p => p.name === name))
+      : scooterSearch ? pickups : places
     active=undefined
     request()
-    const choices = atlas && query ? [...destinations, ...atlas.halls, ...atlas.roads] : destinations
+    const choices = atlas && query && !reunion ? [...destinations, ...atlas.halls, ...atlas.roads] : destinations
     const seen = new Set<string>()
     list.replaceChildren()
     for (const pin of choices) {
       const action = mapAction(pin.name)
       const key = searchKey(pin.name)
-      if (seen.has(key) || (query && !searchKey([pin.name,pin.alias,action].join(' ')).includes(query))) continue
+      if (seen.has(key) || (!reunion && query && !searchKey([pin.name,pin.alias,action].join(' ')).includes(query))) continue
       seen.add(key)
       const button = document.createElement('button')
       button.type = 'button'
       const title = document.createElement('span')
-      title.textContent = pin.name
+      title.textContent = reunion ? seen.size + '. ' + pin.name : pin.name
       if (action) {
         const detail = document.createElement('em')
         detail.textContent = action

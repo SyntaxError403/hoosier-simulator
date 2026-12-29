@@ -840,7 +840,7 @@ function workspaces(solid: Obstacle, print: Print) {
     print(1, x + Math.sin(dir) * 0.682, 1.456, -26.655, 0.502, 0.734, pi, true)
   }
   for (const x of [-3.679, 0.19]) {
-    pod(x, -31.067, 0, true, 2.027)
+    pod(x, -31.067, pi, true, 2.027)
     chair(x + 0.838, -33.142, pi, 'white')
     solid(x + 0.838, -33.142, 0.551, 0.535)
     print(5, x, 1.583, -30.521, 1.86, 0.949, pi, true)

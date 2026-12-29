@@ -1,3 +1,4 @@
+import { fireworks } from './fireworks'
 import { fourthTrees } from './fourthParking'
 import { restaurantRow } from './restaurantRow'
 import { beginChatter, showChatter } from './chatter'
@@ -27,7 +28,7 @@ import { franklinView } from './franklinSite'
 import { makeNicks } from './nicks'
 import { match } from './tableMatch'
 import { journal } from './journal'
-import { tradePins } from './tradesSite'
+import { galleryHeight, galleryStep, tradePins, wingStep, southAccess, loft as millLoft } from './tradesSite'
 import { courtAt, tennisView, woodlawn } from './tennisSite'
 import { woodlawnCourts } from './woodlawn'
 import { createTennis } from './tennis'
@@ -42,6 +43,7 @@ import { parties, inMarathon, marathonView, tableView } from './eventSites'
 import {ballantineStep,ballantineLabel,westView,northView,globeView,stairView,onApproach,entrance,top,storey,floorAt,centre} from './ballantineSite'
 import { bronzes, philView } from './fijiSite'
 import { fijiStatues } from './fijiStatues'
+import {greekLife} from './greekLife'
 import {housing} from './housing'
 import { museum } from './museum'
 import {museumView} from './museumSite'
@@ -164,6 +166,9 @@ cameras.push(
   ...barViews,
 )
 const theresaView = cameras.push(fromDoor([6.18, -23.28, 171, -29, second]))
+const pitchView = cameras.push(fromDoor([-5.99, -21.69, 283, -6, third]))
+const whiteboardView = cameras.push(fromDoor([3.86, -24.93, 31, -7, third]))
+const workstationView = cameras.push(fromDoor([3.64, -26.54, 129, -14, second]))
 
 const get = <U extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id)! as U
 const canvas = get<HTMLCanvasElement>('view'),
@@ -213,8 +218,8 @@ function finishStartup() {
   traceReady()
 }
 const dayTime = get<HTMLSelectElement>('dayTime')
-dayTime.value = params.get('time') || 'afternoon'
-if (!dayTime.value) dayTime.value = 'afternoon'
+dayTime.value = params.get('time') || 'sunset'
+if (!dayTime.value) dayTime.value = 'sunset'
 const bounceScale = () => atmosphere.bounceScale()
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(64, 1, 0.06, 376)
@@ -438,6 +443,17 @@ function jump(u: number, v: number, yaw = 0, tilt = 4) {
   lastLocation = 0
 }
 const portal = get<HTMLButtonElement>('portal')
+const launchFirework = get<HTMLButtonElement>('launchFirework')
+let show: ReturnType<typeof fireworks> | undefined
+launchFirework.onclick = () => {
+  if (launchFirework.hidden || launchFirework.disabled || dayTime.value !== 'nye') return
+  // The map arrival faces the balloon, which fills the sky above its basket.
+  const balloonAngle = Math.atan2(111-x, z+194)
+  if (!reduced.checked && Math.cos(heading-balloonAngle) > .65) heading = balloonAngle - 2.2
+  show?.launch(camera, heading)
+  if (!reduced.checked) pitch = .73
+  launchFirework.disabled = true
+}
 const tourEntry=get<HTMLButtonElement>('tourEntry')
 let tour:ReturnType<typeof tours>|undefined
 let tennis: ReturnType<typeof createTennis> | undefined
@@ -507,7 +523,7 @@ function locationLabel(t: number) {
                   ? 'Bill Armstrong Stadium'
                   : lot
                     ? 'Game day · Red Lot'
-                    : (shopAt(x,z)?.name??homes.nearby(x,z)?.name??districtName(x, z))
+                    : millSouth ? 'The Mill · Coworking' : (shopAt(x,z)?.name??homes.nearby(x,z)?.name??districtName(x, z))
   const inside = n === 'Football field'
   portal.disabled = atTrack() && !ridersReady
   portal.hidden =
@@ -691,7 +707,11 @@ const times: number[] = [],
   keys = new Set<string>()
 const sprint = sprintUI(keys)
 let preRace: { x: number; z: number } | undefined
+let millGallery = false
+let millSouth = false
 function footHeight(x: number, z: number) {
+  if (millGallery) return galleryHeight(x)
+  if(millSouth && southAccess(x,z)) return millLoft
   const court = courtAt(x,z)
   if (court) return court.y+.01
   if(inMarathon(x,z))return 4.38
@@ -763,6 +783,8 @@ function shot(id: number) {
   ballantineY=id===72||id===73?ballantineStep(p[0],p[1])??undefined:undefined
   switchOffice(p[4])
   if (inHall && ready) void loadHall()
+  millGallery = false
+  millSouth = false
   x = p[0]
   z = p[1]
   heading = (p[2] * Math.PI) / 180
@@ -937,6 +959,17 @@ function destination(id:string | undefined) {
   if(id==='BL007')return franklinView
   if(id==='FORGE')return tradePins[2].view
   if(id==='KILN')return tradePins[3].view
+  if(id==='PITCH')return tradePins[1].view
+  if(id==='COWORKING')return tradePins[6].view
+  if(id==='KITCHEN')return [-901.36,-659.32,139,-6]
+  if(id==='RECEPTION')return [-912.85,-673.6,193,-12]
+  if(id==='MILLHALL')return [-912.74,-669.83,147,-5]
+  if(id==='MILLROOMS')return [-902.96,-672.35,310,-3]
+  if(id==='BIKES')return [-881.1,-656.77,0,-9]
+  if(id==='TALIAFERRO'||id==='LANDING')return [-901.26,-651,108,-8]
+  if(id==='WALKWAY')return [-887.55,-637.51,270,22]
+  if(id==='PATIO')return [-921.4,-634,54,3]
+  if(id==='MORTON')return [-883,-629,90,3]
   if(id==='MILL')return tradePins[0].view
   if(code==='SOCCER')return soccerView
   if(id==='TENNIS')return tennisView
@@ -1090,6 +1123,10 @@ function events() {
     if (tennis?.active) return tennis.keydown(e)
     if (kicks?.active) return kicks.keydown(e)
     if (sprint.game) return sprint.keydown(e)
+    if (e.code === 'KeyJ' && !e.repeat && !launchFirework.hidden) {
+      launchFirework.click()
+      return
+    }
     if (e.code === 'KeyR') {
       if (!e.repeat) toggleScooter()
       return
@@ -1290,6 +1327,18 @@ function walk(f: number, r: number, dt: number) {
     oz = z
   // Take short collision steps even when a frame stalls during a sprint.
   function allowed(u: number, v: number) {
+    const deck = galleryStep(millGallery, x, z, u, v)
+    if (deck) {
+      if (deck === 'blocked') return false
+      millGallery = deck === 'deck'
+      return true
+    }
+    const wing = wingStep(millSouth, x, z, u, v)
+    if (wing) {
+      if (wing === 'blocked') return false
+      millSouth = wing === 'wing'
+      return true
+    }
     if (officeY !== undefined) {
       if (!office) return false
       const next = stepInside(u - doorX, v - doorZ, officeY, office.rooms)
@@ -1352,6 +1401,8 @@ const inspection = (east: number, south: number, angle: number, tilt: number) =>
   upstairs = false
   inHall = indoor
   if (!indoor) lastView = 2
+  millGallery = false
+  millSouth = false
   x = east
   z = south
   heading = (angle * Math.PI) / 180
@@ -1361,6 +1412,7 @@ const inspection = (east: number, south: number, angle: number, tilt: number) =>
   return true
 }
 let tick: ReturnType<typeof life> | undefined
+let skyLight: T.HemisphereLight
 let shadowDirty = false
 let updateLighting = () => {}
 let updateStadium = () => {}
@@ -1435,6 +1487,13 @@ function draw(t: number) {
   requestAnimationFrame(draw)
 }
 function frame(t: number) {
+  // The play clock also runs inside venues. Pausing or hiding the tab
+  // clears last, and the physics step cap must not slow sunset on phones.
+  if (last > 0 && atmosphere.sunset(Math.max(0, t - last) / 1000)) {
+    crowdSun.value.copy(sunDirection.value)
+    bounce.value = get<HTMLInputElement>('gi').checked ? bounceScale() : 0
+    shadowDirty = true
+  }
   const dt = clamp((t - last) * 0.001, 0, 0.08)
   if (last > 0 && t > last) {
     times.push(t - last)
@@ -1499,6 +1558,10 @@ function frame(t: number) {
   sound.move(x, z, walked, inHall, scooters?.kind === 'bike' ? 0 : scooters?.drive.speed, !!room, musicZ)
   camera.updateMatrixWorld()
   locationLabel(t)
+  const nye = dayTime.value === 'nye'
+  launchFirework.hidden = !(nye && name === 'Dunn Meadow' && outdoors() && !photo.active && !scooters?.active)
+  if (nye && !show) show = fireworks(scene, skyLight)
+  launchFirework.disabled = !!show?.advance(dt, camera, nye && !room && !inHall, !reduced.checked && outdoors())
   demoTick(x,z,outdoors() && !scooters?.active,jump,reset)
   groupFrame?.update(dt,room?.scene||(inHall&&hall)||scene,camera,phone||budget.tier===2)
   const ordering = !photo.active && !pool?.active && !nicks?.seated && !inHall && !scooters?.active
@@ -1539,12 +1602,13 @@ function frame(t: number) {
     return
   }
   updateOfficeDetail()
+  if (officeY !== undefined) office?.founders(reduced.checked ? 0 : dt, camera)
   updatePlaces(reduced.checked ? 0 : dt)
   updateStadium()
   if (spectators && Math.hypot(x - 76, z + 1593) < 376) spectators(reduced.checked ? 0 : dt, camera)
   atmosphere.position.copy(camera.position)
   const sheltered = officeY !== undefined || upstairs || ballantineY !== undefined ||
-    inMarathon(x, z) || name === 'The Mill · Event hall' || busRide.active
+    inMarathon(x, z) || name === 'The Mill · Event hall' || name === 'The Mill · Coworking' || busRide.active
   if (atmosphere.advance(reduced.checked ? 0 : dt, camera, sheltered)) {
     crowdSun.value.copy(sunDirection.value)
     bounce.value = get<HTMLInputElement>('gi').checked ? bounceScale() : 0
@@ -1672,7 +1736,7 @@ async function init() {
   sun.shadow.normalBias = 0.021
   sun.shadow.radius = 1.85
   sun.shadow.intensity = 0.876
-  const skyLight = new T.HemisphereLight()
+  skyLight = new T.HemisphereLight()
   scene.add(sun.target, sun, skyLight)
   loading(16,'Loading the streets and terrain…')
   const [loaded, light] = await world
@@ -1794,15 +1858,18 @@ async function init() {
   register(woodlawn.x,woodlawn.z,(root)=>woodlawnCourts(root,()=>!!tennis?.active))
   register(bronzes[0].x, bronzes[0].z, root => fijiStatues(root, () => { shadowDirty = true }), () => revealFiji)
   register(397,-1814,danceMarathon)
+  const yards = greekLife(scene, homes.sites)
   const guests = gatherings(scene)
   const pong=beerPong(jump, () => groupFrame?.profile(), reset)
   let pongTime=performance.now()
   for(const p of parties)register(p.x,p.z,root=>pong.build(p,root))
   updatePlaces = (dt) => {
+    yards(dt,camera,budget.tier)
     guests(dt,camera,budget.tier)
     pong.tick(clamp((performance.now()-pongTime)*.001,0,.08),camera)
     pongTime=performance.now()
     let builtHouse=false
+    let builtLandmark=false
     for (const item of destinations) {
       const { root } = item
       if (!item.built && item.unlocked && !item.unlocked()) {
@@ -1824,6 +1891,11 @@ async function init() {
           if(builtHouse&&distance>65)continue
           builtHouse=true
         }
+        // A map jump can bring a dozen custom landmarks into range at
+        // once. Give the arrival point priority and stage the wider area
+        // over subsequent frames, including the initial spawn.
+        if (!item.housing && distance > 85 && builtLandmark) continue
+        if (!item.housing) builtLandmark = true
         item.tick = item.setup(root) || undefined
         finish(root)
         partition(root)
@@ -1858,8 +1930,15 @@ async function init() {
     liveGame = createLiveFootball(bowl, sound)
     built = true
   }
-  const first = params.get('place') === 'THERESA' ? theresaView : params.get('place') === 'INNOVATES' ? firstOfficeView + 1 :
-    params.get('view') === '0' ? 10 : Number(params.get('view')) || 2
+  const officeStart = new Map([
+    ['REHEARSAL', pitchView],
+    ['WHITEBOARD', whiteboardView],
+    ['WORKSTATION', workstationView],
+    ['THERESA', theresaView],
+    ['INNOVATES', firstOfficeView + 1],
+  ])
+  const first = officeStart.get(params.get('place') || '') ??
+    (params.get('view') === '0' ? 10 : Number(params.get('view')) || 2)
   const startSite=destination(params.get('place')||undefined)
   if(startSite){
     const [u,v,yaw,tilt]=startSite
@@ -1869,7 +1948,7 @@ async function init() {
   if (stopped) return
   updatePlaces(0)
   streetProps(scene, data)
-  stream = streamedWorld(scene)
+  stream = streamedWorld(scene, data.bounds)
   camera.updateMatrixWorld()
   updateStadium()
   spectators?.(0, camera)
@@ -1886,7 +1965,7 @@ async function init() {
   scene.environment = skyRadiance(hdrMap)
   atmosphere = daylight(blueSky, scene, sun, skyLight, m)
   function applyTime() {
-    atmosphere.align(dayTime.value)
+    atmosphere.align(dayTime.value === 'nye' ? 'night' : dayTime.value)
     crowdSun.value.copy(sunDirection.value)
     bounce.value = get<HTMLInputElement>('gi').checked ? bounceScale() : 0
     shadowDirty = true

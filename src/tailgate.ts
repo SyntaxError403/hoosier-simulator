@@ -370,7 +370,7 @@ export function tailgate(root: T.Group, refreshShadows?: () => void) {
         .loadAsync('/life/' + key + '.glb')
         .then(({ scene }) => {
           const skin = scene.getObjectByProperty('isSkinnedMesh', true) as T.SkinnedMesh
-          const style = person(skin)
+          const style = person(skin,key)
           const uniforms = (i === 1 ? [1, 2] : [0, 1, 2]).slice(0, safeStart ? 1 : 3).map((k) => {
             const m = (skin.material as T.MeshStandardMaterial).clone()
             m.map = kit(key, k, m.map!, style.cloth)

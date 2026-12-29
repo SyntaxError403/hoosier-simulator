@@ -9,7 +9,39 @@ const enamel = material(0xf4f3ee, '', 0.48)
 const graphite = material(0x26272b, '', 0.43, 0.13)
 const alloy = material(0xbac0c6, '', 0.33, 0.52)
 const crimson = material(0xb63239, '', 0.45)
-const screen = material(0x1e2530, '', 0.19, 0.31)
+const screen = material(0xffffff, '', 0.54)
+function desktop() {
+  if (screen.map) return screen
+  const canvas = document.createElement('canvas')
+  canvas.width = 640
+  canvas.height = 352
+  const c = canvas.getContext('2d')!
+  c.fillStyle = '#1f3043'
+  c.fillRect(0, 0, 640, 352)
+  c.fillStyle = '#354b64'
+  c.fillRect(0, 0, 640, 36)
+  c.fillStyle = 'white'
+  c.font = 'bold 18px Arial'
+  c.fillText('LoopCart     /     Pilot dashboard', 16, 24)
+  for (let i = 0; i < 18; i++) {
+    c.fillStyle = ['#8bdace', '#ffcd98', '#bec7f4'][i % 3]
+    c.fillRect(18 + 14 * (i % 4), 58 + 16 * i, 84 + (53 * i) % 124, 5)
+  }
+  c.fillStyle = '#ecf1fc'
+  c.fillRect(302, 52, 320, 280)
+  c.fillStyle = '#173147'
+  c.font = 'bold 25px Arial'
+  c.fillText('Weekly returns', 324, 96)
+  for (let i = 0; i < 10; i++) {
+    c.fillStyle = i === 9 ? '#d94b49' : '#239789'
+    c.fillRect(325 + 28 * i, 304, 21, -46 - 14 * i - 20 * Math.sin(i * 2))
+  }
+  screen.map = new T.CanvasTexture(canvas)
+  screen.map.colorSpace = T.SRGBColorSpace
+  screen.emissiveMap = screen.map
+  screen.emissive.setScalar(0.65)
+  return screen
+}
 const mesh = material(0x242529, '', 0.91)
 const contact = material(0x140f12)
 const cloth = new Map<number, Mat>()
@@ -442,7 +474,7 @@ function workstation(f: Frame, offset: number) {
   f.block(graphite, u, 1.079, -0.185, 0.173, 0.136, 0.068)
   f.block(graphite, u, 1.082, -0.145, 0.601, 0.349, 0.039, 0.009)
   f.block(graphite, u, 0.92, -0.124, 0.59, 0.021, 0.005, 0, 0.71)
-  f.part(new T.PlaneGeometry(0.585, 0.322), screen, u, 1.09, -0.1248)
+  f.part(new T.PlaneGeometry(0.585, 0.322), desktop(), u, 1.09, -0.1248, 1, false)
   f.block(alloy, u, 0.918, -0.121, 0.024, 0.004, 0.001)
   f.block(enamel, u + 0.272, 0.918, -0.121, 0.004, 0.002, 0.001)
   f.block(graphite, u, 0.759, 0.189, 0.415, 0.018, 0.141, 0.006)
