@@ -446,10 +446,10 @@ const portal = get<HTMLButtonElement>('portal')
 const launchFirework = get<HTMLButtonElement>('launchFirework')
 let show: ReturnType<typeof fireworks> | undefined
 launchFirework.onclick = () => {
-  if (launchFirework.hidden || launchFirework.disabled || dayTime.value !== 'nye') return
+  if (launchFirework.hidden || launchFirework.disabled || !atmosphere.isNight()) return
   // The map arrival faces the balloon, which fills the sky above its basket.
   const balloonAngle = Math.atan2(111-x, z+194)
-  if (!reduced.checked && Math.cos(heading-balloonAngle) > .65) heading = balloonAngle - 2.2
+  if (!reduced.checked && Math.hypot(x-111,z+194) < 40 && Math.cos(heading-balloonAngle) > .65) heading = balloonAngle - 2.2
   show?.launch(camera, heading)
   if (!reduced.checked) pitch = .73
   launchFirework.disabled = true
@@ -1558,10 +1558,11 @@ function frame(t: number) {
   sound.move(x, z, walked, inHall, scooters?.kind === 'bike' ? 0 : scooters?.drive.speed, !!room, musicZ)
   camera.updateMatrixWorld()
   locationLabel(t)
+  const dark = atmosphere.isNight()
   const nye = dayTime.value === 'nye'
-  launchFirework.hidden = !(nye && name === 'Dunn Meadow' && outdoors() && !photo.active && !scooters?.active)
-  if (nye && !show) show = fireworks(scene, skyLight)
-  launchFirework.disabled = !!show?.advance(dt, camera, nye && !room && !inHall, !reduced.checked && outdoors())
+  launchFirework.hidden = !dark || !outdoors() || photo.active || !!scooters?.active
+  if (dark && !show) show = fireworks(scene, skyLight)
+  launchFirework.disabled = !!show?.advance(dt, camera, dark && !room && !inHall, nye && !reduced.checked && outdoors())
   demoTick(x,z,outdoors() && !scooters?.active,jump,reset)
   groupFrame?.update(dt,room?.scene||(inHall&&hall)||scene,camera,phone||budget.tier===2)
   const ordering = !photo.active && !pool?.active && !nicks?.seated && !inHall && !scooters?.active

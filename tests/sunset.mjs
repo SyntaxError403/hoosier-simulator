@@ -28,7 +28,13 @@ try {
       return { time: d.time, sun: d.sun, intensity: walkStudy.scene.environmentIntensity, baked: d.baked }
     }, seconds)
   }
+  const launch = page.locator('#launchFirework')
+  const bursting = () => page.waitForFunction(() => {
+    const lines = walkStudy.scene.getObjectByName('New Year’s Eve · Fireworks')
+    return lines?.visible && lines.geometry.drawRange.count >= 128 * 6
+  })
   const start = await advance(0)
+  assert.ok(await launch.isHidden())
   console.log('Start', start)
   assert.equal(start.time, 'sunset')
   assert.ok(start.intensity > 0.7)
@@ -45,8 +51,18 @@ try {
   console.log('Night', night)
   assert.ok(night.intensity < 0.2)
   assert.deepEqual(await advance(240), night)
+  // At Sample Gates only a player launch should produce a burst.
+  assert.ok(await launch.isVisible())
+  assert.equal(await page.evaluate(() => walkStudy.scene.getObjectByName('New Year’s Eve · Fireworks').visible), false)
+  await page.keyboard.press('j')
+  await bursting()
   await page.selectOption('#dayTime', 'afternoon', { force: true })
   assert.ok((await advance(200)).intensity > 0.7)
+  assert.ok(await launch.isHidden())
+  await page.evaluate(() => walkStudy.jump(-650.9, -12, 180, 11))
+  await page.selectOption('#dayTime', 'night', { force: true })
+  await launch.click()
+  await bursting()
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()
