@@ -1,3 +1,4 @@
+import { plazaLights } from './plaza'
 import { fireworks } from './fireworks'
 import { fourthTrees } from './fourthParking'
 import { restaurantRow } from './restaurantRow'
@@ -1412,6 +1413,7 @@ const inspection = (east: number, south: number, angle: number, tilt: number) =>
   return true
 }
 let tick: ReturnType<typeof life> | undefined
+let illuminate: ReturnType<typeof streetProps>
 let skyLight: T.HemisphereLight
 let shadowDirty = false
 let updateLighting = () => {}
@@ -1518,7 +1520,7 @@ function frame(t: number) {
       preRace = undefined
       lastLocation = 0
     }
-    if (rituals?.busy) {
+    if (rituals?.busy || hoops?.tossing) {
       keys.clear()
       padX = padY = 0
     }
@@ -1614,6 +1616,7 @@ function frame(t: number) {
     crowdSun.value.copy(sunDirection.value)
     bounce.value = get<HTMLInputElement>('gi').checked ? bounceScale() : 0
   }
+  illuminate(camera, atmosphere.darkness())
   if (stream(camera, focus(camera, t), budget.tier, officeY !== undefined)) shadowDirty = true
   renderer.toneMappingExposure = Number(exposure.value) * (inBowl ? 0.86 : 1.035)
   updateLighting()
@@ -1948,7 +1951,7 @@ async function init() {
   if (loadingOffice) await loadingOffice
   if (stopped) return
   updatePlaces(0)
-  streetProps(scene, data)
+  illuminate = streetProps(scene, data, plazaLights)
   stream = streamedWorld(scene, data.bounds)
   camera.updateMatrixWorld()
   updateStadium()
@@ -1967,6 +1970,7 @@ async function init() {
   atmosphere = daylight(blueSky, scene, sun, skyLight, m)
   function applyTime() {
     atmosphere.align(dayTime.value === 'nye' ? 'night' : dayTime.value)
+    illuminate(camera, atmosphere.darkness())
     crowdSun.value.copy(sunDirection.value)
     bounce.value = get<HTMLInputElement>('gi').checked ? bounceScale() : 0
     shadowDirty = true

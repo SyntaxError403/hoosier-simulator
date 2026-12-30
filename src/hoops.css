@@ -267,3 +267,67 @@ body.in-hoops #hint,
     font-size: 11px;
   }
 }
+
+#hoops #toss-play, #toss-card {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+}
+#hoops #toss-play {
+  bottom: 88px;
+  background: var(--red);
+  padding: 11px 19px;
+}
+#toss-card {
+  bottom: max(20px, env(safe-area-inset-bottom));
+  width: min(315px, 90vw);
+  padding: 12px 16px 16px;
+  background: var(--glass);
+  border: 1px solid #fff4;
+  border-radius: 14px;
+  text-align: center;
+}
+#toss-card > div:first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 18px;
+}
+#toss-card #toss-close {
+  background: transparent;
+  font-size: 24px;
+  padding: 2px 9px;
+}
+#toss-score {color: #ffd171; padding: 4px 0 7px}
+#toss-note {font-size: 13px}
+#toss-track {
+  position: relative;
+  margin: 14px 0;
+  background: #fff4;
+  border-radius: 4px;
+  height: 9px;
+}
+#toss-track i, #toss-track span {
+  position: absolute;
+  transform: translateX(-50%);
+  width: 8%;
+  height: 100%;
+  background: #ffbb36;
+  border-radius: 3px;
+}
+#toss-track span {height: 17px; top: -4px; background: white; width: 4px}
+#hoops #toss-action {background: var(--red); width: 100%; padding: 11px}
+body.tossing :is(#portal,#pad,#performance) {display:none}
+@media (pointer:coarse), (max-width:730px) {
+  #hoops #toss-play {bottom:220px}
+}
+@media (max-height:540px) {
+  #hoops #toss-play {bottom:88px}
+  #toss-card {left:auto; right:12px; transform:none; width:205px; font-size:12px; padding:8px}
+  #toss-card > div:first-child {font-size:14px}
+}
+#toss-card b {font: inherit; font-weight: 700}
+@media (min-width: 800px) {
+  #toss-card {left: auto; right: 22px; transform: none}
+}

@@ -8,6 +8,21 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 })
 try {
+  const { slide } = await server.ssrLoadModule('/src/chairToss.ts')
+  for (const range of [6, 10, 12.5]) {
+    const power = (Math.sqrt((4.8 * .56) ** 2 + 9.6 * range) - 4.8 * .56 - 2) / 7
+    assert.ok(power > 0 && power < 1)
+    for (const fps of [15, 30, 60, 144]) {
+      let last = 0
+      for (let i = 0; i < 3 * fps; i++) {
+        const toss = slide(power, i / fps)
+        assert.ok(toss.distance >= last)
+        last = toss.distance
+      }
+      assert.ok(Math.abs(last - range) < 1e-6)
+      assert.ok(slide(power, 3).done)
+    }
+  }
   const { Basketball, courtAim, launch } = await server.ssrLoadModule('/src/hoops.ts')
   const { hoop } = await server.ssrLoadModule('/src/arenaFloor.ts')
   const simulate = (origin, velocity, step = 1 / 60) => {

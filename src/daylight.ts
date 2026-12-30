@@ -292,7 +292,7 @@ export function daylight(
     light(hour, rotate)
     return rotate
   }
-  return Object.assign(dome, { align, advance, sunset, isNight: () => night.value === 1, bounceScale: () => bounce })
+  return Object.assign(dome, { align, advance, sunset, darkness: () => night.value, isNight: () => night.value === 1, bounceScale: () => bounce })
 }
 
 // Grade in scene-linear RGB during Three's existing output transform. Neutral

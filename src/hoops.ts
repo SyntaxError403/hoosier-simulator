@@ -1,4 +1,5 @@
 import './hoops.css'
+import { chairToss } from './chairToss'
 import { recordScore } from './journalScore'
 import * as T from 'three/webgpu'
 import { assembly } from './site'
@@ -495,7 +496,18 @@ export function createHoops(hall: T.Scene, camera: T.PerspectiveCamera, goToLine
     shoot.innerHTML = 'Hold to shoot <kbd>Space</kbd>'
     shoot.setAttribute('aria-label', 'Hold to shoot')
   }
+  const toss = chairToss(hall, camera, hud, () => {
+    if (sound) audio.hit('floor', 5)
+  })
+  toss.play.onclick = () => {
+    if (sound) audio.unlock()
+    play.hidden = true
+    toss.begin()
+  }
+  toss.exit.onclick = close
   function close() {
+    toss.close()
+    toss.play.hidden = false
     rest()
     recover()
     group.visible = false
@@ -506,6 +518,7 @@ export function createHoops(hall: T.Scene, camera: T.PerspectiveCamera, goToLine
     message('')
   }
   function begin(line: boolean) {
+    toss.play.hidden = true
     if (line) goToLine()
     group.visible = true
     panel.hidden = false
@@ -568,6 +581,7 @@ export function createHoops(hall: T.Scene, camera: T.PerspectiveCamera, goToLine
     scoreboard()
   }
   function cancel() {
+    toss.cancel()
     if (phase === 'charging') recover()
   }
   play.onclick = ui('line').onclick = () => begin(true)
@@ -598,6 +612,22 @@ export function createHoops(hall: T.Scene, camera: T.PerspectiveCamera, goToLine
     'keydown',
     (e) => {
       if (!inside || document.querySelector('dialog[open]') || e.altKey || e.metaKey || e.ctrlKey) return
+      if (phase === 'idle' && e.code === 'KeyC' && !toss.active) {
+        e.preventDefault()
+        e.stopPropagation()
+        if (!e.repeat) toss.play.click()
+        return
+      }
+      if (toss.active && ['Space','KeyC','KeyB','Escape'].includes(e.code)) {
+        e.preventDefault()
+        e.stopPropagation()
+        if (!e.repeat) {
+          if (e.code === 'Escape') close()
+          else if (e.code === 'KeyB') { close(); begin(true) }
+          else toss.press(e.code)
+        }
+        return
+      }
       if (e.code === 'Escape' || e.code === 'KeyM') {
         cancel()
         return
@@ -621,7 +651,8 @@ export function createHoops(hall: T.Scene, camera: T.PerspectiveCamera, goToLine
   document.addEventListener(
     'keyup',
     (e) => {
-      if (e.code === input) release(e.code)
+      if (toss.active) toss.release(e.code)
+      else if (e.code === input) release(e.code)
     },
     true,
   )
@@ -640,6 +671,7 @@ export function createHoops(hall: T.Scene, camera: T.PerspectiveCamera, goToLine
     if (!inside) return
     sound = enabled
     reduced = motion
+    if (toss.active) return toss.update(dt, reduced)
     if (phase === 'idle') return
     clock += dt
     if (swinging) {
@@ -697,6 +729,7 @@ export function createHoops(hall: T.Scene, camera: T.PerspectiveCamera, goToLine
   function snapshot() {
     return {
       phase,
+      toss: toss.snapshot(),
       charge: norm(held / fullTime),
       green: inGreen(),
       points,
@@ -713,5 +746,5 @@ export function createHoops(hall: T.Scene, camera: T.PerspectiveCamera, goToLine
       velocity: ball.velocity.toArray(),
     }
   }
-  return { update, close, snapshot }
+  return { update, close, snapshot, get tossing() { return toss.active } }
 }

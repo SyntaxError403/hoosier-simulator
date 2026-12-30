@@ -113,7 +113,7 @@ const landmarks: Pin[] = [
     name: 'Assembly Hall · Basketball court',
     label: 'Assembly Hall',
     view: assembly,
-    alias: 'Simon Skjodt Assembly Hall basketball banners hoops',
+    alias: 'Simon Skjodt Assembly Hall basketball banners hoops chair toss Bob Knight 1985',
   },
   {
     name: 'Assembly Hall plaza',

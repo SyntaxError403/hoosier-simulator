@@ -2,6 +2,7 @@ import * as T from 'three/webgpu'
 import { m, box, add, rail, material, rng, type Mat, type Point } from './builder'
 import { level, beds, clamp } from './site'
 import { studentTower } from './clockRoof'
+export const plazaLights: T.Vector3[] = []
 const paint = material(0xe7e3ce, 'limestone', 0.94, 0, 0.32)
 function patch(
   mat: Mat,
@@ -253,6 +254,7 @@ export function surroundings(_scene?: T.Scene) {
       rail(m.iron, [x, y, z], [x, y + 4.4, z], 0.117, 0.065, 14)
       rail(m.iron, [x, y, z], [x, y + 0.7, z], 0.24, 0.174, 14)
       rail(m.iron, [x, y + 4.38, z], [x, y + 4.7, z], 0.06, 0.245, 12)
+      plazaLights.push(new T.Vector3(x, y + 4.88, z))
       add(new T.SphereGeometry(0.249, 16, 12), m.lamp, [x, y + 4.88, z])
     }
 }
@@ -363,6 +365,7 @@ function campusLights() {
       0.015,
     )
     rail(metal, [x, y + 3.59, tip], [x, y + 3.8, tip], 0.347, 0.087, 18)
+    plazaLights.push(new T.Vector3(x, y + 3.516, tip))
     add(new T.SphereGeometry(0.249, 18, 14).scale(1, 1.22, 1), m.lamp, [x, y + 3.516, tip])
     rail(metal, [x, y + 3.14, tip], [x, y + 3.26, tip], 0.017, 0.111, 14)
   }

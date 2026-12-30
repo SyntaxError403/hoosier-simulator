@@ -155,7 +155,7 @@ function stopTexture() {
   return texture
 }
 
-export function streetProps(scene: T.Scene, data: MapData) {
+export function streetProps(scene: T.Scene, data: MapData, plaza: T.Vector3[]) {
   const group = new T.Group()
   group.name = 'Mapped street furniture'
   scene.add(group)
@@ -284,5 +284,53 @@ export function streetProps(scene: T.Scene, data: MapData) {
 
   const counts = { lamps: lamps.length, bins: bins.length, stops: stops.length }
   group.userData.streetProps = counts
-  return counts
+  const bulbs = lamps.map(({ x, z, yaw }) =>
+    new T.Vector3(x + .88 * Math.cos(yaw), level(x,z) + walkLift(x,z) + 4.57, z - .88 * Math.sin(yaw)))
+  return lampBloom(group, globe, [...plaza, ...bulbs])
+}
+
+// Local lens glow. Depth-tested, camera-facing quads keep the effect behind
+// buildings and cost one draw for the nearby lamps, without a screen blur.
+function lampBloom(group:T.Group, globe:T.MeshStandardMaterial, bulbs:T.Vector3[]) {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 128
+  const ctx = canvas.getContext('2d')!
+  const radial = ctx.createRadialGradient(64,64,0,64,64,64)
+  for (const [r,a] of [[0,1],[.09,.82],[.18,.38],[.36,.13],[.65,.04],[1,0]])
+    radial.addColorStop(r, 'rgba(255,255,255,' + a + ')')
+  ctx.fillStyle = radial
+  ctx.fillRect(0,0,128,128)
+  const glow = new T.MeshBasicMaterial({
+    color: 0xffc175, map: new T.CanvasTexture(canvas), transparent: true,
+    blending: T.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false,
+  })
+  const halos = new T.InstancedMesh(new T.PlaneGeometry(1,1), glow, bulbs.length)
+  halos.name = 'Streetlamp halos'
+  halos.frustumCulled = false
+  halos.visible = false
+  halos.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  group.add(halos)
+  const quad = new T.Object3D()
+  const forward = new T.Vector3()
+  const delta = new T.Vector3()
+  return (camera:T.PerspectiveCamera, night:number) => {
+    globe.emissiveIntensity = .14 + 3.4 * night
+    halos.visible = night > .01
+    if (!halos.visible) return
+    camera.getWorldDirection(forward)
+    glow.opacity = night * .82
+    quad.quaternion.copy(camera.quaternion)
+    halos.count = 0
+    for (const bulb of bulbs) {
+      delta.subVectors(bulb,camera.position)
+      const d2 = delta.lengthSq()
+      if (d2 > 175 ** 2 || delta.dot(forward) < .35) continue
+      const d = Math.sqrt(d2)
+      quad.position.copy(bulb).addScaledVector(delta,-.26/d)
+      quad.scale.setScalar((2.55 + .025*d)*(1-T.MathUtils.smoothstep(d,95,175)))
+      quad.updateMatrix()
+      halos.setMatrixAt(halos.count++,quad.matrix)
+    }
+    halos.instanceMatrix.needsUpdate = true
+  }
 }
