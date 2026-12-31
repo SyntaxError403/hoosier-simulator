@@ -13,6 +13,7 @@ import {
   galleryTables,
   railX,
   demoJudges,
+  demoDayUrl,
   hallStair,
   hallRise,
   loft,
@@ -948,6 +949,7 @@ function panel() {
     label.id = 'demoDayTitle'
     label.textContent = value
     popup.append(label)
+    popup.append(official)
   }
   function action(value: string, run: () => void, primary = false) {
     const b = document.createElement('button')
@@ -968,6 +970,12 @@ function panel() {
     step = -1
     popup.close()
   }
+  const official = document.createElement('a')
+  official.href = demoDayUrl
+  official.target = '_blank'
+  official.rel = 'noopener noreferrer'
+  official.textContent = 'Open IU’s Demo Day 2026 page ↗'
+  official.setAttribute('aria-label', 'Open IU’s Demo Day 2026 page in a new tab')
   function header(caption: string) {
     popup.replaceChildren()
     line(

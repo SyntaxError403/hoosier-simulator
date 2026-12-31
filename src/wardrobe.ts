@@ -39,11 +39,12 @@ function garmentMask(g: T.BufferGeometry) {
   )
 }
 const masks = new WeakMap<T.BufferGeometry, Uint8Array>()
-export function campusOutfit(source: T.BufferGeometry, id: number, index: number) {
+export type Outfit = { shirt: number; hair?: number[]; complexion?: number[] }
+export function campusOutfit(source: T.BufferGeometry, id: number, index: number, outfit?: Outfit) {
   let variants = cache.get(source)
   if (!variants) cache.set(source, (variants = []))
   const slot = Math.floor(Math.abs(index) / 4) % 6
-  if (variants[slot]) return variants[slot]
+  if (!outfit && variants[slot]) return variants[slot]
   const g = new T.BufferGeometry()
   g.setIndex(source.index)
   g.attributes = { ...source.attributes }
@@ -56,7 +57,7 @@ export function campusOutfit(source: T.BufferGeometry, id: number, index: number
   }
   const palette = [
     new T.Color(0xffffff),
-    ratio(pattern[slot + 2], pattern[0]),
+    ratio(outfit?.shirt ?? pattern[slot + 2], pattern[0]),
     ratio(denim[(slot + id) % 6], pattern[1]),
     ratio(boots[(slot * 5 + id) % 6], 0x834e39),
   ]
@@ -83,9 +84,15 @@ export function campusOutfit(source: T.BufferGeometry, id: number, index: number
         Math.exp(-(((y - eyeLine) / 0.018) ** 2) - ((x - 0.032) / 0.024) ** 2) *
         T.MathUtils.smoothstep(z, 0.012, 0.062)
       const scale = skinExposure * (1 - 0.28 * underChin - 0.13 * brow)
-      shade[3 * i] = scale
-      shade[3 * i + 1] = scale * 0.948
-      shade[3 * i + 2] = scale * 0.923
+      const tone = outfit?.complexion
+      shade[3 * i] = scale * (tone?.[0] ?? 1)
+      shade[3 * i + 1] = scale * 0.948 * (tone?.[1] ?? 1)
+      shade[3 * i + 2] = scale * 0.923 * (tone?.[2] ?? 1)
+      continue
+    }
+    if (outfit?.hair && part === 0 && y > eyeLine - .21 &&
+        !(source.attributes.uv.getX(i) < .5 && source.attributes.uv.getY(i) > .75)) {
+      shade.set(outfit.hair, 3 * i)
       continue
     }
     // Fabric below the arms and along the waistband receives less skylight.
@@ -101,7 +108,8 @@ export function campusOutfit(source: T.BufferGeometry, id: number, index: number
     shade[3 * i + 2] = color.b * occlusion
   }
   g.setAttribute('color', new T.BufferAttribute(shade, 3))
-  return (variants[slot] = g)
+  if (!outfit) variants[slot] = g
+  return g
 }
 
 const bags = new Map<number, T.Group>()

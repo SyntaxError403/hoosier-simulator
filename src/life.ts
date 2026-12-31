@@ -1,4 +1,4 @@
-import {campusOutfit,schoolBag,campusFabric} from './wardrobe'
+import {campusOutfit,schoolBag,campusFabric,type Outfit} from './wardrobe'
 import {carModels,carLengths} from './parkingData'
 import { phone } from './resources'
 import { meadowLife } from './meadowLife'
@@ -392,22 +392,22 @@ export function loadAsset(asset:Asset, variant=0) {
   }
   return assets.get(key)!
 }
-export async function studentRig(index:number){
+export async function studentRig(index:number, outfit?: Outfit){
   const asset=index%2?'hoodie':'hiker'
   const gltf=await loadAsset(asset, Math.floor(index/2))
   const model=clone(gltf.scene)
-  dress(model,asset,index)
+  dress(model,asset,index,outfit)
   model.traverse(o=>{
     if(o instanceof T.Mesh){o.receiveShadow=true;o.frustumCulled=false}
   })
   return {model,clip:gltf.animations[0]}
 }
-export function dress(model:T.Object3D,asset:Asset,index:number){
+export function dress(model:T.Object3D,asset:Asset,index:number,outfit?: Outfit){
   model.traverse((m) => {
     if (!(m instanceof T.Mesh)) return
     if (!(m instanceof T.SkinnedMesh)) return
     if ((m.material as T.Material).name === 'Campus portrait') {
-      m.geometry=campusOutfit(m.geometry,m.userData.campusId,index)
+      m.geometry=campusOutfit(m.geometry,m.userData.campusId,index,outfit)
       m.material=campusFabric(m.material as T.MeshStandardMaterial)
       m.updateMorphTargets()
       return

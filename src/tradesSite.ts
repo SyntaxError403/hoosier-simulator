@@ -56,19 +56,22 @@ export const hallStair = {
 }
 export const hallRise = (loft - millFloor) / hallStair.count
 export const stageX = -890
-export const demoJudges = [
-  'Suzanne Aquila',
-  'Dr. Jennifer Satterfield-Siegel',
-  'Michael Kelly',
-  'Bill White',
-  'David Glass',
-  'Kristin Marcuccilli Green',
-]
-export const judgeSeats = demoJudges.map((name, i) => ({
-  name,
+export const demoDayUrl = 'https://innovate.iu.edu/signature-events/demo-day-26.html'
+// IU's FAQ order. Keep the model with the nameplate even when the audience
+// density changes. Campus IDs select the simulator's shared campus avatars.
+export const judgeSeats = [
+  { name: 'Sue Aquila', campusId: 3, glasses: true, shirt: 0x292b34, hair: [2, 2, 2] },
+  { name: 'Dr. Jennifer Satterfield-Siegel', campusId: 3, glasses: true, shirt: 0x293854, complexion: [.44, .32, .28] },
+  { name: 'Mike Kelly', campusId: 0, glasses: true, shirt: 0x282634, hair: [1.65, 1.21, 1] },
+  { name: 'Bill White', campusId: 0, glasses: true, shirt: 0x232e49, hair: [5, 5, 5] },
+  { name: 'David Glass', campusId: 0, glasses: false, shirt: 0x52828a },
+  { name: 'Kristin Marcuccilli Green', campusId: 1, glasses: false, shirt: 0xc99042, hair: [5, 4, 2.3] },
+].map((profile, i) => ({
+  ...profile,
   x: stageX + (i < 3 ? -3.08 : 3.08) + ((i % 3) - 1) * 1.49,
   z: -648.61,
 }))
+export const demoJudges = judgeSeats.map(({ name }) => name)
 export const seatRows = Array.from({ length: 7 }, (_, i) => -647.66 + i * 1.005)
 export const seatXs = [-1, 1].flatMap((side) =>
   Array.from({ length: 8 }, (_, i) => stageX + side * (1.06 + i * 0.58)),

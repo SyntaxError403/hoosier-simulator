@@ -226,7 +226,7 @@ export function person(mesh: T.SkinnedMesh, profile: Profile = 'cyclist') {
 // Fit eyewear to the actual eye spacing so the bridge follows the head
 // through both the walk cycle and the lower riding position.
 let frames: T.Group | undefined
-export function sunglasses(model: T.Object3D) {
+export function sunglasses(model: T.Object3D, clear = false) {
   const head = model.getObjectByName('head')!
   const eye = model.getObjectByName('eye_L')!.position
   if (!frames) {
@@ -286,6 +286,7 @@ export function sunglasses(model: T.Object3D) {
     )
   }
   const pair = frames.clone()
+  if (clear) pair.children[1].visible = false
   pair.position.set(0, eye.y, eye.z)
   pair.scale.setScalar(eye.x / 0.03186)
   head.add(pair)

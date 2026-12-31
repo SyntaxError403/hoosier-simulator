@@ -109,6 +109,32 @@ try {
       .children.filter((o) => o.name.startsWith('Mill · Judge · '))
     return panel.length === 6 && panel.every((o) => o.getObjectByName('head'))
   })
+  assert.deepEqual(
+    await p.evaluate(() =>
+      walkStudy.scene
+        .getObjectByName('The Mill · Demo Day')
+        .children.filter((o) => o.name.startsWith('Mill · Judge · '))
+        .map((o) => [
+          o.name.slice('Mill · Judge · '.length),
+          o.getObjectByProperty('isSkinnedMesh', true).userData.campusId,
+        ]),
+    ),
+    [
+      ['Sue Aquila', 3],
+      ['Dr. Jennifer Satterfield-Siegel', 3],
+      ['Mike Kelly', 0],
+      ['Bill White', 0],
+      ['David Glass', 0],
+      ['Kristin Marcuccilli Green', 1],
+    ],
+  )
+  await p.keyboard.press('b')
+  const eventLink = p.locator('#demoDay a')
+  const eventUrl = 'https://innovate.iu.edu/signature-events/demo-day-26.html'
+  assert(await eventLink.isVisible(), 'Official event link must be visible in the B menu')
+  assert.equal(await eventLink.getAttribute('href'), eventUrl)
+  assert.equal(await eventLink.getAttribute('target'), '_blank')
+  await p.keyboard.press('Escape')
   await snap('demo')
   await snap('judges', [-890, -650, 113, -17])
   await snap('front', [-890, -647.5, 0, 0])

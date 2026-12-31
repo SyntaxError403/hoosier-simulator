@@ -8,6 +8,7 @@ import { officeGlazing } from './millGlazing'
 import { bike } from './bike'
 import { randomSource } from './site'
 import { lettering } from './lettering'
+import { sunglasses } from './people'
 import { studentRig } from './life'
 import { focusGroup } from './focus'
 import { phone } from './resources'
@@ -135,7 +136,7 @@ function displays(variant = 0) {
   screen.emissive.setScalar(0.56)
   return screen
 }
-type Guest = [number, number, number, number, 'listen' | 'pitch' | 'keyboard' | 'talk' | 'board', string?]
+type Guest = [number, number, number, number, 'listen' | 'pitch' | 'keyboard' | 'talk' | 'board', (typeof judgeSeats)[number]?]
 
 function event(group: T.Group, guests: Guest[]) {
   const y = millFloor,
@@ -216,9 +217,10 @@ function event(group: T.Group, guests: Guest[]) {
     }
   for (const s of [-1, 1]) box(ink, X + s * 3.08, y + 0.376, -649.27, 4.55, 0.751, 0.62)
   // Reserved seats never participate in the audience's random vacancies.
-  for (const { name, x, z } of judgeSeats) {
+  for (const judge of judgeSeats) {
+    const { name, x, z } = judge
     foldingChair(x, z)
-    guests.push([x, y, z, pi + (x - X) * 0.065, 'listen', name])
+    guests.push([x, y, z, pi + (x - X) * 0.065, 'listen', judge])
     box(paper, x, y + 0.76, -649.19, 0.31, 0.012, 0.24, 0, 1, 0.08)
     rail(glass, [x + 0.52, y + 0.75, -649.15], [x + 0.52, y + 0.97, -649.15], 0.041)
     box(light, x + 0.52, y + 0.983, -649.15, 0.047, 0.02, 0.047)
@@ -948,7 +950,7 @@ function build(root: T.Group) {
   const actors = guests.map(([x, y, z, yaw, role, judge], id) => {
     const parent = y >= loft ? office : hall
     const g = new T.Group()
-    g.name = judge ? 'Mill · Judge · ' + judge : 'Mill · ' + role
+    g.name = judge ? 'Mill · Judge · ' + judge.name : 'Mill · ' + role
     g.position.set(x, y, z)
     g.rotation.y = yaw
     if (role === 'listen') g.scale.set(1, 0.955 + (0.086 * ((id * 31) % 11)) / 10, 1)
@@ -974,8 +976,11 @@ function build(root: T.Group) {
       if (!g.visible && (loading || parent === hall || distance > 8)) return
       if (!loading) {
         loading = true
-        studentRig(role === 'pitch' ? (id === 0 ? 4 : 9) : (id * 7 + Math.floor(id / 5)) % 12)
+        // studentRig alternates hiker (odd atlas IDs) and hoodie (even IDs).
+        const rig = judge ? judge.campusId ^ 1 : (role === 'pitch' ? (id === 0 ? 4 : 9) : (id * 7 + Math.floor(id / 5)) % 12)
+        studentRig(rig, judge)
           .then(({ model }) => {
+            if (judge?.glasses) sunglasses(model, true)
             pose = animateFounder(model, role, id)
             pose(t)
             g.add(model)

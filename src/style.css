@@ -562,3 +562,17 @@ body:has(dialog[open], #groupPanel:not([hidden])) #drinkOrders {display: none}
 .lens-control { display: flex; align-items: center; gap: 12px; margin-bottom: 12px }
 .lens-control input { flex: 1; min-width: 0 }
 #degrees { min-width: 3ch; font-variant-numeric: tabular-nums }
+
+#demoDay a {
+  display: block;
+  margin: 12px 0;
+  padding: 11px 14px;
+  border: 1px solid #ffdc9b;
+  border-radius: 8px;
+  background: #ffdc9b;
+  color: #24201a;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
+}
+#demoDay a:hover, #demoDay a:focus-visible { background: #fff0d4 }
