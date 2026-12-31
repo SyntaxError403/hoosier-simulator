@@ -29,7 +29,7 @@ import { franklinView } from './franklinSite'
 import { makeNicks } from './nicks'
 import { match } from './tableMatch'
 import { journal } from './journal'
-import { galleryHeight, galleryStep, tradePins, wingStep, southAccess, loft as millLoft } from './tradesSite'
+import { galleryHeight, galleryStep, tradeName, tradePins, wingStep, southAccess, loft as millLoft } from './tradesSite'
 import { courtAt, tennisView, woodlawn } from './tennisSite'
 import { woodlawnCourts } from './woodlawn'
 import { createTennis } from './tennis'
@@ -446,8 +446,14 @@ function jump(u: number, v: number, yaw = 0, tilt = 4) {
 const portal = get<HTMLButtonElement>('portal')
 const launchFirework = get<HTMLButtonElement>('launchFirework')
 let show: ReturnType<typeof fireworks> | undefined
+// The Mill shares the outdoor scene so that the pitch menu works inside.
+function fireworksOutside() {
+  if (!outdoors() || millSouth) return false
+  const site = tradeName(x, z)
+  return site !== 'The Mill · Event hall' && site !== 'The Mill · Coworking'
+}
 launchFirework.onclick = () => {
-  if (launchFirework.hidden || launchFirework.disabled || !atmosphere.isNight()) return
+  if (launchFirework.hidden || launchFirework.disabled || !atmosphere.isNight() || !fireworksOutside()) return
   // The map arrival faces the balloon, which fills the sky above its basket.
   const balloonAngle = Math.atan2(111-x, z+194)
   if (!reduced.checked && Math.hypot(x-111,z+194) < 40 && Math.cos(heading-balloonAngle) > .65) heading = balloonAngle - 2.2
@@ -1562,9 +1568,10 @@ function frame(t: number) {
   locationLabel(t)
   const dark = atmosphere.isNight()
   const nye = dayTime.value === 'nye'
-  launchFirework.hidden = !dark || !outdoors() || photo.active || !!scooters?.active
-  if (dark && !show) show = fireworks(scene, skyLight)
-  launchFirework.disabled = !!show?.advance(dt, camera, dark && !room && !inHall, nye && !reduced.checked && outdoors())
+  const fireworksEnabled = dark && fireworksOutside()
+  launchFirework.hidden = !fireworksEnabled || photo.active || !!scooters?.active
+  if (fireworksEnabled && !show) show = fireworks(scene, skyLight)
+  launchFirework.disabled = !!show?.advance(dt, camera, fireworksEnabled, nye && !reduced.checked)
   demoTick(x,z,outdoors() && !scooters?.active,jump,reset)
   groupFrame?.update(dt,room?.scene||(inHall&&hall)||scene,camera,phone||budget.tier===2)
   const ordering = !photo.active && !pool?.active && !nicks?.seated && !inHall && !scooters?.active

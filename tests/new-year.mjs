@@ -33,6 +33,18 @@ try {
   )
   await p.screenshot({ path: 'reports/nye.jpg' })
   await button.click()
+  for (const [x, z] of [[-890, -641], [-895.88, -659.32]]) {
+    await p.evaluate(([x, z]) => walkStudy.jump(x, z, 0, 0), [x, z])
+    await button.waitFor({ state: 'hidden' })
+    await p.keyboard.press('j')
+    await p.waitForTimeout(300)
+    assert(!(await p.evaluate(() => walkStudy.scene.getObjectByName('New Year’s Eve · Fireworks').visible)))
+    assert(await p.locator('#founder').isVisible())
+  }
+  await p.evaluate(() => walkStudy.jump(-898, -637, 180, 0))
+  await button.waitFor()
+  await button.click()
+  await p.waitForFunction(() => document.querySelector('#launchFirework').disabled)
   await p.selectOption('#dayTime', 'afternoon', { force: true })
   await button.waitFor({ state: 'hidden' })
   assert(!(await p.evaluate(() => walkStudy.scene.getObjectByName('New Year’s Eve · Fireworks').visible)))
